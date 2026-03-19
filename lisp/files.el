@@ -8081,8 +8081,8 @@ default directory.  However, if FULL is non-nil, they are absolute."
   "Rules for finding \"sibling\" files.
 This is used by the `find-sibling-file' command.
 
-The value of this variable should a list (RULE1 RULE2 ...), where each
-RULE has the form (MATCH EXPANSION...).
+The value of this variable should be a list (RULE1 RULE2 ...), where
+each RULE has the form (MATCH EXPANSION...).
 
 MATCH is a regular expression that should match a file name which might
 have a sibling.  It can contain sub-expressions that will be used in
