@@ -45,7 +45,7 @@
           (add-text-properties (match-beginning 0)
                                (match-end 0)
                                '(help-echo "Balloon tip: Fly smoothly!"))
-          font-lock-warning-face))))
+          'font-lock-warning-face))))
   "Highlight rules for `faceup-test-mode'.")
 
 (defun faceup-test-syntax-propertize (start end)

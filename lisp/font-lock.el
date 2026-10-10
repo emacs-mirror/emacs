@@ -583,7 +583,7 @@ sometimes be slightly incorrect.")
 
 (defvar font-lock-syntactic-face-function
   (lambda (state)
-    (if (nth 3 state) font-lock-string-face font-lock-comment-face))
+    (if (nth 3 state) 'font-lock-string-face 'font-lock-comment-face))
   "Function to determine which face to use when fontifying syntactically.
 The function is called with a single parameter (the state as returned by
 `parse-partial-sexp' at the beginning of the region to highlight) and
@@ -1618,12 +1618,12 @@ START should be at the beginning of a line."
 		  (if (looking-at (or font-lock-comment-start-skip
 				      comment-start-skip))
 		      (put-text-property beg (match-end 0) 'face
-				         font-lock-comment-delimiter-face)))
+				         'font-lock-comment-delimiter-face)))
 	        (if (looking-back (or font-lock-comment-end-skip
 				      comment-end-skip)
                                   (line-beginning-position) t)
 		    (put-text-property (match-beginning 0) (point) 'face
-				       font-lock-comment-delimiter-face))))
+				       'font-lock-comment-delimiter-face))))
 	    (< (point) end))
         (setq state (parse-partial-sexp (point) end nil nil state
 				        'syntax-table))))))
@@ -1799,14 +1799,14 @@ If SYNTACTIC-KEYWORDS is non-nil, it means these keywords are used for
 		   (if (memq (get-text-property (match-beginning 0) 'face)
 			     '(font-lock-string-face font-lock-doc-face
 			       font-lock-comment-face))
-		       (list 'face font-lock-warning-face
+		       (list 'face 'font-lock-warning-face
                              'help-echo "Looks like a toplevel defun: escape the parenthesis"))
 		   prepend)))))
     keywords))
 
 (defun font-lock-compile-keyword (keyword)
   (cond ((or (functionp keyword) (nlistp keyword)) ; MATCHER
-	 (list keyword '(0 font-lock-keyword-face)))
+	 (list keyword '(0 'font-lock-keyword-face)))
 	((eq (car keyword) 'eval)		; (eval . FORM)
 	 (font-lock-compile-keyword (eval (cdr keyword) t)))
 	((eq (car-safe (cdr keyword)) 'quote)	; (MATCHER . 'FORM)
@@ -1815,7 +1815,7 @@ If SYNTACTIC-KEYWORDS is non-nil, it means these keywords are used for
 	     (list (car keyword) (list 0 (cdr keyword)))
 	   (font-lock-compile-keyword (cons (car keyword) (nth 2 keyword)))))
 	((numberp (cdr keyword))		; (MATCHER . MATCH)
-	 (list (car keyword) (list (cdr keyword) 'font-lock-keyword-face)))
+	 (list (car keyword) (list (cdr keyword) ''font-lock-keyword-face)))
 	((symbolp (cdr keyword))		; (MATCHER . FACENAME)
 	 (list (car keyword) (list 0 (cdr keyword))))
 	((nlistp (nth 1 keyword))		; (MATCHER . HIGHLIGHT)
@@ -2402,15 +2402,15 @@ This should be an integer.  Used in `cpp-font-lock-keywords'.")
     (list
      ;;
      ;; Fontify error directives.
-     '("^#[ \t]*\\(?:error\\|warning\\)[ \t]+\\(.+\\)" 1 font-lock-warning-face prepend)
+     '("^#[ \t]*\\(?:error\\|warning\\)[ \t]+\\(.+\\)" 1 'font-lock-warning-face prepend)
      ;;
      ;; Fontify filenames in #include <...> preprocessor directives as strings.
      '("^#[ \t]*\\(?:import\\|include\\)[ \t]*\\(<[^>\"\n]*>?\\)"
-       1 font-lock-string-face prepend)
+       1 'font-lock-string-face prepend)
      ;;
      ;; Fontify function macro names.
      `("^#[ \t]*define[ \t]+\\([[:alpha:]_][[:alnum:]_$]*\\)("
-       (1 font-lock-function-name-face prepend)
+       (1 'font-lock-function-name-face prepend)
        ;;
        ;; Macro arguments.
        (,(lambda (limit)
@@ -2419,20 +2419,20 @@ This should be an integer.  Used in `cpp-font-lock-keywords'.")
 	    (or (save-excursion (re-search-forward ")" limit t))
 	        limit)
 	    t))
-	nil nil (1 font-lock-variable-name-face prepend)))
+	nil nil (1 'font-lock-variable-name-face prepend)))
      ;;
      ;; Fontify symbol names in #elif or #if ... defined preprocessor directives.
      '("^#[ \t]*\\(?:elif\\|if\\)\\>"
        ("\\<\\(defined\\)\\>[ \t]*(?\\([[:alpha:]_][[:alnum:]_]*\\)?" nil nil
-	(1 font-lock-builtin-face prepend) (2 font-lock-variable-name-face prepend t)))
+	(1 'font-lock-builtin-face prepend) (2 'font-lock-variable-name-face prepend t)))
      ;;
      ;; Fontify otherwise as symbol names, and the preprocessor directive names.
      (list
       (concat "^\\(#[ \t]*\\(?:" directives
 	      "\\)\\)\\>[ \t!]*\\([[:alpha:]_][[:alnum:]_]*\\)?")
-      '(1 font-lock-preprocessor-face prepend)
+      '(1 'font-lock-preprocessor-face prepend)
       (list (+ 2 directives-depth)
-	    'font-lock-variable-name-face nil t))))
+	    ''font-lock-variable-name-face nil t))))
   "Font lock keywords for C preprocessor directives.
 `c-mode', `c++-mode' and `objc-mode' have their own font lock keywords
 for C preprocessor directives.  This definition is for the other modes

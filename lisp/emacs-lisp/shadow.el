@@ -171,7 +171,7 @@ See the documentation for `list-load-path-shadows' for further information."
 	       (or (locate-library "simple")
 		   (file-name-as-directory
 		    (expand-file-name "../lisp" data-directory)))))
-     . (1 font-lock-warning-face)))
+     . (1 'font-lock-warning-face)))
   "Keywords to highlight in `load-path-shadows-mode'.")
 
 (define-derived-mode load-path-shadows-mode special-mode "LP-Shadows"

@@ -455,21 +455,21 @@ An alternative value is \" . \", if you use a font with a narrow period."
 ;(defvar tex-font-lock-keywords
 ;  ;; Regexps updated with help from Ulrik Dickow <dickow@nbi.dk>.
 ;  '(("\\\\\\(begin\\|end\\|newcommand\\){\\([a-zA-Z0-9\\*]+\\)}"
-;     2 font-lock-function-name-face)
+;     2 'font-lock-function-name-face)
 ;    ("\\\\\\(cite\\|label\\|pageref\\|ref\\){\\([^} \t\n]+\\)}"
-;     2 font-lock-constant-face)
+;     2 'font-lock-constant-face)
 ;    ;; It seems a bit dubious to use `bold' and `italic' faces since we might
 ;    ;; not be able to display those fonts.
 ;    ("{\\\\bf\\([^}]+\\)}" 1 'bold keep)
 ;    ("{\\\\\\(em\\|it\\|sl\\)\\([^}]+\\)}" 2 'italic keep)
-;    ("\\\\\\([a-zA-Z@]+\\|.\\)" . font-lock-keyword-face)
-;    ("^[ \t\n]*\\\\def[\\@]\\(\\w+\\)" 1 font-lock-function-name-face keep))
+;    ("\\\\\\([a-zA-Z@]+\\|.\\)" . 'font-lock-keyword-face)
+;    ("^[ \t\n]*\\\\def[\\@]\\(\\w+\\)" 1 'font-lock-function-name-face keep))
 ;  ;; Rewritten and extended for LaTeX2e by Ulrik Dickow <dickow@nbi.dk>.
 ;  '(("\\\\\\(begin\\|end\\|newcommand\\){\\([a-zA-Z0-9\\*]+\\)}"
-;     2 font-lock-function-name-face)
+;     2 'font-lock-function-name-face)
 ;    ("\\\\\\(cite\\|label\\|pageref\\|ref\\){\\([^} \t\n]+\\)}"
-;     2 font-lock-constant-face)
-;    ("^[ \t]*\\\\def\\\\\\(\\(\\w\\|@\\)+\\)" 1 font-lock-function-name-face)
+;     2 'font-lock-constant-face)
+;    ("^[ \t]*\\\\def\\\\\\(\\(\\w\\|@\\)+\\)" 1 'font-lock-function-name-face)
 ;    "\\\\\\([a-zA-Z@]+\\|.\\)"
 ;    ;; It seems a bit dubious to use `bold' and `italic' faces since we might
 ;    ;; not be able to display those fonts.
@@ -547,16 +547,16 @@ An alternative value is \" . \", if you use a font with a narrow period."
          ;; Using `keep' works around this un-intuitive behavior as well
          ;; as improves the behavior in the very rare case where you do
          ;; have a comment in ARG.
-         3 font-lock-function-name-face keep)
+         3 'font-lock-function-name-face keep)
         (,(concat slash "\\(?:provide\\|\\(?:re\\)?new\\)command\\** *\\(\\\\[A-Za-z@]+\\)")
-         1 font-lock-function-name-face keep)
+         1 'font-lock-function-name-face keep)
         ;; Variable args.
-        (,(concat slash variables " *" arg) 2 font-lock-variable-name-face)
+        (,(concat slash variables " *" arg) 2 'font-lock-variable-name-face)
         ;; Include args.
-        (,(concat slash includes opt arg) 3 font-lock-builtin-face)
+        (,(concat slash includes opt arg) 3 'font-lock-builtin-face)
         ;; Definitions.  I think.
         ("^[ \t]*\\\\def *\\\\\\(\\(\\w\\|@\\)+\\)"
-	 1 font-lock-function-name-face))))
+	 1 'font-lock-function-name-face))))
   "Subdued expressions to highlight in TeX modes.")
 
 (defun tex-font-lock-append-prop (prop)
@@ -605,7 +605,7 @@ An alternative value is \" . \", if you use a font with a narrow period."
        (list
 	;;
 	;; Citation args.
-	(list (concat slash citations opt arg) 3 'font-lock-constant-face)
+	(list (concat slash citations opt arg) 3 ''font-lock-constant-face)
 	;;
         ;; Text between `` quotes ''.
         (list (concat (regexp-opt '("``" "\"<" "\"`" "<<" "«") t)
@@ -616,7 +616,7 @@ An alternative value is \" . \", if you use a font with a narrow period."
               '(4 'font-lock-keyword-face))
 	;;
 	;; Command names, special and general.
-	(cons (concat slash specials-1) 'font-lock-warning-face)
+	(cons (concat slash specials-1) ''font-lock-warning-face)
 	(list (concat "\\(" slash specials-2 "\\)\\([^a-zA-Z@]\\|\\'\\)")
 	      '(1 'font-lock-warning-face))
 	(concat slash general)
@@ -3088,7 +3088,7 @@ There might be text before point."
 
 (defvar doctex-font-lock-keywords
   (append tex-font-lock-keywords
-	  '(("^%<[^>]*>" (0 font-lock-preprocessor-face t)))))
+	  '(("^%<[^>]*>" (0 'font-lock-preprocessor-face t)))))
 
 ;;;###autoload
 (define-derived-mode doctex-mode latex-mode "DocTeX"

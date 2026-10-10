@@ -1159,7 +1159,7 @@ in C comments, use this:
           (lambda ()
            (font-lock-add-keywords nil
             '(("\\<\\(FIXME\\):" 1
-               font-lock-warning-face t)))))
+               'font-lock-warning-face t)))))
 @end example
 
 @findex font-lock-remove-keywords

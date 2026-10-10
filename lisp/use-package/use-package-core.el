@@ -361,8 +361,8 @@ Must be set before loading `use-package'."
 ;; Redundant in Emacs 26 or later, which already highlights macro names.
 (defconst use-package-font-lock-keywords
   '(("(\\(use-package\\)\\_>[ \t']*\\(\\(?:\\sw\\|\\s_\\)+\\)?"
-     (1 font-lock-keyword-face)
-     (2 font-lock-constant-face nil t))))
+     (1 'font-lock-keyword-face)
+     (2 'font-lock-constant-face nil t))))
 (make-obsolete-variable 'use-package-font-lock-keywords
                         'lisp-el-font-lock-keywords "30.1")
 (when (< emacs-major-version 26)

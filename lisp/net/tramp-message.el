@@ -123,7 +123,7 @@ When it is used for regexp matching, the regexp groups are
   ;; the "KEYWORDS" part, so font-lock calls it to get the actual keywords!
   '(list
     (rx bol (regexp tramp-debug-outline-regexp) (+ nonl))
-    '(1 font-lock-warning-face t t)
+    '(1 'font-lock-warning-face t t)
     '(0 (outline-font-lock-face) keep t))
   "Used for highlighting Tramp debug buffers in `outline-mode'.")
 

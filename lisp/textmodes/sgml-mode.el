@@ -333,7 +333,7 @@ Any terminating `>' or `/' is not matched.")
     (,(concat "\\(?:^\\|[ \t]\\)\\(" sgml-namespace-re "\\)\\(?::\\("
 	      sgml-name-re "\\)\\)?=[\"']")
      (1 (if (match-end 2) 'sgml-namespace 'font-lock-variable-name-face))
-     (2 font-lock-variable-name-face nil t))
+     (2 'font-lock-variable-name-face nil t))
     (,(concat "[&%]" sgml-name-re ";?") 0 'font-lock-variable-name-face)))
 
 (defconst sgml-font-lock-keywords-2

@@ -1889,8 +1889,8 @@ Ran \\([0-9]+\\) tests, \\([0-9]+\\) results as expected\
   (font-lock-add-keywords
    nil
    '(("(\\(\\<ert-deftest\\)\\>\\s *\\(\\(?:\\sw\\|\\s_\\)+\\)?"
-      (1 font-lock-keyword-face nil t)
-      (2 font-lock-function-name-face nil t)))))
+      (1 'font-lock-keyword-face nil t)
+      (2 'font-lock-function-name-face nil t)))))
 
 (cl-defun ert--remove-from-list (list-var element &key key test)
   "Remove ELEMENT from the value of LIST-VAR if present.
