@@ -327,10 +327,10 @@ See `run-hooks'."
                    ;;  (define ((sum a) b) (+ a b))
                    "[ \t]*(*"
                    "\\(\\sw+\\)?")
-           '(1 font-lock-keyword-face)
-           '(6 (cond ((match-beginning 3) font-lock-function-name-face)
-                     ((match-beginning 5) font-lock-variable-name-face)
-                     (t font-lock-type-face))
+           '(1 'font-lock-keyword-face)
+           '(6 (cond ((match-beginning 3) 'font-lock-function-name-face)
+                     ((match-beginning 5) 'font-lock-variable-name-face)
+                     (t 'font-lock-type-face))
                nil t))
      ))
   "Subdued expressions to highlight in Scheme modes.")
@@ -372,17 +372,17 @@ See `run-hooks'."
       ;;
       ;; It wouldn't be Scheme without named-let.
       '("(let\\s-+\\(\\sw+\\)"
-        (1 font-lock-function-name-face))
+        (1 'font-lock-function-name-face))
       ;;
       ;; David Fox <fox@graphics.cs.nyu.edu> for SOS/STklos class specifiers.
-      '("\\<<\\sw+>\\>" . font-lock-type-face)
+      '("\\<<\\sw+>\\>" . 'font-lock-type-face)
       ;;
       ;; Scheme `:' and `#:' keywords as builtins.
-      '("\\<#?:\\sw+\\>" . font-lock-builtin-face)
+      '("\\<#?:\\sw+\\>" . 'font-lock-builtin-face)
       ;; R6RS library declarations.
       '("(\\(\\<library\\>\\)\\s-*(?\\(\\sw+\\)?"
-        (1 font-lock-keyword-face)
-        (2 font-lock-type-face))
+        (1 'font-lock-keyword-face)
+        (2 'font-lock-type-face))
       )))
   "Gaudy expressions to highlight in Scheme modes.")
 
@@ -532,8 +532,8 @@ that variable's value is a string."
     (list
      ;; Similar to Scheme
      (list "(\\(define\\(-\\w+\\)?\\)\\>[ \t]*\\((?\\)\\(\\sw+\\)\\>"
-           '(1 font-lock-keyword-face)
-           '(4 font-lock-function-name-face))
+           '(1 'font-lock-keyword-face)
+           '(4 'font-lock-function-name-face))
      (cons
       (concat "(" (regexp-opt
                    '("case" "cond" "else" "if" "lambda"
@@ -542,15 +542,15 @@ that variable's value is a string."
       1)
      ;; DSSSL syntax
      '("(\\(element\\|mode\\|declare-\\w+\\)\\>[ \t]*\\(\\sw+\\)"
-       (1 font-lock-keyword-face)
-       (2 font-lock-type-face))
+       (1 'font-lock-keyword-face)
+       (2 'font-lock-type-face))
      '("(\\(element\\)\\>[ \t]*(\\(\\S)+\\))"
-       (1 font-lock-keyword-face)
-       (2 font-lock-type-face))
-     '("\\<\\sw+:\\>" . font-lock-constant-face) ; trailing `:' cf. scheme
+       (1 'font-lock-keyword-face)
+       (2 'font-lock-type-face))
+     '("\\<\\sw+:\\>" . 'font-lock-constant-face) ; trailing `:' cf. scheme
      ;; SGML markup (from sgml-mode) :
-     '("<\\([!?][-a-z0-9]+\\)" 1 font-lock-keyword-face)
-     '("<\\(/?[-a-z0-9]+\\)" 1 font-lock-function-name-face)))
+     '("<\\([!?][-a-z0-9]+\\)" 1 'font-lock-keyword-face)
+     '("<\\(/?[-a-z0-9]+\\)" 1 'font-lock-function-name-face)))
   "Default expressions to highlight in DSSSL mode.")
 
 

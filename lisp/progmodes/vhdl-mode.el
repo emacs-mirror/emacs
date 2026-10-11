@@ -13377,12 +13377,12 @@ This does highlighting of keywords and standard identifiers.")
      "\\(\\s-+body\\)?\\|"
      "\\(\\(impure\\|pure\\)\\s-+\\)?function\\|procedure\\|component"
      "\\)\\s-+\\(\\w+\\)")
-    5 'font-lock-function-name-face)
+    5 ''font-lock-function-name-face)
 
    ;; highlight entity names of architectures and configurations
    (list
     "^\\s-*\\(architecture\\|configuration\\)\\s-+\\w+\\s-+of\\s-+\\(\\w+\\)"
-    2 'font-lock-function-name-face)
+    2 ''font-lock-function-name-face)
 
    ;; highlight labels of common constructs
    (list
@@ -13393,14 +13393,14 @@ This does highlighting of keywords and standard identifiers.")
      (when (vhdl-standard-p 'ams) "procedural\\|")
      "with\\|while"
      "\\)\\>\\|\\w+\\s-*\\(([^\n]*)\\|\\.\\w+\\)*\\s-*<=\\)")
-    1 'font-lock-function-name-face)
+    1 ''font-lock-function-name-face)
 
    ;; highlight label and component name of component instantiations
    (list
     (concat
      "^\\s-*\\(\\w+\\)\\s-*:[ \t\n\r\f]*\\(\\w+\\)[ \t\n\r\f]*"
      "\\(--[^\n]*[ \t\n\r\f]+\\)*\\(generic\\|port\\)\\s-+map\\>")
-    '(1 font-lock-function-name-face) '(2 font-lock-function-name-face))
+    '(1 'font-lock-function-name-face) '(2 'font-lock-function-name-face))
 
    ;; highlight label and instantiated unit of component instantiations
    (list
@@ -13408,9 +13408,9 @@ This does highlighting of keywords and standard identifiers.")
      "^\\s-*\\(\\w+\\)\\s-*:[ \t\n\r\f]*"
      "\\(component\\|configuration\\|entity\\)\\s-+"
      "\\(\\w+\\)\\(\\.\\(\\w+\\)\\)?\\(\\s-*(\\(\\w+\\))\\)?")
-    '(1 font-lock-function-name-face) '(3 font-lock-function-name-face)
-    '(5 font-lock-function-name-face nil t)
-    '(7 font-lock-function-name-face nil t))
+    '(1 'font-lock-function-name-face) '(3 'font-lock-function-name-face)
+    '(5 'font-lock-function-name-face nil t)
+    '(7 'font-lock-function-name-face nil t))
 
    ;; highlight names and labels at end of constructs
    (list
@@ -13422,38 +13422,38 @@ This does highlighting of keywords and standard identifiers.")
      (when (vhdl-standard-p 'ams) "procedural\\|")
      "units"
      "\\)\\s-+\\)?\\(\\w*\\)")
-    5 'font-lock-function-name-face)
+    5 ''font-lock-function-name-face)
 
    ;; highlight labels in exit and next statements
    (list
     (concat
      "^\\s-*\\(\\w+\\s-*:\\s-*\\)?\\(exit\\|next\\)\\s-+\\(\\w*\\)")
-    3 'font-lock-function-name-face)
+    3 ''font-lock-function-name-face)
 
    ;; highlight entity name in attribute specifications
    (list
     (concat
      "^\\s-*attribute\\s-+\\w+\\s-+of\\s-+\\(\\w+\\(,\\s-*\\w+\\)*\\)\\s-*:")
-    1 'font-lock-function-name-face)
+    1 ''font-lock-function-name-face)
 
    ;; highlight labels in block and component specifications
    (list
     (concat
      "^\\s-*for\\s-+\\(\\w+\\(,\\s-*\\w+\\)*\\)\\>\\s-*"
      "\\(:[ \t\n\r\f]*\\(\\w+\\)\\|[^i \t]\\)")
-    '(1 font-lock-function-name-face) '(4 font-lock-function-name-face nil t))
+    '(1 'font-lock-function-name-face) '(4 'font-lock-function-name-face nil t))
 
    ;; highlight names in library clauses
    (list "^\\s-*library\\>"
-	 '(vhdl-font-lock-match-item nil nil (1 font-lock-function-name-face)))
+	 '(vhdl-font-lock-match-item nil nil (1 'font-lock-function-name-face)))
 
    ;; highlight names in use clauses
    (list
     (concat
      "\\<\\(context\\|use\\)\\s-+\\(\\(entity\\|configuration\\)\\s-+\\)?"
      "\\(\\w+\\)\\(\\.\\(\\w+\\)\\)?\\((\\(\\w+\\))\\)?")
-    '(4 font-lock-function-name-face) '(6 font-lock-function-name-face nil t)
-    '(8 font-lock-function-name-face nil t))
+    '(4 'font-lock-function-name-face) '(6 'font-lock-function-name-face nil t)
+    '(8 'font-lock-function-name-face nil t))
 
    ;; highlight attribute name in attribute declarations/specifications
    (list
@@ -13465,7 +13465,7 @@ This does highlighting of keywords and standard identifiers.")
    (list
     (concat
      "^\\s-*\\(\\(sub\\)?\\(nature\\|type\\)\\|end\\s-+\\(record\\|protected\\)\\)\\s-+\\(\\w+\\)")
-    5 'font-lock-type-face)
+    5 ''font-lock-type-face)
 
    ;; highlight signal/variable/constant declaration names
    (list "\\(:[^=]\\)"
@@ -13479,7 +13479,7 @@ This does highlighting of keywords and standard identifiers.")
 		    (skip-syntax-backward " ")
 		    (skip-syntax-backward "w_")
 		    (skip-syntax-backward " ")))
-	   (goto-char (match-end 1)) (1 font-lock-variable-name-face)))
+	   (goto-char (match-end 1)) (1 'font-lock-variable-name-face)))
 
    ;; highlight formal parameters in component instantiations and subprogram
    ;; calls
@@ -13492,20 +13492,20 @@ This does highlighting of keywords and standard identifiers.")
 		  (skip-syntax-backward " ")
 		  (when (memq (preceding-char) '(?n ?N ?|))
 		    (goto-char (point-max))))
-	   (goto-char (match-end 1)) (1 font-lock-variable-name-face)))
+	   (goto-char (match-end 1)) (1 'font-lock-variable-name-face)))
 
    ;; highlight alias/group/quantity declaration names and for-loop/-generate
    ;; variables
    (list "\\<\\(alias\\|for\\|group\\|quantity\\)\\s-+\\w+\\s-+\\(across\\|in\\|is\\)\\>"
 	 '(vhdl-font-lock-match-item
 	   (progn (goto-char (match-end 1)) (match-beginning 2))
-	   nil (1 font-lock-variable-name-face)))
+	   nil (1 'font-lock-variable-name-face)))
 
    ;; highlight tool directives
    (list
     (concat
      "^\\s-*\\(`\\w+\\)")
-    1 'font-lock-preprocessor-face)
+    1 ''font-lock-preprocessor-face)
    )
   "For consideration as a value of `vhdl-font-lock-keywords'.
 This does context sensitive highlighting of names and labels.")
@@ -13667,20 +13667,20 @@ This does background highlighting of translate-off regions.")
 		    2 'vhdl-font-lock-directive-face t)
 	      ;; highlight c-preprocessor directives
 	      (list "^#[ \t]*\\(\\w+\\)\\([ \t]+\\(\\w+\\)\\)?"
-		    '(1 font-lock-builtin-face)
-		    '(3 font-lock-variable-name-face nil t))))
+		    '(1 'font-lock-builtin-face)
+		    '(3 'font-lock-variable-name-face nil t))))
   ;; highlight keywords and standardized types, attributes, enumeration
   ;; values, and subprograms
   (setq vhdl-font-lock-keywords-1
 	(list
 	 (list (concat "'" vhdl-attributes-regexp)
 	       1 'vhdl-font-lock-attribute-face)
-	 (list vhdl-types-regexp       1 'font-lock-type-face)
+	 (list vhdl-types-regexp       1 ''font-lock-type-face)
 	 (list vhdl-functions-regexp   1 'vhdl-font-lock-function-face)
 	 (list vhdl-packages-regexp    1 'vhdl-font-lock-function-face)
 	 (list vhdl-enum-values-regexp 1 'vhdl-font-lock-enumvalue-face)
-	 (list vhdl-constants-regexp   1 'font-lock-constant-face)
-	 (list vhdl-keywords-regexp    1 'font-lock-keyword-face)))
+	 (list vhdl-constants-regexp   1 ''font-lock-constant-face)
+	 (list vhdl-keywords-regexp    1 ''font-lock-keyword-face)))
   ;; highlight words with special syntax.
   (setq vhdl-font-lock-keywords-3
 	(let ((syntax-alist vhdl-special-syntax-alist)

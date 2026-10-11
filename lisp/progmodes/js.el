@@ -309,15 +309,15 @@ Match group 1 is the name of the macro.")
 (defconst js--font-lock-keywords-1
   (list
    "\\_<import\\_>"
-   (list js--function-heading-1-re 1 'font-lock-function-name-face)
-   (list js--function-heading-2-re 1 'font-lock-function-name-face))
+   (list js--function-heading-1-re 1 ''font-lock-function-name-face)
+   (list js--function-heading-2-re 1 ''font-lock-function-name-face))
   "Level one font lock keywords for `js-mode'.")
 
 (defconst js--font-lock-keywords-2
   (append js--font-lock-keywords-1
-          (list (list js--keyword-re 1 'font-lock-keyword-face)
-                (cons js--basic-type-re 'font-lock-type-face)
-                (cons js--constant-re 'font-lock-constant-face)))
+          (list (list js--keyword-re 1 ''font-lock-keyword-face)
+                (cons js--basic-type-re ''font-lock-type-face)
+                (cons js--constant-re ''font-lock-constant-face)))
   "Level two font lock keywords for `js-mode'.")
 
 ;; js--pitem is the basic building block of the lexical
@@ -1540,7 +1540,7 @@ point of view of font-lock.  It applies highlighting directly with
                          t))
                    (cond ((looking-at js--name-re)
                           (font-lock-apply-highlight
-                           '(0 font-lock-variable-name-face))
+                           '(0 'font-lock-variable-name-face))
                           (goto-char (match-end 0)))
 
                          ((save-excursion
@@ -1549,7 +1549,7 @@ point of view of font-lock.  It applies highlighting directly with
                           (js--forward-destructuring-spec
                            (lambda ()
                              (font-lock-apply-highlight
-                              '(0 font-lock-variable-name-face)))))))
+                              '(0 'font-lock-variable-name-face)))))))
 
             (forward-comment most-positive-fixnum)
             (when (eq (char-after) ?=)
@@ -1586,8 +1586,8 @@ point of view of font-lock.  It applies highlighting directly with
 ;; data recorded as syntax properties for fontification.
 
 (defconst js-jsx--font-lock-keywords
-  `((js-jsx--match-tag-name 0 font-lock-function-name-face t)
-    (js-jsx--match-attribute-name 0 font-lock-variable-name-face t)
+  `((js-jsx--match-tag-name 0 'font-lock-function-name-face t)
+    (js-jsx--match-attribute-name 0 'font-lock-variable-name-face t)
     (js-jsx--match-text 0 'default t) ; “Undo” keyword fontification.
     (js-jsx--match-tag-beg)
     (js-jsx--match-tag-end)
@@ -1674,14 +1674,14 @@ point of view of font-lock.  It applies highlighting directly with
     ,@js--font-lock-keywords-2
 
     ("\\.\\(prototype\\)\\_>"
-     (1 font-lock-constant-face))
+     (1 'font-lock-constant-face))
 
     ;; Highlights class being declared, in parts
     (js--class-decl-matcher
      ,(concat "\\(" js--name-re "\\)\\(?:\\.\\|.*$\\)")
      (goto-char (match-beginning 1))
      nil
-     (1 font-lock-type-face))
+     (1 'font-lock-type-face))
 
     ;; Highlights parent class, in parts, if available
     (js--class-decl-matcher
@@ -1698,11 +1698,11 @@ point of view of font-lock.  It applies highlighting directly with
        (save-excursion
          (goto-char js--tmp-location)
          (delete-char 1)))
-     (1 font-lock-type-face))
+     (1 'font-lock-type-face))
 
     ;; Highlights parent class
     (js--class-decl-matcher
-     (2 font-lock-type-face nil t))
+     (2 'font-lock-type-face nil t))
 
     ;; Dojo needs its own matcher to override the string highlighting
     (,(js--make-framework-matcher
@@ -1710,8 +1710,8 @@ point of view of font-lock.  It applies highlighting directly with
        "^\\s-*dojo\\.declare\\s-*(\""
        "\\(" js--dotted-name-re "\\)"
        "\\(?:\"\\s-*,\\s-*\\(" js--dotted-name-re "\\)\\)?")
-     (1 font-lock-type-face t)
-     (2 font-lock-type-face nil t))
+     (1 'font-lock-type-face t)
+     (2 'font-lock-type-face nil t))
 
     ;; Match Dojo base classes. Of course Mojo has to be different
     ;; from everything else under the sun...
@@ -1723,7 +1723,7 @@ point of view of font-lock.  It applies highlighting directly with
               "\\(?:\\].*$\\)?")
      (backward-char)
      (end-of-line)
-     (1 font-lock-type-face))
+     (1 'font-lock-type-face))
 
     ;; continued Dojo base-class list
     (,(js--make-framework-matcher
@@ -1736,7 +1736,7 @@ point of view of font-lock.  It applies highlighting directly with
          (forward-symbol -1)
        (end-of-line))
      (end-of-line)
-     (1 font-lock-type-face))
+     (1 'font-lock-type-face))
 
     ;; variable declarations
     ,(list
@@ -1746,12 +1746,12 @@ point of view of font-lock.  It applies highlighting directly with
     ;; class instantiation
     ,(list
       (concat "\\_<new\\_>\\s-+\\(" js--dotted-name-re "\\)")
-      (list 1 'font-lock-type-face))
+      '(1 'font-lock-type-face))
 
     ;; instanceof
     ,(list
       (concat "\\_<instanceof\\_>\\s-+\\(" js--dotted-name-re "\\)")
-      (list 1 'font-lock-type-face))
+      '(1 'font-lock-type-face))
 
     ;; formal parameters
     ,(list
@@ -1761,7 +1761,7 @@ point of view of font-lock.  It applies highlighting directly with
       (list (concat "\\(" js--name-re "\\)\\(\\s-*).*\\)?")
             '(backward-char)
             '(end-of-line)
-            '(1 font-lock-variable-name-face)))
+            '(1 'font-lock-variable-name-face)))
 
     ;; continued formal parameter list
     ,(list
@@ -1773,7 +1773,7 @@ point of view of font-lock.  It applies highlighting directly with
                  (forward-symbol -1)
                (end-of-line))
             '(end-of-line)
-            '(0 font-lock-variable-name-face)))
+            '(0 'font-lock-variable-name-face)))
 
     ;; jsx (when enabled)
     ,@js-jsx--font-lock-keywords)

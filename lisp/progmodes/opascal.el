@@ -1668,7 +1668,7 @@ comment block.  If not in a // comment, just does a normal newline."
 
 (defconst opascal-font-lock-keywords
   `(("\\_<\\(function\\|pro\\(cedure\\|gram\\)\\)[ \t]+\\([[:alpha:]][[:alnum:]_]*\\)"
-     (1 font-lock-keyword-face) (3 font-lock-function-name-face))
+     (1 'font-lock-keyword-face) (3 'font-lock-function-name-face))
     ,(concat "\\_<" (regexp-opt (mapcar #'symbol-name opascal-keywords))
               "\\_>")))
 

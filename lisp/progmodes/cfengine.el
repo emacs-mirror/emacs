@@ -835,16 +835,16 @@ This includes those for cfservd as well as cfagent.")
     (,(concat "^[ \t]*" (eval-when-compile
 			  (regexp-opt cfengine2-actions t))
 	      ":")
-     1 font-lock-keyword-face)
+     1 'font-lock-keyword-face)
     ;; Classes.
-    ("^[ \t]*\\([[:alnum:]_().|!]+\\)::" 1 font-lock-function-name-face)
+    ("^[ \t]*\\([[:alnum:]_().|!]+\\)::" 1 'font-lock-function-name-face)
     ;; Variables.
-    ("\\$(\\([[:alnum:]_]+\\))" 1 font-lock-variable-name-face)
-    ("\\${\\([[:alnum:]_]+\\)}" 1 font-lock-variable-name-face)
+    ("\\$(\\([[:alnum:]_]+\\))" 1 'font-lock-variable-name-face)
+    ("\\${\\([[:alnum:]_]+\\)}" 1 'font-lock-variable-name-face)
     ;; Variable definitions.
-    ("\\_<\\([[:alnum:]_]+\\)[ \t]*=[ \t]*(" 1 font-lock-variable-name-face)
+    ("\\_<\\([[:alnum:]_]+\\)[ \t]*=[ \t]*(" 1 'font-lock-variable-name-face)
     ;; File, acl &c in group:   { token ... }
-    ("{[ \t]*\\([^ \t\n]+\\)" 1 font-lock-constant-face)))
+    ("{[ \t]*\\([^ \t\n]+\\)" 1 'font-lock-constant-face)))
 
 (defvar cfengine3-font-lock-keywords
   `(
@@ -854,7 +854,7 @@ This includes those for cfservd as well as cfagent.")
 
     ;; invalid macros
     (,(concat "^[ \t]*" cfengine3-macro-regex)
-     1 font-lock-warning-face)
+     1 'font-lock-warning-face)
 
     ;; Defuns.  This happens early so they don't get caught by looser
     ;; patterns.
@@ -863,29 +863,29 @@ This includes those for cfservd as well as cfagent.")
               "[ \t]+\\_<\\([[:alnum:]_.:]+\\)"
               ;; Optional parentheses with variable names inside.
               "\\(?:(\\([^)]*\\))\\)?")
-     (1 font-lock-builtin-face)
-     (2 font-lock-constant-face)
-     (3 font-lock-function-name-face)
-     (4 font-lock-variable-name-face nil t))
+     (1 'font-lock-builtin-face)
+     (2 'font-lock-constant-face)
+     (3 'font-lock-function-name-face)
+     (4 'font-lock-variable-name-face nil t))
 
     ;; Class selectors.
     (,(concat "^[ \t]*" cfengine3-class-selector-regex)
-     1 font-lock-keyword-face)
+     1 'font-lock-keyword-face)
 
     ;; Categories.
     (,(concat "^[ \t]*" cfengine3-category-regex)
-     1 font-lock-builtin-face)
+     1 'font-lock-builtin-face)
 
     ;; Variables, including scope, e.g. module.var
-    ("[@$](\\([[:alnum:]_.:]+\\))" 1 font-lock-variable-name-face)
-    ("[@$]{\\([[:alnum:]_.:]+\\)}" 1 font-lock-variable-name-face)
+    ("[@$](\\([[:alnum:]_.:]+\\))" 1 'font-lock-variable-name-face)
+    ("[@$]{\\([[:alnum:]_.:]+\\)}" 1 'font-lock-variable-name-face)
 
     ;; Variable definitions.
-    ("\\_<\\([[:alnum:]_]+\\)[ \t]*=[ \t]*(" 1 font-lock-variable-name-face)
+    ("\\_<\\([[:alnum:]_]+\\)[ \t]*=[ \t]*(" 1 'font-lock-variable-name-face)
 
     ;; Variable types.
     (,(concat "\\_<" (eval-when-compile (regexp-opt cfengine3-vartypes t)) "\\_>")
-     1 font-lock-type-face)))
+     1 'font-lock-type-face)))
 
 (defvar cfengine2-imenu-expression
   `((nil ,(concat "^[ \t]*" (eval-when-compile

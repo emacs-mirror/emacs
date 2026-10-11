@@ -3425,9 +3425,9 @@ See also `verilog-font-lock-extra-types'.")
          (cons (concat "\\<\\(" verilog-font-grouping-keywords "\\)\\>")
                (if verilog-highlight-grouping-keywords
                    'verilog-font-lock-grouping-keywords-face
-		 'font-lock-type-face))
+		 ''font-lock-type-face))
 	 (cons (concat "\\<\\(" verilog-type-font-keywords "\\)\\>")
-               'font-lock-type-face)
+               ''font-lock-type-face)
 	 ;; Fontify Verilog-AMS keywords
 	 (cons (concat "\\<\\(" verilog-ams-keywords "\\)\\>")
 	       'verilog-font-lock-ams-face)))
@@ -3438,16 +3438,16 @@ See also `verilog-font-lock-extra-types'.")
 		 ;; Fontify module definitions
 		 (list
                  "\\<\\(\\(macro\\|connect\\)?module\\|primitive\\|class\\|program\\|interface\\|package\\|task\\)\\>\\s-*\\(\\sw+\\)"
-		  '(1 font-lock-keyword-face)
-		  '(3 font-lock-function-name-face))
+		  '(1 'font-lock-keyword-face)
+		  '(3 'font-lock-function-name-face))
 		 ;; Fontify function definitions
 		 (list
 		  (concat "\\<function\\>\\s-+\\(integer\\|real\\(time\\)?\\|time\\)\\s-+\\(\\sw+\\)" )
-                  '(1 font-lock-keyword-face)
-                  '(3 font-lock-constant-face))
+                  '(1 'font-lock-keyword-face)
+                  '(3 'font-lock-constant-face))
 		 '("\\<function\\>\\s-+\\(\\[[^]]+\\]\\)\\s-+\\(\\sw+\\)"
-		   (1 font-lock-keyword-face)
-		   (2 font-lock-constant-face append))
+		   (1 'font-lock-keyword-face)
+		   (2 'font-lock-constant-face append))
 		 '("\\<function\\>\\s-+\\(\\sw+\\)"
 		   1 'font-lock-constant-face append)
                  ;; Fontify variable names in declarations
@@ -3464,7 +3464,7 @@ See also `verilog-font-lock-extra-types'.")
                         (verilog-single-declaration-end verilog-highlight-max-lookahead)
                       (point)) ;; => current declaration statement is of 0 length
                    nil ;; Post-form: nothing to be done
-                   '(0 font-lock-variable-name-face))))))
+                   '(0 'font-lock-variable-name-face))))))
 
 
   (setq verilog-font-lock-keywords-2
@@ -3473,19 +3473,17 @@ See also `verilog-font-lock-extra-types'.")
 		 ;; Fontify pragmas
 		 (concat "\\(//\\s-*\\(" verilog-pragma-keywords "\\)\\s-.*\\)")
 		 ;; Fontify escaped names
-		 '("\\(\\\\\\S-*\\s-\\)"  0 font-lock-function-name-face)
+		 '("\\(\\\\\\S-*\\s-\\)"  0 'font-lock-function-name-face)
 		 ;; Fontify macro definitions/ uses
-		 '("`\\s-*[A-Za-z][A-Za-z0-9_]*" 0 (if (boundp 'font-lock-preprocessor-face)
-                                                      'font-lock-preprocessor-face
-                                                    'font-lock-type-face))
+		 '("`\\s-*[A-Za-z][A-Za-z0-9_]*" 0 'font-lock-preprocessor-face)
 		 ;; Fontify delays/numbers
 		 '("\\(@\\)\\|\\([ \t\n\f\r]#\\s-*\\(\\([0-9_.]+\\('s?[hdxbo][0-9a-fA-F_xz]*\\)?\\)\\|\\(([^()]+)\\|\\sw+\\)\\)\\)"
-		   0 font-lock-type-face append)
+		   0 'font-lock-type-face append)
      ;; Fontify property/sequence cycle delays - these start with '##'
      '("\\(##\\(\\sw+\\|\\[[^]]+\\]\\)\\)"
-       0 font-lock-type-face append)
+       0 'font-lock-type-face append)
 		 ;; Fontify instantiation names
-		 '("\\([A-Za-z][A-Za-z0-9_]*\\)\\s-*(" 1 font-lock-function-name-face)
+		 '("\\([A-Za-z][A-Za-z0-9_]*\\)\\s-*(" 1 'font-lock-function-name-face)
 		 )))
 
   (setq verilog-font-lock-keywords-3

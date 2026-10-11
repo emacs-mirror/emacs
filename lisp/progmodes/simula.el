@@ -185,11 +185,11 @@ for SIMULA mode to function correctly."
 (defconst simula-font-lock-keywords-1
   '(;;
     ;; Compiler directives.
-    ("^%\\([^ \t\n].*\\)" 1 font-lock-constant-face t)
+    ("^%\\([^ \t\n].*\\)" 1 'font-lock-constant-face t)
     ;;
     ;; Class and procedure names.
     ("\\<\\(class\\|procedure\\)\\>[ \t]*\\(\\sw+\\)?"
-     (1 font-lock-keyword-face) (2 font-lock-function-name-face nil t)))
+     (1 'font-lock-keyword-face) (2 'font-lock-function-name-face nil t)))
   "Subdued level highlighting for Simula mode.")
 
 (defconst simula-font-lock-keywords-2
@@ -197,7 +197,7 @@ for SIMULA mode to function correctly."
    (list
     ;;
     ;; Constants.
-    '("\\<\\(false\\|none\\|notext\\|true\\)\\>" . font-lock-constant-face)
+    '("\\<\\(false\\|none\\|notext\\|true\\)\\>" . 'font-lock-constant-face)
     ;;
     ;; Keywords.
     (regexp-opt
@@ -212,7 +212,7 @@ for SIMULA mode to function correctly."
     (cons (regexp-opt
 	   '("array" "boolean" "character" "integer"
 	     "long" "name" "real" "short" "text" "value" "ref") 'words)
-	  'font-lock-type-face)))
+	  ''font-lock-type-face)))
   "Medium level highlighting for Simula mode.")
 
 (defconst simula-font-lock-keywords-3
@@ -220,7 +220,7 @@ for SIMULA mode to function correctly."
    (list
     ;;
     ;; Super-class names and super-slow.
-    '("\\<\\(\\sw+\\)[ \t]+class\\>" 1 font-lock-function-name-face)
+    '("\\<\\(\\sw+\\)[ \t]+class\\>" 1 'font-lock-function-name-face)
     ;;
     ;; Types and their declarations.
     (list (concat "\\<\\(array\\|boolean\\|character\\|integer\\|"
@@ -232,13 +232,13 @@ for SIMULA mode to function correctly."
 	    ;; Finish with point after first type specifier.
 	    (goto-char (match-end 1))
 	    ;; Fontify as a variable name.
-	    (1 font-lock-variable-name-face)))
+	    (1 'font-lock-variable-name-face)))
     ;;
     ;; Object references and their declarations.
     '("\\<\\(ref\\)\\>[ \t]*\\((\\(\\sw+\\))\\)?"
-      (3 font-lock-function-name-face nil t)
+      (3 'font-lock-function-name-face nil t)
       (font-lock-match-c-style-declaration-item-and-skip-to-next nil nil
-       (1 font-lock-variable-name-face)))
+       (1 'font-lock-variable-name-face)))
     ))
   "Gaudy level highlighting for Simula mode.")
 

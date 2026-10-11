@@ -568,7 +568,7 @@ Returns nil if line starts inside a string, t if in a comment."
     (list
      ;; Fontify procedure name definitions.
        '("^[ \t]*\\(procedure\\)\\>[ \t]*\\(\\sw+\\)?"
-       (1 font-lock-builtin-face) (2 font-lock-function-name-face nil t))))
+       (1 'font-lock-builtin-face) (2 'font-lock-function-name-face nil t))))
   "Subdued level highlighting for Icon mode.")
 
 (defconst icon-font-lock-keywords-2
@@ -580,7 +580,7 @@ Returns nil if line starts inside a string, t if in a comment."
       (cons
        (regexp-opt  '("null" "string" "co-expression" "table" "integer"
 		      "cset"  "set" "real" "file" "list") 'words)
-       'font-lock-type-face)
+       ''font-lock-type-face)
       ;; Fontify all keywords.
       ;;
       (cons
@@ -588,10 +588,10 @@ Returns nil if line starts inside a string, t if in a comment."
 	'("break" "do" "next" "repeat" "to" "by" "else" "if" "not" "return"
 	  "until" "case" "of" "while" "create" "every" "suspend" "default"
 	  "fail" "record" "then") 'words)
-       'font-lock-keyword-face)
+       ''font-lock-keyword-face)
       ;; "end" "initial"
       (cons (regexp-opt '("end" "initial") 'words)
-	    'font-lock-builtin-face)
+	    ''font-lock-builtin-face)
       ;; Fontify all system variables.
       (cons
        (regexp-opt
@@ -605,33 +605,33 @@ Returns nil if line starts inside a string, t if in a comment."
 	  "&progname" "&random" "&rdrag" "&regions" "&resize" "&row"
 	  "&rpress" "&rrelease" "&shift" "&source" "&storage" "&subject"
 	  "&time" "&trace" "&ucase" "&version" "&window" "&x" "&y") t)
-       'font-lock-constant-face)
+       ''font-lock-constant-face)
       (cons      ;; global local static declarations and link files
        (concat
 	"^[ \t]*"
 	(regexp-opt '("global" "link" "local" "static") t)
 	"\\(\\sw+\\>\\)*")
-       '((1 font-lock-builtin-face)
+       '((1 'font-lock-builtin-face)
 	 (font-lock-match-c-style-declaration-item-and-skip-to-next
 	  (goto-char (or (match-beginning 2) (match-end 1))) nil
 	  (1 (if (match-beginning 2)
-		 font-lock-function-name-face
-	       font-lock-variable-name-face)))))
+		 'font-lock-function-name-face
+	       'font-lock-variable-name-face)))))
 
       (cons      ;; $define $elif $ifdef $ifndef $undef
        (concat "^"
 	       (regexp-opt'("$define" "$elif" "$ifdef" "$ifndef" "$undef") t)
 	       "\\>[ \t]*\\([^ \t\n]+\\)?")
-	    '((1 font-lock-builtin-face)
-	      (4 font-lock-variable-name-face nil t)))
+	    '((1 'font-lock-builtin-face)
+	      (4 'font-lock-variable-name-face nil t)))
       (cons      ;; $dump $endif $else $include
        (concat
 	"^" (regexp-opt'("$dump" "$endif" "$else" "$include") t) "\\>" )
-       'font-lock-builtin-face)
+       ''font-lock-builtin-face)
       (cons      ;; $warning $error
        (concat "^" (regexp-opt '("$warning" "$error") t)
 	       "\\>[ \t]*\\(.+\\)?")
-       '((1 font-lock-builtin-face) (3 font-lock-warning-face nil t))))))
+       '((1 'font-lock-builtin-face) (3 'font-lock-warning-face nil t))))))
   "Gaudy level highlighting for Icon mode.")
 
 (defvar icon-font-lock-keywords icon-font-lock-keywords-1
