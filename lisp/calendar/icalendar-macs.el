@@ -281,7 +281,7 @@ The following keyword arguments are accepted:
 
 :extra-faces - a list of the form accepted for HIGHLIGHT in
   `font-lock-keywords'.  In particular,
-    ((GROUPNUM FACENAME [OVERRIDE [LAXMATCH]]) ...)
+    ((GROUPNUM \\='FACENAME [OVERRIDE [LAXMATCH]]) ...)
   can be used to apply different faces to different
   match subgroups.
 
@@ -520,7 +520,7 @@ of type symbols:
   (default: `icalendar-warning')
 
 :extra-faces - a list of the form for HIGHLIGHT in `font-lock-keywords'.
-  In particular, ((GROUPNUM FACENAME [OVERRIDE [LAXMATCH]])...)
+  In particular, ((GROUPNUM \\='FACENAME [OVERRIDE [LAXMATCH]])...)
   can be used to apply different faces to different match subgroups.
 
 :link - a string containing a URL for documentation of this property"
