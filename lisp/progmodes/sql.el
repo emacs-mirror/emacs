@@ -109,7 +109,7 @@
 
 ;;     (defvar my-sql-mode-xyz-font-lock-keywords
 ;;       '(("\\b\\(red\\|orange\\|yellow\\)\\b"
-;;          . font-lock-keyword-face))
+;;          . 'font-lock-keyword-face))
 ;;       "XyzDB SQL keywords used by font-lock.")
 
 ;;     (sql-set-product-feature 'xyz
@@ -1510,7 +1510,7 @@ the :statement feature.")
 		  "\\|function\\|trigger\\|sequence\\|rule\\|default\\)\\s-+"
                   "\\(?:if\\s-+not\\s-+exists\\s-+\\)?" ;; IF NOT EXISTS
 		  "\\(\\w+\\(?:\\s-*[.]\\s-*\\w+\\)*\\)")
-	  1 'font-lock-function-name-face))
+	  1 ''font-lock-function-name-face))
 
   "Pattern to match the names of top-level objects.
 
@@ -1567,7 +1567,7 @@ statement.  The format of variable should be a valid
       (cons (concat (car bdy)
 		    (regexp-opt kwd t)
 		    (cdr bdy))
-	    face)))
+	    (list 'quote face))))
 
   (defun sql-regexp-abbrev (keyword)
     (let ((brk   (string-search "~" keyword))
@@ -1731,7 +1731,7 @@ to add functions and PL/SQL keywords.")
      ;;   Only recognized in they start in column 1 and the
      ;;   abbreviation is followed by a space or the end of line.
      (list (concat "^" (sql-regexp-abbrev "rem~ark") "\\(?:\\s-.*\\)?$")
-           0 'font-lock-comment-face t)
+           0 ''font-lock-comment-face t)
 
      (list
       (concat
@@ -1774,8 +1774,8 @@ to add functions and PL/SQL keywords.")
                "\\)")
 
        "\\)\\(?:\\s-.*\\)?\\(?:[-]\n.*\\)*$")
-      0 'font-lock-doc-face t)
-     '("&?&\\(?:\\sw\\|\\s_\\)+[.]?" 0 font-lock-preprocessor-face t)
+      0 ''font-lock-doc-face t)
+     '("&?&\\(?:\\sw\\|\\s_\\)+[.]?" 0 'font-lock-preprocessor-face t)
 
      ;; Oracle PL/SQL Attributes (Declare these first to match %TYPE correctly)
      (sql-font-lock-keywords-builder 'font-lock-builtin-face '("%" . "\\b")
@@ -2047,7 +2047,7 @@ to add functions and PL/SQL keywords.")
   (eval-when-compile
     (list
      ;; Postgres psql commands
-     '("^\\s-*\\\\.*$" . font-lock-doc-face)
+     '("^\\s-*\\\\.*$" . 'font-lock-doc-face)
 
      ;; Postgres unreserved words but may have meaning
      (sql-font-lock-keywords-builder 'font-lock-builtin-face nil "a"
@@ -2312,7 +2312,7 @@ function `regexp-opt'.")
 )
                    t)
        "\\)\\)\\|go\\s-*\\|use\\s-+\\|setuser\\s-+\\|dbcc\\s-+\\).*$")
-      'font-lock-doc-face)
+      ''font-lock-doc-face)
 
      ;; MS Reserved
      (sql-font-lock-keywords-builder 'font-lock-keyword-face nil
@@ -2383,7 +2383,7 @@ function `regexp-opt'.")
 )
 
      ;; MS Variables
-     '("\\b@[a-zA-Z0-9_]*\\b" . font-lock-variable-name-face)
+     '("\\b@[a-zA-Z0-9_]*\\b" . 'font-lock-variable-name-face)
 
      ;; MS Types
      (sql-font-lock-keywords-builder 'font-lock-type-face nil
@@ -2596,7 +2596,7 @@ you define your own `sql-mode-mysql-font-lock-keywords'.")
   (eval-when-compile
     (list
      ;; SQLite commands
-     '("^[.].*$" . font-lock-doc-face)
+     '("^[.].*$" . 'font-lock-doc-face)
 
      ;; SQLite Keyword
      ;; https://sqlite.org/lang_keywords.html
@@ -2886,7 +2886,7 @@ of the current highlighting list.
 For example:
 
  (sql-add-product-keywords \\='ms
-  \\='((\"\\\\b\\\\w+_t\\\\b\" . font-lock-type-face)))
+  \\='((\"\\\\b\\\\w+_t\\\\b\" . \\='font-lock-type-face)))
 
 adds a fontification pattern to fontify identifiers ending in
 `_t' as data types."
