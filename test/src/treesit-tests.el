@@ -749,6 +749,22 @@ BODY is the test body."
         (insert "[1,2]")
         (should (treesit-query-capture parser '("\"" @q) 4 5))))))
 
+(defun treesit-ert--bad-pred (&rest _)
+  (insert "a")
+  (treesit-buffer-root-node 'json))
+
+(ert-deftest treesit-reparse-in-query ()
+  "Tests that reparse within a query signals."
+  (skip-unless (treesit-language-available-p 'json))
+  (with-temp-buffer
+    (insert "[1,2,{\"name\": \"Bob\"},3]")
+    (treesit-parser-create 'json)
+
+    (let ((query '(((number) @num
+                    (:pred treesit-ert--bad-pred @num)))))
+      (should-error (treesit-query-capture 'json query)
+                    :type 'treesit-reparse-in-query))))
+
 ;;; Narrow
 
 (ert-deftest treesit-narrow ()

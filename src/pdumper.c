@@ -2243,7 +2243,6 @@ dump_treesit_compiled_query (struct dump_context *ctx,
   dump_field_lv (ctx, &out->source, query, &query->source, WEIGHT_STRONG);
   /* These will be recompiled after load from dump.  */
   out->query = NULL;
-  out->cursor = NULL;
   return finish_dump_pvec (ctx, &out->header);
 }
 #endif

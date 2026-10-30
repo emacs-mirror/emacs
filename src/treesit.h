@@ -120,6 +120,8 @@ struct Lisp_TS_Parser
      prevent infinite recursion due to calling after change
      functions.  */
   bool within_reparse;
+  /* Number of queries that are using this parser's tree.  */
+  uint32_t used_by_query;
 } GCALIGNED_STRUCT;
 
 /* A wrapper around a tree-sitter node.  */
@@ -133,7 +135,7 @@ struct Lisp_TS_Node
   Lisp_Object parser;
   TSNode node;
   /* A node inherits its parser's timestamp at creation time.  The
-     parser's timestamp increments as the buffer changes.  This way we
+     parser's timestamp increments as the parser reparses.  This way we
      can make sure the node is not outdated when we access its
      information.  */
   ptrdiff_t timestamp;
@@ -161,12 +163,6 @@ struct Lisp_TS_Query
      is not initialized/compiled.  We compile the query when it is used
      the first time.  (See treesit_ensure_query_compiled.)  */
   TSQuery *query;
-  /* Pointer to a cursor.  If we are storing the query object, we might
-     as well store a cursor, too.  This can be NULL; caller should use
-     treesit_ensure_query_cursor to access the cursor.  We made cursor
-     to be NULL-able because it makes dumping and loading queries
-     easy.  */
-  TSQueryCursor *cursor;
 } GCALIGNED_STRUCT;
 
 INLINE bool
