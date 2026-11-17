@@ -1361,20 +1361,18 @@ elements are present."
     ;; do not accept any CHARSET but US-ASCII, but they do report
     ;; Literal+ capability.  So what do we do?  Will quoted strings
     ;; always work?
-    (if (string-match-p "[^[:ascii:]]" str)
-	;; If LITERAL+ is available and native UTF-8 isn't,
-	;; use LITERAL+ and encode `str' as UTF-8.
-	(if (and literal-plus (not utf8-native))
-            (let ((ub-str (encode-coding-string str 'utf-8)))
-              (format "{%d+}\n%s" (length ub-str) ub-str))
-	  ;; Otherwise, if the user hasn't already quoted the string,
-	  ;; quote it for them.
-	  (if (string-prefix-p "\"" str)
-	      str
-	    (format "\"%s\"" str)))
-      (if utf8-native
-          (format "\"%s\"" str)
-        str))))
+    (if (or
+         utf8-native
+         (not (string-match-p "[^[:ascii:]]" str))
+         (not literal-plus))
+        ;; Quote the `str' if the user hasn't:
+        (if (and
+             (string-prefix-p "\"" str)
+             (string-suffix-p "\"" str))
+            str
+          (format "\"%s\"" str))
+      (let ((ub-str (encode-coding-string str 'utf-8)))
+        (format "{%d+}\n%s" (string-bytes ub-str) ub-str)))))
 
 (defun gnus-search-imap-handle-flag (flag)
   "Adjust string FLAG to help IMAP recognize it.
