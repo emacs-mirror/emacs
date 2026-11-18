@@ -825,6 +825,24 @@ inner loops respectively."
 
     ;; Legacy single-arg `apply' call
     (apply '(* 2 3))
+
+    ;; Single-argument arithmetic whose value is not used
+    (let ((x (bytecomp-test-identity 2))
+          (y (bytecomp-test-identity 4)))
+      (+ x)
+      y)
+    (let ((x (bytecomp-test-identity 2))
+          (y (bytecomp-test-identity 4)))
+      (* x)
+      y)
+    (let ((x (bytecomp-test-identity 2))
+          (y (bytecomp-test-identity 4)))
+      (max x)
+      y)
+    (let ((x (bytecomp-test-identity 2))
+          (y (bytecomp-test-identity 4)))
+      (min x)
+      y)
     )
   "List of expressions for cross-testing interpreted and compiled code.")
 

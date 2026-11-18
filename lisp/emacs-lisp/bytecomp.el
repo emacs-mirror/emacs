@@ -4245,7 +4245,7 @@ This function is never called when `lexical-binding' is nil."
      ;; One arg: compile (OP x) as (* x 1). This is identity for
      ;; all numerical values including -0.0, infinities and NaNs.
      (byte-compile-form (nth 1 form))
-     (byte-compile-constant 1)
+     (byte-compile-push-constant 1)
      (byte-compile-out (get '* 'byte-opcode) 0))
     (3
      (let ((arg1 (nth 1 form))
