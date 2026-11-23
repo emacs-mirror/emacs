@@ -2649,10 +2649,13 @@ the width of the list marker if no paragraph is found."
            (treesit-node-start marker))))))
 
 (defun markdown-ts--fill-list-item (item justify)
-  "Fill the paragraph of list ITEM at or after point.
-Narrows to that paragraph of ITEM, excluding its other paragraphs and
-nested lists, and sets `fill-prefix' to align continuation lines with
-the start of the paragraph's text.  JUSTIFY is as in `fill-paragraph'."
+  "Fill a paragraph of ITEM, a `list_item' node.
+Choose the first paragraph child of ITEM that ends after point, or the
+last one if point is after all of them, and fill only that paragraph.
+Indent every line after the first with as many spaces as the column
+where the paragraph's text starts.  If ITEM has no paragraphs, do
+nothing.  JUSTIFY is as in `fill-paragraph'.  Return t, so that
+`fill-paragraph' does not do its normal filling."
   (when-let* ((paras (seq-filter
                       (lambda (node)
                         (equal (treesit-node-type node) "paragraph"))
