@@ -20615,6 +20615,7 @@ redisplay_window (Lisp_Object window, bool just_this_one_p)
      value.  */
   /* Really select the buffer, for the sake of buffer-local
      variables.  */
+  record_unwind_current_buffer ();
   set_buffer_internal_1 (XBUFFER (w->contents));
 
   current_matrix_up_to_date_p
