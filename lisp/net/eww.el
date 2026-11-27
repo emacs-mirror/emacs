@@ -1156,6 +1156,9 @@ If called interactively, toggle the display of the readable parts.  If
 the prefix argument is positive, display the readable parts, and if it
 is zero or negative, display the full page.
 
+See `eww-readable-urls' to automatically activate or disable this mode
+for matching URLs.
+
 If called from Lisp, toggle the display of the readable parts if ARG is
 `toggle'.  Display the readable parts if ARG is nil, omitted, or is a
 positive number.  Display the full page if ARG is a negative number.
