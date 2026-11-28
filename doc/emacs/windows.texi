@@ -714,8 +714,18 @@ the preferred contents of the tab line.  By default, it displays all
 buffers previously visited in the window, as described above.  But you
 can also set it to display a list of buffers with the same major mode
 as the current buffer, or to display buffers grouped by their major
-mode, where clicking on the mode name in the first tab displays a list
-of all major modes where you can select another group of buffers.
+mode, or by your personal preferences using an Elisp function.
+
+When you group buffers, the group name will be shown in the first tab.
+Clicking on this tab displays a list of all available groups.  Click
+on any of the groups to select the group; and then, click on the buffer
+inside the selected group to visit it.
+
+You can cycle between buffer groups by typing @kbd{C-x @key{UP}}
+(@code{tab-line-switch-to-next-group}) or @kbd{C-x @key{DOWN}}
+(@code{tab-line-switch-to-prev-group}).  When you cycle to a new
+buffer group, the last buffer you were visiting in that group will be
+automatically selected.
 
 Note that the Tab Line is different from the Tab Bar (@pxref{Tab Bars}).
 Whereas tabs on the Tab Bar at the top of each frame are used to

@@ -619,7 +619,7 @@ Specifically:
 - 'speedbar-delete' bound to 'Q'.
 
 *** Add 'h' keybinding to 'describe-mode' in 'speedbar-mode-map'.
- 
+
 ** Gnus
 
 +++
@@ -667,6 +667,18 @@ warnings during byte compilation upon startup.  Now, the
 'no-byte-compile' file-local variable set non-nil.  This also affects
 native-compilation, in that any ".dir-locals*" files are no longer
 natively compiled.
+
+** Tab-line
+
+*** New functions to switch between tab groups.
+When the Tab line groups buffers, the user can switch between groups
+with 'tab-line-switch-to-next-group' and
+'tab-line-switch-to-prev-group'. The default keybindings for these
+functions are:
+'tab-line-switch-to-next-group' bound to 'C-x <up>'
+'tab-line-switch-to-prev-group' bound to 'C-x <down>'
+Both functions will automatically
+switch to the last buffer edited in that group.
 
 
 * New Modes and Packages in Emacs 32.1

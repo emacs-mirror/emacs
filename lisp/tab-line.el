@@ -1159,6 +1159,65 @@ customized to `tab-line-tabs-fixed-window-buffers'."
   (tab-line-move-tab-forward (- (or arg 1))))
 
 
+(defun tab-line-tabs-next-group (arg &optional buffer)
+  "Return the ARG-th group after the group of BUFFER.
+When ARG is negative, return the ARG-th group before the
+group of BUFFER.
+When BUFFER is nil, use the current buffer."
+  (let* ((buffer (or buffer (current-buffer)))
+         (current-group (tab-line-tabs-buffer-group-name buffer))
+         (buffers (funcall tab-line-tabs-buffer-list-function))
+         (groups (delq nil
+                       (mapcar #'car
+                               (seq-group-by #'tab-line-tabs-buffer-group-name
+                                             buffers))))
+         (sorted-groups (if (functionp
+                             tab-line-tabs-buffer-groups-sort-function)
+                            (seq-sort tab-line-tabs-buffer-groups-sort-function
+                                      groups)
+                          groups)))
+    ;; Trim arg
+    (setq arg (% arg (length groups)))
+    (when (< arg 0)
+      (setq arg (+ arg (length groups))))
+    (if current-group
+        (progn
+          ;; Make the active group list circular and
+          (nconc sorted-groups sorted-groups)
+          ;; make it start with current-group
+          (setq sorted-groups (member current-group sorted-groups))
+          ;; If ARG was a multiple of the group list length
+          ;; this returns the current group again.
+          (nth arg sorted-groups))
+      (car-safe sorted-groups)))) ;; get first group
+
+(defun tab-line-switch-to-next-group (arg)
+  "Switch to the group ARG groups after the current one.
+
+The last edited buffer in the new group will be selected
+automatically when switching groups."
+  (interactive "p")
+  (when (eq tab-line-tabs-function #'tab-line-tabs-buffer-groups)
+    (let* ((candidate-group (tab-line-tabs-next-group arg))
+           (candidate-buffers
+            (seq-filter (lambda (buf)
+                          (equal candidate-group
+                                 (tab-line-tabs-buffer-group-name buf)))
+                        (funcall tab-line-tabs-buffer-list-function)))
+           ;; Get the first buffer in the list
+           (candidate-buffer (car-safe candidate-buffers)))
+      ;; Switch to that buffer
+      (switch-to-buffer candidate-buffer))))
+
+(defun tab-line-switch-to-prev-group (arg)
+  "Switch to the group ARG groups before the current one.
+
+The last edited buffer in the new group will be selected
+automatically when switching groups."
+  (interactive "p")
+  (tab-line-switch-to-next-group (- arg)))
+
+
 (defcustom tab-line-close-tab-function 'bury-buffer
   "What to do upon closing a tab on the tab line.
 If `bury-buffer', put the tab's buffer at the end of the list of all
@@ -1324,7 +1383,13 @@ are defined.  If nil, do not define any key mappings."
     (when (eq (keymap-lookup ctl-x-map "C-<right>") 'next-buffer)
       (keymap-set ctl-x-map "C-<right>" #'tab-line-switch-to-next-tab))
     (unless (keymap-lookup ctl-x-map "M-<right>")
-      (keymap-set ctl-x-map "M-<right>" #'tab-line-move-tab-forward))))
+      (keymap-set ctl-x-map "M-<right>" #'tab-line-move-tab-forward))
+    ;; Add the group navigation keys if groups are enabled
+    (when (eq tab-line-tabs-function #'tab-line-tabs-buffer-groups)
+      (unless (keymap-lookup ctl-x-map "<up>")
+        (keymap-set ctl-x-map "<up>" #'tab-line-switch-to-next-group))
+      (unless (keymap-lookup ctl-x-map "<down>")
+        (keymap-set ctl-x-map "<down>" #'tab-line-switch-to-prev-group)))))
 
 (defun tab-line--undefine-keys ()
   "Uninstall key bindings previously bound by `tab-line--define-keys'."
@@ -1340,7 +1405,11 @@ are defined.  If nil, do not define any key mappings."
     (when (eq (keymap-lookup ctl-x-map "C-<right>") 'tab-line-switch-to-next-tab)
       (keymap-set ctl-x-map "C-<right>" #'next-buffer))
     (when (eq (keymap-lookup ctl-x-map "M-<right>") 'tab-line-move-tab-forward)
-      (keymap-set ctl-x-map "M-<right>" nil))))
+      (keymap-set ctl-x-map "M-<right>" nil))
+    (when (eq (keymap-lookup ctl-x-map "<up>") 'tab-line-switch-to-next-group)
+      (keymap-set ctl-x-map "<up>" nil))
+    (when (eq (keymap-lookup ctl-x-map "<down>") 'tab-line-switch-to-prev-group)
+      (keymap-set ctl-x-map "<down>" nil))))
 
 (defvar-keymap tab-line-mode-map
   :doc "Keymap for keys of `tab-line-mode'.")
@@ -1351,7 +1420,9 @@ are defined.  If nil, do not define any key mappings."
   "<left>"    #'tab-line-switch-to-prev-tab
   "M-<left>"  #'tab-line-move-tab-backward
   "<right>"   #'tab-line-switch-to-next-tab
-  "M-<right>" #'tab-line-move-tab-forward)
+  "M-<right>" #'tab-line-move-tab-forward
+  "<up>"      #'tab-line-switch-to-next-group
+  "<down>"    #'tab-line-switch-to-prev-group)
 
 ;;;###autoload
 (define-minor-mode tab-line-mode
