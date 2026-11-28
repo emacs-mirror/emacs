@@ -189,19 +189,25 @@ union emacs_align_type
 
    When calculating how much memory to allocate, GNU malloc (SIZE)
    adds sizeof (size_t) to SIZE for internal overhead, and then rounds
-   up to a multiple of MALLOC_ALIGNMENT.  Emacs can improve
+   up to a multiple of GLIBC_MALLOC_ALIGNMENT.  Emacs can improve
    performance a bit on GNU platforms by arranging for the resulting
    size to be a power of two.  This heuristic is good for glibc 2.26
    (2017) and later, and does not affect correctness on other
    platforms.  */
 
 #define MALLOC_SIZE_NEAR(n) \
-  (ROUNDUP (max (n, sizeof (size_t)), MALLOC_ALIGNMENT) - sizeof (size_t))
-#ifdef __i386
-enum { MALLOC_ALIGNMENT = 16 };
+  (ROUNDUP (max (n, sizeof (size_t)), GLIBC_MALLOC_ALIGNMENT) - sizeof (size_t))
+
+enum
+{
+  /* The alignment guarantee for glibc malloc.  */
+  GLIBC_MALLOC_ALIGNMENT =
+#if defined __i386 && 2 < __GLIBC__ + (26 <= __GLIBC_MINOR__)
+    16
 #else
-enum { MALLOC_ALIGNMENT = max (2 * sizeof (size_t), alignof (long double)) };
+    max (2 * sizeof (size_t), alignof (long double))
 #endif
+};
 
 /* Mark, unmark, query mark bit of a Lisp string.  S must be a pointer
    to a struct Lisp_String.  */
