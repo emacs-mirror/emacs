@@ -147,7 +147,8 @@ This variable is relevant only if `backup-by-copying' is nil."
   :local 'permanent-only
   :group 'backup)
 
-(defcustom backup-by-copying-when-privileged-mismatch 200
+(defcustom backup-by-copying-when-privileged-mismatch
+  (if (eq system-type 'darwin) 500 999)
   "Non-nil means create backups by copying to preserve a privileged owner.
 Renaming may still be used (subject to control of other variables)
 when it would not result in changing the owner of the file or if the
@@ -155,6 +156,8 @@ user id and group id of the file are both greater than the value of
 this variable.  This is useful when low-numbered uid's and gid's are
 used for special system users (such as root) that must maintain
 ownership of certain files.
+MS-Windows doesn't associate a group with file ownership;
+thus, the group id is not checked on MS-Windows systems.
 This variable is relevant only if `backup-by-copying' and
 `backup-by-copying-when-mismatch' are nil."
   :type '(choice (const nil) integer)
@@ -5511,8 +5514,11 @@ BACKUPNAME is the backup file name, which is the old file renamed."
 						   'integer)))
                                         (or (<= (file-attribute-user-id attr)
                                                 copy-when-priv-mismatch)
-                                            (<= (file-attribute-group-id attr)
-                                                copy-when-priv-mismatch)))))
+                                            ;; NTFS files do not have a separate Posix group.
+                                            ;; We use system-type as a stand-in for fs type.
+                                            (and (not (memq system-type '(cygwin windows-nt)))
+                                                 (<= (file-attribute-group-id attr)
+                                                     copy-when-priv-mismatch))))))
 			     (not (file-ownership-preserved-p real-file-name
 							      t)))))
 		   setmodes)

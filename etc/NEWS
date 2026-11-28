@@ -202,6 +202,12 @@ is platform-dependent, but works on at least GNU/Linux, FreeBSD,
 NetBSD, and MS Windows.  (OpenBSD does not work, but specifying the
 options does not cause any errors).
 
++++
+** New default for 'backup-by-copying-when-privileged-mismatch'.
+The default value for 'backup-by-copying-when-privileged-mismatch'
+is increased from 200 to 999 (500 on macOS).  The new value aligns
+with the range of user ids assigned by modern sysadmin tools.
+
 
 * Editing Changes in Emacs 32.1
 
