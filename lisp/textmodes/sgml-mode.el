@@ -1605,21 +1605,23 @@ element that requires one."
 
 (defun sgml-close-tag ()
   "Close current element.
+Return non-nil if element was closed, otherwise nil.
 Depending on context, inserts a matching close-tag, or closes
 the current start-tag or the current comment or the current cdata, ...
 When closing elements, if `sgml-omit-optional-close-tags' is non-nil,
 omits close tags for elements listed in `sgml-unclosed-tags'."
   (interactive)
   (pcase (car (sgml-lexical-context))
-    ('comment 	(insert " -->"))
-    ('cdata 	(insert "]]>"))
-    ('pi 	(insert " ?>"))
-    ('jsp 	(insert " %>"))
-    ('tag 	(insert " />"))
+    ('comment 	(insert " -->") t)
+    ('cdata 	(insert "]]>") t)
+    ('pi 	(insert " ?>") t)
+    ('jsp 	(insert " %>") t)
+    ('tag 	(insert " />") t)
     ('text
      (when-let* ((tag (sgml-close-tag--get-tag)))
        (insert "</" (sgml-tag-name tag) ">")
-       (indent-according-to-mode)))
+       (indent-according-to-mode)
+       t))
     (_
      (error "Nothing to close"))))
 

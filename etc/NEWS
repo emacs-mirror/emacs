@@ -465,6 +465,8 @@ new function 'lisp-mode-syntax-propertize' as the value of
 When the new 'sgml-omit-optional-close-tags' customization variable is
 non-nil, 'sgml-close-tag' won't insert optional end tags such as "</p>".
 
+*** Return value of 'sgml-close-tag' now indicates whether it closed an element.
+
 *** The lists of unclosed and empty tags have been updated.
 The 'sgml-unclosed-tags' and 'sgml-empty-tags' lists now include all
 the HTML5 elements.

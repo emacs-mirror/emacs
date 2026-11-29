@@ -238,12 +238,13 @@ The point is set to the beginning of the buffer."
     (insert initial)
     (html-mode)
     (dolist (want want-list)
-      (sgml-close-tag)
-      (should (equal (buffer-string) want)))
-    ;; Once everything is closed, `sgml-close-tag' does nothing.
+      (should (equal (cons (sgml-close-tag) (buffer-string))
+                     (cons t want))))
+    ;; Once everything is closed, `sgml-close-tag' returns nil and
+    ;; leaves buffer unchanged.
     (let ((want (buffer-string)))
-      (sgml-close-tag)
-      (should (equal (buffer-string) want)))))
+      (should (equal (cons (sgml-close-tag) (buffer-string))
+                     (cons nil want))))))
 
 (ert-deftest sgml-close-tag--emit-optional-close-tags ()
   "Test `sgml-close-tag' closes all tags, even optional ones."
