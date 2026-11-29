@@ -231,5 +231,50 @@ The point is set to the beginning of the buffer."
 	  (when val
 	    (should-not (eq val 'font-lock-string-face))))))))
 
+;;; sgml-close-tag
+
+(defun sgml-tests--test-close-tag (initial &rest want-list)
+  (with-temp-buffer
+    (insert initial)
+    (html-mode)
+    (dolist (want want-list)
+      (sgml-close-tag)
+      (should (equal (buffer-string) want)))
+    ;; Once everything is closed, `sgml-close-tag' does nothing.
+    (let ((want (buffer-string)))
+      (sgml-close-tag)
+      (should (equal (buffer-string) want)))))
+
+(ert-deftest sgml-close-tag--emit-optional-close-tags ()
+  "Test `sgml-close-tag' closes all tags, even optional ones."
+  (let ((sgml-omit-optional-close-tags ()))
+    (sgml-tests--test-close-tag
+     "<html>\n<ul>\n<li>\n<p>\n<i>\n"
+     "<html>\n<ul>\n<li>\n<p>\n<i>\n</i>"
+     "<html>\n<ul>\n<li>\n<p>\n<i>\n</i></p>"
+     "<html>\n<ul>\n<li>\n<p>\n<i>\n</i></p></li>"
+     "<html>\n<ul>\n<li>\n<p>\n<i>\n</i></p></li></ul>"
+     "<html>\n<ul>\n<li>\n<p>\n<i>\n</i></p></li></ul></html>")))
+
+(ert-deftest sgml-close-tag--omit-optional-close-tags ()
+  "Test `sgml-close-tag' omits optional close tags if
+`sgml-omit-optional-close-tags' is set."
+  (let ((sgml-omit-optional-close-tags t))
+    (sgml-tests--test-close-tag
+     "<html>\n<ul>\n<li>\n<p>\n<i>\n"
+     "<html>\n<ul>\n<li>\n<p>\n<i>\n</i>"
+     "<html>\n<ul>\n<li>\n<p>\n<i>\n</i></ul>")))
+
+(ert-deftest sgml-close-tag--omit-optional-ignored-in-xml ()
+  "Test `sgml-close-tag' emits all close tags even if
+`sgml-omit-optional-close-tags' is set."
+  (let ((sgml-omit-optional-close-tags t))
+    (sgml-tests--test-close-tag
+     ;; <?xml?> prefix makes `sgml-xml-guess' guess XML mode.
+     "<?xml?><html>\n<p>\n<i>\n"
+     "<?xml?><html>\n<p>\n<i>\n</i>"
+     "<?xml?><html>\n<p>\n<i>\n</i></p>"
+     "<?xml?><html>\n<p>\n<i>\n</i></p></html>")))
+
 (provide 'sgml-mode-tests)
 ;;; sgml-mode-tests.el ends here

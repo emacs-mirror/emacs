@@ -459,7 +459,11 @@ and will parse dispatch reader macros as expression prefixes.  It uses a
 new function 'lisp-mode-syntax-propertize' as the value of
 'syntax-propertize-function' in Lisp mode.
 
-** HTML mode
+** SGML & HTML mode
+
+*** New option to prevent 'sgml-close-tag' from inserting optional end tags.
+When the new 'sgml-omit-optional-close-tags' customization variable is
+non-nil, 'sgml-close-tag' won't insert optional end tags such as "</p>".
 
 *** The lists of unclosed and empty tags have been updated.
 The 'sgml-unclosed-tags' and 'sgml-empty-tags' lists now include all

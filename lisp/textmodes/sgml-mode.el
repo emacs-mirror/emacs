@@ -1594,10 +1594,21 @@ If FULL is non-nil, parse back to the beginning of the buffer."
 
 ;; Editing shortcuts
 
+(defcustom sgml-omit-optional-close-tags nil
+  "Whether to omit optional close tags.
+If non-nil, `sgml-close-tag' skips elements whose end tag is optional
+\(those listed in `sgml-unclosed-tags') and closes the nearest enclosing
+element that requires one."
+  :type 'boolean
+  :safe #'booleanp
+  :version "32.1")
+
 (defun sgml-close-tag ()
   "Close current element.
 Depending on context, inserts a matching close-tag, or closes
-the current start-tag or the current comment or the current cdata, ..."
+the current start-tag or the current comment or the current cdata, ...
+When closing elements, if `sgml-omit-optional-close-tags' is non-nil,
+omits close tags for elements listed in `sgml-unclosed-tags'."
   (interactive)
   (pcase (car (sgml-lexical-context))
     ('comment 	(insert " -->"))
@@ -1606,13 +1617,22 @@ the current start-tag or the current comment or the current cdata, ..."
     ('jsp 	(insert " %>"))
     ('tag 	(insert " />"))
     ('text
-     (let ((context (save-excursion (sgml-get-context))))
-       (if context
-           (progn
-             (insert "</" (sgml-tag-name (car (last context))) ">")
-             (indent-according-to-mode)))))
+     (when-let* ((tag (sgml-close-tag--get-tag)))
+       (insert "</" (sgml-tag-name tag) ">")
+       (indent-according-to-mode)))
     (_
      (error "Nothing to close"))))
+
+(defun sgml-close-tag--get-tag ()
+  "Return tag to close."
+  (catch 'found
+    (save-excursion
+      (while-let ((context (nreverse (sgml-get-context))))
+        (unless sgml-omit-optional-close-tags
+          (throw 'found (car context)))
+        (dolist (tag context)
+          (unless (sgml-unclosed-tag-p (sgml-tag-name tag))
+            (throw 'found tag)))))))
 
 (defun sgml-empty-tag-p (tag-name)
   "Return non-nil if TAG-NAME is an implicitly empty tag."
