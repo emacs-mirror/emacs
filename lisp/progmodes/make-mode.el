@@ -1613,18 +1613,32 @@ and generates the overview, one line per target name."
       (save-excursion
 	(goto-char (point-min))
 	(if (re-search-forward "^\\(\t+$\\| +\t\\)" nil t)
-	    (not (y-or-n-p
-                  (format "Suspicious line %d.  Save anyway?"
-			  (count-lines (point-min) (point)))))))))
+            (let (response window)
+	      (unless (get-buffer-window)
+	        (setq window (display-buffer (current-buffer))))
+	      (setq response
+                    (not (y-or-n-p
+                          (format "Suspicious line %d.  Save anyway?"
+			          (count-lines (point-min) (point))))))
+              (when window
+                (quit-restore-window window))
+              response)))))
 
 (defun makefile-warn-continuations ()
   (if (derived-mode-p 'makefile-mode)
       (save-excursion
 	(goto-char (point-min))
 	(if (re-search-forward "\\\\[ \t]+$" nil t)
-	    (not (y-or-n-p
-                  (format "Suspicious continuation in line %d.  Save anyway?"
-			  (count-lines (point-min) (point)))))))))
+            (let (response window)
+	      (unless (get-buffer-window)
+	        (setq window (display-buffer (current-buffer))))
+	      (setq response
+                    (not (y-or-n-p
+                          (format "Suspicious continuation in line %d.  Save anyway?"
+			          (count-lines (point-min) (point))))))
+              (when window
+                (quit-restore-window window))
+              response)))))
 
 
 ;;; ------------------------------------------------------------
