@@ -1949,7 +1949,7 @@ make_environment_block (Lisp_Object current_dir)
     for (tem = Vprocess_environment;
 	 CONSP (tem) && STRINGP (XCAR (tem));
 	 tem = XCDR (tem))
-	new_env = add_env (env, new_env, SSDATA (XCAR (tem)));
+      new_env = add_env (env, new_env, SSDATA (XCAR (tem)));
 #endif
 
     *new_env = 0;
