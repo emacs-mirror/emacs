@@ -161,6 +161,7 @@ thus, the group id is not checked on MS-Windows systems.
 This variable is relevant only if `backup-by-copying' and
 `backup-by-copying-when-mismatch' are nil."
   :type '(choice (const nil) integer)
+  :version "32.1"
   :group 'backup)
 
 (defvar backup-enable-predicate 'normal-backup-enable-predicate
