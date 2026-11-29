@@ -2445,14 +2445,17 @@ To work around that, do:
   (yank-media-handler "image/.*" #'html-mode--image-yank-handler)
 
   (setq-local sgml-empty-tags
-	      ;; From HTML-4.01's loose.dtd, parsed with
-              ;; `sgml-parse-dtd', plus manual additions of "source" and "wbr".
-	      '("area" "base" "basefont" "br" "col" "frame" "hr" "img" "input"
-                "isindex" "link" "meta" "source" "param" "wbr"))
+              '(
+                ;; https://html.spec.whatwg.org/multipage/syntax.html#elements-2
+                "area" "base" "br" "col" "embed" "hr" "img" "input"
+                "link" "meta" "source" "track" "wbr"
+                ;; plus elements from HTML-4.01's loose.dtd
+                "basefont" "frame" "isindex" "param"))
   (setq-local sgml-unclosed-tags
-	      ;; From HTML-4.01's loose.dtd, parsed with `sgml-parse-dtd'.
-	      '("body" "colgroup" "dd" "dt" "head" "html" "li" "option"
-		"p" "tbody" "td" "tfoot" "th" "thead" "tr"))
+              ;; https://html.spec.whatwg.org/multipage/syntax.html#optional-tags
+              '("html" "head" "body" "li" "dt" "dd" "p" "rt" "rp"
+                "optgroup" "option" "colgroup" "caption" "thead" "tbody"
+                "tfoot" "tr" "td" "th"))
   ;; It's for the user to decide if it defeats it or not  -stef
   ;; (make-local-variable 'imenu-sort-function)
   ;; (setq imenu-sort-function nil) ; sorting the menu defeats the purpose

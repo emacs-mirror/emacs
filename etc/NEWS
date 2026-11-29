@@ -459,6 +459,12 @@ and will parse dispatch reader macros as expression prefixes.  It uses a
 new function 'lisp-mode-syntax-propertize' as the value of
 'syntax-propertize-function' in Lisp mode.
 
+** HTML mode
+
+*** The lists of unclosed and empty tags have been updated.
+The 'sgml-unclosed-tags' and 'sgml-empty-tags' lists now include all
+the HTML5 elements.
+
 ** Newsticker
 
 ---
