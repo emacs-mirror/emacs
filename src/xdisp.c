@@ -19307,8 +19307,7 @@ run_window_scroll_functions (Lisp_Object window, struct text_pos startp)
 	  ptrdiff_t cpos = CHARPOS (startp), bpos = BYTEPOS (startp);
 	  cpos = clip_to_bounds (BEGV, cpos, ZV);
 	  bpos = clip_to_bounds (BEGV_BYTE, bpos, ZV_BYTE);
-	  CHARPOS (startp) = cpos;
-	  BYTEPOS (startp) = bpos;
+	  SET_TEXT_POS (startp, cpos, bpos);
 	  SET_MARKER_FROM_TEXT_POS (w->start, startp);
 	}
     }
