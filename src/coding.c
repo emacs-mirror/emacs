@@ -12412,10 +12412,3 @@ reset_coding_after_pdumper_load (void)
      it up now; otherwise safe_terminal_coding will remain zeroed.  */
   Fset_safe_terminal_coding_system_internal (Qus_ascii);
 }
-
-struct coding_system *
-coding_system_categories (int *n)
-{
-  *n = coding_category_max;
-  return coding_categories;
-}
