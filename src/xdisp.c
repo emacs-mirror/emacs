@@ -19301,6 +19301,16 @@ run_window_scroll_functions (Lisp_Object window, struct text_pos startp)
       SET_TEXT_POS_FROM_MARKER (startp, w->start);
       /* In case the hook functions switch buffers.  */
       set_buffer_internal (XBUFFER (w->contents));
+      /* In case the hook functions changed the narrowing.  */
+      if (CHARPOS (startp) < BEGV || CHARPOS (startp) > ZV)
+	{
+	  ptrdiff_t cpos = CHARPOS (startp), bpos = BYTEPOS (startp);
+	  cpos = clip_to_bounds (BEGV, cpos, ZV);
+	  bpos = clip_to_bounds (BEGV_BYTE, bpos, ZV_BYTE);
+	  CHARPOS (startp) = cpos;
+	  BYTEPOS (startp) = bpos;
+	  SET_MARKER_FROM_TEXT_POS (w->start, startp);
+	}
     }
 
   return startp;
