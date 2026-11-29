@@ -125,10 +125,11 @@
 
 	* src/buffer.h (struct buffer_text.markers) [HAVE_MPS]: Use a weak
 	vector for buffer markers.
-	(DO_MARKERS): New macro to iterate over the markers of a buffer.
-	(struct marker_it, marker_it_init, marker_it_valid)
-	(marker_it_next, marker_it_marker): New.  Used to implement the
-	DO_MARKERS macro with different versions for HAVE_MPS.
+	(DO_MARKERS, END_DOMARKERS): Macros for iterating over markers,
+	with private implementations for igc and old GC.
+	(struct marker_it, slot_to_index, marker_it_init, marker_it_valid)
+	(marker_it_next, marker_it_marker): Iteration API in variants for
+	HAVE_MPS and old GC.
 	(IGC_IDX_FREE_LIST, IGC_IDX_HEAD, IGC_IDX_START)
 	(IGC_OFF_NEXT, IGC_OFF_PREV, IGC_OFF_MARKER, IGC_MA_NSLOTS)
 	(slot_to_index, IGC_MA_FREE_LIST, IGC_MA_HEAD, IGC_MA_MARKER)
@@ -144,3 +145,62 @@
 	(record_overlay_string) [HAVE_MPS]: Use ambiguously scanned roots
 	for the sortstr buffers that end up in overlay_heads.buf and
 	overlay_tails.buf.
+
+	* src/bytecode.c (bc_next_frame) [HAVE_MPS]: New function
+	(free_bc_thread) [HAVE_MPS]: xfree the byte stack.
+	(mark_bytecode)  [HAVE_MPS]: Don't define for HAVE_MPS.
+	(Finternal_stack_stats, exec_byte_code): Adapt to change of
+	thread's member bc, wich is no longer embedded in struct thread in
+	the HAVE_MPS case.
+	(exec_byte_code): Use unbind_discard_to instead of decrementing
+	specpdl_otr.
+
+	* src/callproc.c (call_process, create_temp_file): Use
+	SAFE_ALLOCA_LISP instead of SAFE_ALLOCA.
+	(call_process): ENCODE_FILE earlier.
+	(call_process, make_environment_block) [HAVE_MPS]: xstrdup string
+	contents and record_unwind_protect to free them again.
+
+	* src/charset.c (syms_of_charset) [HAVE_MPS]: staticpro
+	Vcharset_non_preferred_head
+
+ !!     * src/coding.c (CODING_ISO_REQUEST): There are changes made by
+	Pip which he can describe better.
+	(CODING_ISO_REQUEST, SAFE_CHARSET_P, detect_coding_iso_2022)
+	(decode_coding_iso_2022, encode_coding_iso_2022)
+	(setup_coding_system) [HAVE_MPS]: Adjust to different type of
+	coding_system.safe_charsets_string.
+	(decode_coding_object, encode_coding_object): Use DO_MARKERS to
+	iterate over markers.
+	(syms_of_coding) [HAVE_MPS]: Staticpro safe_terminal_coding and
+	all entries of coding_categories.  The src_object and dst_object
+	fields of "coding_categories" could perhaps be skipped because
+	they are always nil, but the safe_charsets_string field almost
+	certainly needs to be traced.
+
+!!	* src/coding.h: There are changes made by Pip which he can
+	describe better.
+	(struct coding_system.safe_charsets_string) [HAVE_MPS]: Point to
+	the string instead of its the SDATA.  Using Lisp_Object as type
+	makes it clearer that this field needs to be traced.
+
+	* src/comp.h (struct Lisp_Native_Comp_Unit): vectorlike_header is
+	now a struct.
+	(struct Lisp_Native_Comp_Unit) [HAVE_MPS]: Add members for igc
+	roots.
+
+	* src/comp.c: DEF_DLL_FN gcc_jit_context_zero.
+	(init_gccjit_functions): LOAD_DLL_FN gcc_jit_context_zero.
+	(gcc_jit_context_zero): #define gcc_jit_context_zero.
+	(comp_t) [HAVE_MPS]: New members gc_header_v, gc_header_s,
+	lisp_cons_gc_header, lisp_symbol_with_position_gc_header
+	(define_lisp_cons) [HAVE_MPS]: Init lisp_cons_gc_header.
+	(define_lisp_symbol_with_position) [HAVE_MPS]: Init
+	lisp_symbol_with_position_gc_header.
+	(Fcomp__init_ctxt) [HAVE_MPS]: Init gc_header_v, gc_header_s.
+	(helper_PSEUDOVECTOR_TYPEP_XUNTAG): vectorlike_header is now a struct.
+	(load_comp_unit) [HAVE_MPS]: Make some things roots using
+	igc_root_create_b.
+	(unload_comp_unit) [HAVE_MPS]: Destroy roots with
+	igc_root_destroy_comp_unit.
+	(syms_of_comp): Add more staticpros.
