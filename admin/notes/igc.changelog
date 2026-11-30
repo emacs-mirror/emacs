@@ -356,3 +356,58 @@
 	(STACK_CONS, AUTO_STR_WITH_LEN): Use GC_HEADER_INIT.
 	(struct emacs_value_tag, struct module_global_reference)
 	[HAVE_MODULES]: Moved here from emacs_module.h.
+
+	* src/macros.c (Fstart_kbd_macro) [HAVE_MPS]: Use igc_xalloc_lisp
+	to alloc macro buffer.
+	(Fstart_kbd_macro) [HAVE_MPS]: Use igc_xnrealloc_lisp to realloc
+	macro buffer.
+	(Fstart_kbd_macro) [HAVE_MPS]: Use igc_xpalloc_lisp to grow macro
+	buffer.
+	(store_kbd_macro_char) [HAVE_MPS]: Ditto.
+
+	* src/macfont.m (macfont_get_open_type_spec) [HAVE_MPS]: Alloc
+	OpenTypeSpec with igc_xzalloc_ambig. Do not return NULL if
+	allocation returned NULL. Use igc_xfree.
+	(macfont_create_attributes_with_spec) [HAVE_MPS]: Use igc_xfree to
+	free OpenTypeSpec.
+
+	* src/lread.c (vector_from_rev_list) [!HAVE_MPS]: Also free_cons
+	the cons cell.
+	(bytecode_from_rev_list) [!HAVE_MPS]: pin_string bytecode to make
+	it immovable.
+	(read_entry_type, read_stack_entry, read_stack): Moved to lisp.h.
+	(mark_lread) [HAVE_MPS]: Don't define.
+	(read_stack_pop): Return stack entry by value, use
+	read_stack_top. All callers adapted.
+	(read_stack_pop) [HAVE_MPS]: Set free entry to RE_free.
+	(grow_read_stack) [HAVE_MPS]: Use igc_xpalloc.
+	(read0) [HAVE_MPS]: Add case for RE_free.
+	(intern_sym, oblookup): Use kv_vector_data function.
+	(make_obarray, grow_obarray) [HAVE_MPS]: Use hash_table_alloc_kv.
+	(grow_obarray): Use Lisp_KV_Vector and associated functions.
+	(Fobarray_clear) [HAVE_MPS]: Use hash_table_alloc_kv.
+	(init_obarray_once) [HAVE_MPS]: Use igc_init_header.
+	(defsubr) [HAVE_MPS]: Use igc_init_header.
+	(defvar_lisp_nopro): Remove.
+
+	* src/menu.c (make_widget_value) [HAVE_MPS]: Alloc value with
+	igc_xzalloc_ambig.
+	(make_widget_value): Store help as gc_handle.
+	(free_menubar_widget_value_tree): Free_gc_handle help.
+	(free_menubar_widget_value_tree) [HAVE_MPS]: igc_xfree widget
+	value.
+	(digest_single_submenu) [HAVE_MPS]: free_gc_handle and igc_xfree
+	widget value. !! Is this right? Shouldn't free_gc_handle be called
+	also for !HAVE_MPS?
+
+	* src/marker.c (buf_charpos_to_bytepos): Use DO_MARKERS.
+	(buf_bytepos_to_charpos): Ditto.
+	(buf_bytepos_to_charpos) [HAVE_MPS]: Test BUF_MARKERS for being
+	nil.
+	(attach_marker) [HAVE_MPS]: igc_add_marker.
+	(unchain_marker) [HAVE_MPS]: igc_remove_marker.
+	(Fmarkers_in): Use DO_MARKERS.
+	(protect_cached_buffer) [HAVE_MPS]: New function creating a root
+	for cached_buffer.
+	(syms_of_marker) [HAVE_MPS]: Let pdumper call
+	protect_cached_buffer after load.
