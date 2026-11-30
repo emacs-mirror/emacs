@@ -215,13 +215,12 @@
 	(make_blv) [HAVE_MPS]: Use igc_make_blv.
 	(syms_of_data): DEFSYM Qmodule_global_reference.
 
-!!	* src/dbusbind.c (xd_lisp_dbus_to_dbus): Make mint pointer from
-	car of parameter. This doesn't seem to have to do with igc. Maybe
-	a bug fix that did not make it to master? Ask Pip.
-	(xd_lisp_dbus_to_pin) [HAVE_MPS]: New function.
-	(xd_close_bus) [HAVE_MPS]: Use it.
-	(Fdbus__init_bus) [HAVE_MPS]: Make a pin allocated with
-	igc_xzalloc_ambig, and register that.
+	* src/dbusbind.c (Fdbus__init_bus) [HAVE_MPS]: Use a gc-handle for
+	the data argument to callbacks.
+	(xd_read_queued_messages) [HAVE_MPS]: Use the value of the
+	gc-handle as key to find the bus.
+	(xd_free_gc_handle) [HAVE_MPS]: New function.
+	(xd_close_bus) [HAVE_MPS]: Unref the connection after closing it.
 
 	* src/dired.c (directory_files_internal): Use unbind_discard_to.
 
