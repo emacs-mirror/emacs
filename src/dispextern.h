@@ -2010,11 +2010,6 @@ struct face_cache
   bool_bf menu_face_changed_p : 1;
 };
 
-/* Size of hash table of realized faces in face caches (should be a
-   prime number).  */
-
-#define FACE_CACHE_BUCKETS_SIZE 1009
-
 #define FACE_EXTENSIBLE_P(F)			\
   (!NILP (F->lface[LFACE_EXTEND_INDEX]))
 
