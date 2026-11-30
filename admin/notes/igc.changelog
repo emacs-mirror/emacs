@@ -25,11 +25,8 @@
 
 	* src/nsmenu.m (ns_menu_show)[HAVE_MPS]: Don't inhibit GC.
 
-	* src/dispextern.h (struct glyph_magtrix) [HAVE_MPS] New member
-	igc_info.
-	(struct face, struct face_cache, struct image)
+	* src/dispextern.h (struct face, struct face_cache, struct image)
 	(struct image_cache): Use GC_HEADER.
-	(FACE_CACHE_BUCKETS_SIZE): New.
 
 	* src/dispnew.c (new_glyph_matrix) [HAVE_MPS]: Use
 	igc_alloc_glyph_matrix.
