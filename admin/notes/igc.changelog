@@ -204,3 +204,156 @@
 	(unload_comp_unit) [HAVE_MPS]: Destroy roots with
 	igc_root_destroy_comp_unit.
 	(syms_of_comp): Add more staticpros.
+
+	* src/composite.c (get_composition_id) [HAVE_MPS]: Use
+	igc_xzalloc_ambig.
+	(mark_composite) [HAVE_MPS]: Don't define.
+
+	* src/data.c (Fcl_type_of): Add PVEC_MODULE_GLOBAL_REFERENCE.
+	(Fcl_type_of) [HAVE_MPS && !defined USE_EPHEMERON_POOL]:
+	Add PVEC_WEAK_HASH_TABLE.
+	(make_blv) [HAVE_MPS]: Use igc_make_blv.
+	(syms_of_data): DEFSYM Qmodule_global_reference.
+
+!!	* src/dbusbind.c (xd_lisp_dbus_to_dbus): Make mint pointer from
+	car of parameter. This doesn't seem to have to do with igc. Maybe
+	a bug fix that did not make it to master? Ask Pip.
+	(xd_lisp_dbus_to_pin) [HAVE_MPS]: New function.
+	(xd_close_bus) [HAVE_MPS]: Use it.
+	(Fdbus__init_bus) [HAVE_MPS]: Make a pin allocated with
+	igc_xzalloc_ambig, and register that.
+
+	* src/dired.c (directory_files_internal): Use unbind_discard_to.
+
+	* src/editfns.c (save_restriction_restore_1) [!HAVE_MPS]: Also
+	free_cons data cons cell.
+	(transpose_markers): Use DO_MARKERS.
+	(syms_of_editfns) [HAVE_MPS]: staticpro cached_system_name, init
+	labeled_restrictions with nil.
+
+	* src/emacs-module.c (module_global_reference): Move to lisp.h.
+	(emacs_value_tag): Move to lisp.h.
+	(XMODULE_GLOBAL_REFERENCE): References now have their own PVEC
+	type PVEC_MODULE_GLOBAL_REFERENCE.
+	(module_make_global_ref) [HAVE_MPS]: Alloc global reference with
+	igc_create_global_ref and destroy with igc_destroy_global_ref.
+	(module_make_global_ref): References now have their own PVEC
+	type PVEC_MODULE_GLOBAL_REFERENCE.
+	(GCALIGNED_STRUCT): vectorlike_header is now a struct.
+	(finalize_storage) [HAVE_MPS]: Destroy roots with
+	igc_destroy_root_with_start.
+	(allocate_emacs_value) [HAVE_MPS]: Create ambig roots.
+	(mark_module_environment) [HAVE_MPS]: Don't define.
+
+	* src/emacs.c (main) [HAVE_MPS]: Call init_signals and init_igc.
+	(main): Call init_bignum earlier.
+	(main): Call syms_of_igc and syms_of_gc_handlers.
+	(main) [HAVE_MPS]: Call igc_on_staticpros_complete.
+
+	* src/lisp.h (igc_check_fwd) [HAVE_MPS && IGC_CHECK_FWD]: Declare
+	function (it's otherwise an empty macro).
+	(register_xmalloc_allocation, unregister_xmalloc_allocation)
+	[HAVE_MPS && IGC_DEBUG_ALLOC]: Declare functions (otherwise define
+	empty macros).
+	(USE_LSB_TAG) [HAVE_MPS]: Always define to 1.
+	(GC_HEADER, GC_HEADER_INIT): Define depending on HAVE_MPS or not.
+	(lisp_h_XHASH) [HAVE_MPS]: Define.
+	(XHASH) [HAVE_MPS]: Define
+	(struct Lisp_Symbol): Use GC_HEADER.
+	(vectorlike_header) Make it a struct, all uses changed. Use
+	GC_HEADER.
+	(struct Lisp_Symbol_With_Pos): vectorlike_header is now a struct.
+	(PVEC_WEAK_HASH_TABLE) [HAVE_MPS && !USE_EPHEMERON_POOL]: New PVEC
+	type.
+	(PVEC_MODULE_GLOBAL_REFERENCE): New type.
+	(XSYMBOL_WITH_POS): Add call to igc_check_fwd.
+	(XBARE_SYMBOL): Ditto.
+	(XHASH) [HAVE_MPS]: Don't define as function.
+	(struct Lisp_Cons): Use GC_HEADER.
+	(XCONS): Add igc_check_fwd.
+	(struct Lisp_String_Data) [HAVE_MPS]: New struct.
+	(struct Lisp_String): Use GC_HEADER.
+	(XSTRING): Add call to igc_check_fwd.
+	(STRING_BYTES) [HAVE_MPS]: Don't check string bytes for igc.
+	(XVECTOR, XBOOL_VECTOR, XCHAR_TABLE): Add call to igc_check_fwd.
+	(Lisp_KV_Vector): New type.
+	(kv_vector_data): New function.
+	(struct Lisp_Obarray): Make buckets a Lisp_KV:Vector.
+	(XOBARRAY): Add igc_check_fwd.
+	(obarray_iter_at_end): Use kv_vector_data.
+	(struct hash_table_user_test): New struct.
+	(struct Lisp_Weak_Hash_Table_Weak_Part, struct
+	Lisp_Weak_Hash_Table, struct vector_pair)
+	[not USE_EPHEMERON_POOL]: New structs.
+	(struct pair_vector) [USE_EPHEMERON_POOL]: New struct.
+	(hash_table_kv_key, hash_table_kv_value, hash_table_kv_set_key)
+	(hash_table_kv_set_value, hash_table_kv_null): New functions.
+	(struct Lisp_Hash_Table): Change representation of
+	keys+valiues. Use hashtable_kv. Enlarge bitfield for weakness.
+	(struct Lisp_Weak_Hash_Table_Strong_Part [HAVE_MPS &&
+	!USE_EPHEMERON_POOL]: New struct.
+	(XHASH_TABLE): Add call to igc_check_fwd.
+	(WEAK_HASH_TABLE_P, XWEAK_HASH_TABLE) [HAVE_MPS &&
+	!USE_EPHEMERON_POOL]: New functions.
+	(HASH_KEY): Use hash_table_kv_key function.
+	(HASH_VALUE): Use hash_table_kv_value function.
+	(make_lisp_weak_hash_table, WEAK_HASH_KEY, WEAK_HASH_VALUE)
+	(WEAK_HASH_HASH, WEAK_HASH_TABLE_SIZE)
+	(weak_hash_table_index_size) [HAVE_MPS &&
+	!USE_EPHEMERON_POOL]: New functions.
+	(DOHASH, DOHASH_WEAK, DOHASH_WEAK_SAFE): New implementations
+	depending on USE_EPHEMERON_POOL.
+	(struct Lisp_Marker) [HAVE_MPS]: New members slot and undo_id.
+	(make_mint_ptr) [HAVE_MPS]: Add assertion.
+	(unchain_finalizer): Declare.
+	(XMARKER, XOVERLAY, XFLOAT): Add call to igc_check_fwd.
+	(struct Lisp_Float): Use GC_HEADER.
+	(DEFUN) [HAVE_MPS]: Set pseudovector flag for subrs. !! One should
+	probably ask Pip about the commit that added that
+	f330b6876ae482bc2780bb5d024ad6864a13d61c
+	(defvar_lisp_nopro, DEFVAR_LISP_NOPRO): Remove declaration, remove
+	definition.
+	(SpeCPdl_fREE [HAVE_MPS]: New enumerator.
+	(SPECPDL_INDEX_PREV): New function.
+	(struct handler): Use GC_HEADER.
+	(set_hash_key_slot, set_hash_value_slot) [USE_EPHEMERON_POOL]:
+	Use different implementation.
+	(set_weak_hash_key_slot, set_weak_hash_value_slot) [HAVE_MPS &&
+	!USE_EPHEMERON_POOL]: New functions.
+	(strong_copy_hash_table, strengthen_hash_table_for_dump)
+	(weak_hash_lookup, weak_hash_remove_from_table)
+	(weak_hash_splat_from_table) [HAVE_MPS && !USE_EPHEMERON_POOL]:
+	Declare functions.
+	(pure_bytes_used_lisp, allocate_vectorlike)
+	(run_finalizer_function, vectorlike_nbytes, hash_table_alloc_kv)
+	(hash_table_free_kv): Declare.
+	(enum print_entry_type, struct print_stack_entry)
+	(struct print_stack, struct print_pp_entry, struct
+	print_pp_stack): Type definitions moved here so that we can use
+	them in igc.
+	(prstack, ppstack): Declare extern.
+	(read_entry_type, read_stack_entry, read_stack): Moved here from
+	lread.c.
+	(unbind_discard_to). Declare new function.
+	(XMODULE_FUNCTION): Add call to igc_check_fwd..
+	(set_string_marked, mark_interval_tree): Declare.
+	(bc_next_frame) [HAVE_MPS]: Declare.
+	(get_act_rec, set_act_rec): Adapt to changes in struct thread_state.
+	(scrub_undo_lists) [HAVE_MPS]: Declare.
+	Uread_commit_limit): Declare.
+	(xpalloc_nbytes): Declare.
+	(igc_record_xmalloc_ambig, igc_record_xnmalloc_ambig, igc_xfree)
+	[HAVE_MPS]: Declare.
+	(SAFE_ALLOCA): Define depending on HAVE_MPS.
+	(SAFE_ALLOCA_NOPRO): New macro.
+	(SAFE_ALLOCA_AMBIG) [HAVE_MPS]: New macro.
+	(SAFE_NALLOCA): Define depending on HAVE_MPS.
+	(SAFE_NALLOCA_NOOPRO): New macro.
+	(SAFE_NALLOCA_AMBIG) [HAVE_MPS]: New macro.
+	(SAFE_ALLOCA_XZALLOC, SAFE_ALLOCA_XFREE): New macros with
+	implementations depending on HACE_MPS.
+	(safe_free): Use unbind_discard_to.
+	(USE_STACK_LISP_OBJECTS) [HAVE_MPS]: Define to false.
+	(STACK_CONS, AUTO_STR_WITH_LEN): Use GC_HEADER_INIT.
+	(struct emacs_value_tag, struct module_global_reference)
+	[HAVE_MODULES]: Moved here from emacs_module.h.
