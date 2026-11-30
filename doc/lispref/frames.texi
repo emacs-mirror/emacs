@@ -5957,7 +5957,7 @@ variable to some other string, around a call to @code{x-get-resource}.
 @defvar x-resource-name
 This variable specifies the instance name that @code{x-get-resource}
 should look up.  The default value is the name Emacs was invoked with,
-or the value specified with the @samp{-name} or @samp{-rn} switches.
+or the value specified with the @samp{-name} switch.
 @end defvar
 
 To illustrate some of the above, suppose that you have the line:
