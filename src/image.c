@@ -343,20 +343,8 @@ cr_create_surface_from_pix_containers (Emacs_Pix_Container pimg,
   return surface;
 }
 
-/* Adjust image's surface size to take into account screen's DPI.  */
-
 static void
-cr_adjust_surface_size (struct frame *f, int *width, int *height)
-{
-  /* See `x_get_scale_factor'.  */
-  int base_res = 96;
-
-  *width = *width * FRAME_DISPLAY_INFO (f)->resx / base_res;
-  *height = *height * FRAME_DISPLAY_INFO (f)->resy / base_res;
-}
-
-static void
-cr_put_image_to_cr_data (struct frame *f, struct image *img)
+cr_put_image_to_cr_data (struct image *img)
 {
   cairo_pattern_t *pattern = NULL;
   cairo_surface_t *surface = cr_create_surface_from_pix_containers (img->pixmap,
@@ -376,6 +364,13 @@ cr_put_image_to_cr_data (struct frame *f, struct image *img)
 	}
 
       cairo_surface_destroy (surface);
+      surface = NULL;
+    }
+
+  bool is_canvas = EQ (image_spec_value (img->spec, QCtype, NULL), Qcanvas);
+
+  if (pattern && !is_canvas)
+    {
       cairo_pattern_get_surface (pattern, &surface);
 
       /* Allocate a new surface and paint this pattern on it.
@@ -385,13 +380,9 @@ cr_put_image_to_cr_data (struct frame *f, struct image *img)
 	 much faster than drawing patterns.  */
 
       cairo_format_t format = cairo_image_surface_get_format (surface);
-      int width = cairo_image_surface_get_width (surface);
-      int height = cairo_image_surface_get_height (surface);
 
-      cr_adjust_surface_size (f, &width, &height);
-
-      surface = cairo_surface_create_similar_image (surface, format, width,
-						    height);
+      surface = cairo_surface_create_similar_image (surface, format,
+						    img->width, img->height);
 
       cairo_t *cr = cairo_create (surface);
 
@@ -1920,7 +1911,7 @@ prepare_image_for_display (struct frame *f, struct image *img)
 	     we have img->pixmap->data/img->mask->data.  */
 	  IMAGE_BACKGROUND (img, f, img->pixmap);
 	  IMAGE_BACKGROUND_TRANSPARENT (img, f, img->mask);
-	  cr_put_image_to_cr_data (f, img);
+	  cr_put_image_to_cr_data (img);
 	  if (img->cr_data == NULL)
 	    {
 	      img->load_failed_p = 1;
