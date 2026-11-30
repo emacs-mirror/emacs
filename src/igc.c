@@ -175,7 +175,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>. */
 # ifndef HASH_glyph_pool_FE89FC9050
 #  error "struct glyph_pool changed"
 # endif
-# ifndef HASH_glyph_matrix_559A8DDA89
+# ifndef HASH_glyph_matrix_D0166AA693
 #  error "struct glyph_matrix changed"
 # endif
 # ifndef HASH_frame_A6A197F2D1
