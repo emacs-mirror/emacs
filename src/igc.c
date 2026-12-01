@@ -5085,9 +5085,9 @@ igc_hash (Lisp_Object key)
    This is necessary for weak hash tables because only a single
    dependent object is allowed for each MPS object.  */
 static void
-alloc_multi (ptrdiff_t count, mps_addr_t ret[count],
-	     size_t sizes[count], enum igc_obj_type types[count],
-	     mps_ap_t ap)
+alloc_multi (ptrdiff_t count, mps_addr_t ret[/* count */],
+	     size_t sizes[/* count */],
+	     enum igc_obj_type types[/* count */], mps_ap_t ap)
 {
   mps_addr_t p UNINIT;
   size_t size = 0;
