@@ -636,10 +636,10 @@ The HANDLER argument of 'dbus-call-method-asynchronously' can be a cons
 cell '(HANDLER . ERROR-HANDLER)'.  ERROR-HANDLER is invoked if the
 method call returns with a D-Bus error; the error is passed as argument.
 
-** Elisp Scope
+** Emacs Lisp semantic analysis support
 
 *** Custom analyzers can be associated with multiple functions.
-Elisp Scope macros that define custom analyzer functions, such as
+Macros that define custom analyzer functions, such as
 'elisp-scope-define-function-analyzer' and
 'elisp-scope-define-macro-analyzer', can now take a list of symbols to
 which the defined analyzer should apply (or a single symbol, as before).
@@ -647,10 +647,10 @@ This makes it easy to specify the same analyzer for multiple functions.
 
 *** New macro 'elisp-scope-define-function-spec'.
 This macro in a declarative alternative to
-'elisp-scope-define-function-analyzer'.  It lets you tell Elisp Scope
-how to analyze the arguments of a function by declaring the
-specification of each argument, rather than implementing an analyzer
-function as you would with 'elisp-scope-define-function-analyzer'.
+'elisp-scope-define-function-analyzer'.  It lets you tell Emacs how to
+analyze the arguments of a function by declaring the specification of
+each argument, rather than implementing an analyzer function as you
+would with 'elisp-scope-define-function-analyzer'.
 
 *** 'byte-compile-file' ignores ".dir-locals.el"  and ".dir-locals-2.el".
 Placing a ".dir-locals.el" in the "user-lisp" directory caused
