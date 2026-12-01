@@ -5061,6 +5061,8 @@ hash_table_kv_ndeleted (hash_table_kv kv)
   return NILP (kv->ndeleted) ? 0 : XFIXNUM (kv->ndeleted);
 }
 
+/* Return the number of entries that the GC has deleted.  This can be
+   non-zero only for weak hash tables.  */
 static size_t
 hash_table_ndeleted (struct Lisp_Hash_Table *h)
 {
