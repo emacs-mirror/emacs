@@ -274,6 +274,61 @@
 	For the SPECPDL_UNWIND_ARRAY case, use SAFE_ALLOCA_XFREE instead
 	of a plain xfree.
 
+	* src/fileio.c (Fmake_temp_file_internal, Fcopy_file)
+	(Finsert_file_contents, write_region): Use unbind_discard_to to
+	unwind the specpdl.
+
+	* src/fns.c (restore_mutability): Use Lisp_Object instead of
+	void* for compatibilty with record_unwind_protect.
+	(hash_table_user_defined_call): Use record_unwind_protect instead
+	of record_unwind_protect_ptr which wouldn't support MPS objects.
+	(sxhash_eq) [HAVE_MPS]: Use igc_hash.
+	(compute_hash_index_bits): Adjustments for the hash_table_kv type
+	and fix thinko from master branch.
+	(hash_table_kv_init, hash_table_kv_create, hash_table_kv_resize)
+	(hash_table_kv_free): New functions.
+	(make_hash_table): Adjust to hash_table_kv type.
+	(make_hash_table) [HAVE_MPS && !USE_EPHEMERON_POOL]: For weak hash
+	tables, delegate to make_weak_hash_table.
+	(copy_hash_table): Adjust to the hash_table_kv type.
+	(hash_table_kv_ndeleted, hash_table_ndeleted)
+	(reclaim_deleted_entries)
+	[HAVE_MPS && USE_EPHEMERON_POOL]: New functions.
+	(hash_table_count) [HAVE_MPS && USE_EPHEMERON_POOL]: Subtract
+	deleted/splatted entries.
+	(maybe_reclaim_deleted_entries): New function.
+	(maybe_resize_hash_table): Call it.  Also use hash_table_kv_resize
+	and hash_table_kv_free for the hash_table_kv type.
+	(hash_table_thaw): Adjust to hash_table_kv type.
+	(weak_hash_table_thaw) [HAVE_MPS && !USE_EPHEMERON_POOL]: New
+	function.
+	(keep_entry_p, sweep_weak_table) [HAVE_MPS]: Don't define.
+	(weak_hash_from_key, set_weak_hash_next_slot)
+	(set_weak_hash_index_slot, check_maybe_weak_hash_table)
+	(WEAK_HASH_NEXT, WEAK_HASH_INDEX, allocate_weak_hash_table_parts)
+	(allocate_weak_hash_table, strong_copy_hash_table)
+	(strengthen_hash_table_for_dump, make_weak_hash_table)
+	(weak_hash_index_index, maybe_resize_weak_hash_table)
+	(weak_hash_lookup_with_hash, weak_hash_lookup, weak_hash_put)
+	(weak_hash_remove_from_table, weak_hash_splat_from_table)
+	(weak_hash_clear) [HAVE_MPS && !USE_EPHEMERON_POOL]: New functions.
+	(hash_table_being_accessed) [HAVE_MPS && !USE_EPHEMERON_POOL]: New
+	variable.
+	(sxhash_obj) [HAVE_MPS]: Use igc_hash.
+	(struct hash_table_user_test): Move to lisp.h as it's needed by
+	igc.c.
+	(mark_fns) [HAVE_MPS]: Don't define.
+	(get_hash_table_user_test) [HAVE_MPS]: Use
+	igc_alloc_hash_table_user_test for allocation.
+	(Fcopy_hash_table, Fhash_table_count, Fhash_table_rehash_size)
+	(Fhash_table_rehash_threshold, Fhash_table_size, Fhash_table_test)
+	(Fhash_table_weakness, Fclrhash, Fgethash, Fputhash, Fremhash)
+	(Fmaphash, Finternal__hash_table_histogram)
+	(Finternal__hash_table_buckets, Finternal__hash_table_index_size)
+	[HAVE_MPS && !USE_EPHEMERON_POOL]: Handle Lisp_Weak_Hash_Tables.
+	(extract_data_from_object): Use unbind_discard_to instead of
+	specpdl_ptr--.
+
 	* src/lisp.h (igc_check_fwd) [HAVE_MPS && IGC_CHECK_FWD]: Declare
 	function (it's otherwise an empty macro).
 	(register_xmalloc_allocation, unregister_xmalloc_allocation)
