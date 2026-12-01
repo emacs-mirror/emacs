@@ -4006,7 +4006,6 @@ unbind_to (specpdl_ref count, Lisp_Object value)
       this_binding = *--specpdl_ptr;
 #ifdef HAVE_MPS
       specpdl_ptr->kind = SPECPDL_FREE;
-      /* FIXME/igc: probably not needed  */
       memset (specpdl_ptr, 0, sizeof *specpdl_ptr);
 #endif
       do_one_unbind (&this_binding, true, SET_INTERNAL_UNBIND);
@@ -4028,7 +4027,6 @@ unbind_discard_to (specpdl_ref count)
       --specpdl_ptr;
 #ifdef HAVE_MPS
       specpdl_ptr->kind = SPECPDL_FREE;
-      /* FIXME/igc: probably not needed  */
       memset (specpdl_ptr, 0, sizeof *specpdl_ptr);
 #endif
     }
