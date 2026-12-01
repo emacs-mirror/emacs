@@ -6621,7 +6621,9 @@ maybe_gc (void)
 struct emacs_value_tag { Lisp_Object v; };
 
 /* Pseudovector type for global references.  The pseudovector tag is
-   PVEC_MODULE_GLOBAL_REFERENCE.  */
+   PVEC_MODULE_GLOBAL_REFERENCE.  These values are not handed out to
+   Lisp code but need be Lisp_Objects because they are stored in a
+   Lisp_Hash_Table (Vmodule_refs_hash).  */
 /* FIXME/igc: can/should this be merged with gc_handle?  */
 
 struct module_global_reference
