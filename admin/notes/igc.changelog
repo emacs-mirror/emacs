@@ -246,6 +246,34 @@
 	(main): Call syms_of_igc and syms_of_gc_handlers.
 	(main) [HAVE_MPS]: Call igc_on_staticpros_complete.
 
+	* src/emacsgtkfixed.c (struct _EmacsFixedPrivate.frame_gch):
+	Renamed from frame.  Use a gc-handle instead of a pointer to
+	frame.
+	(emacs_fixed_destroy): New function.
+	(emacs_fixed_init, emacs_fixed_new)
+	(emacs_fixed_get_preferred_width)
+	(emacs_fixed_get_preferred_height): Adjust to gc-handle.
+
+	* src/eval.c (specpdl_arg, mark_specpdl) [HAVE_MPS]: Don't define
+	if HAVE_MPS.
+	(init_eval_once_for_pdumper) [HAVE_MPS]: Allocate the specpdl with
+	igc_alloc_specpdl.
+	(init_eval, push_handler_nosignal) [HAVE_MPS]: Allocate handler
+	frames with igc_alloc_handler.
+	(pop_handler, unbind_to) [HAVE_MPS]: Clean out old references.
+	(probably_quit) [HAVE_MPS]: Don't inhibit GC.
+	(grow_specpdl_allocation) [HAVE_MPS]: Use igc_xpalloc_specpdl to
+	resize the specpdl.
+	(unbind_discard_to): New function.
+	(eval_sub, Ffuncall, apply_lambda): Use unbind_discard_to
+	instead of a plain specpdl_ptr-- to clean out unused referencs.
+	(record_unwind_protect_ptr, record_unwind_protect_ptr_mark)
+	(record_unwind_protect_module) [HAVE_MPS]: Don't allow MPS managed
+	objects as arg.
+	(do_one_unbind) [HAVE_MPS]: Handle SPECPDL_FREE case by aborting.
+	For the SPECPDL_UNWIND_ARRAY case, use SAFE_ALLOCA_XFREE instead
+	of a plain xfree.
+
 	* src/lisp.h (igc_check_fwd) [HAVE_MPS && IGC_CHECK_FWD]: Declare
 	function (it's otherwise an empty macro).
 	(register_xmalloc_allocation, unregister_xmalloc_allocation)
