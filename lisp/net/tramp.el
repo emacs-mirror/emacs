@@ -5123,8 +5123,11 @@ It is not guaranteed, that all process attributes as described in
          (connection-local-criteria-for-default-directory))
         ;; (pop-to-buffer (current-buffer))
         (when (zerop
-               (apply
-                #'process-file "ps" nil t nil tramp-process-attributes-ps-args))
+	       (let ((process-environment
+		      (cons "COLUMNS=4096" process-environment)))
+		 (apply
+                  #'process-file
+		  "ps" nil t nil tramp-process-attributes-ps-args)))
           (let (result res)
             (goto-char (point-min))
             (while (not (eobp))
