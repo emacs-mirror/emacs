@@ -41,7 +41,7 @@ typedef struct _EmacsFixedClass EmacsFixedClass;
 
 struct _EmacsFixedPrivate
 {
-  gc_handle f_gch;
+  gc_handle frame_gch;		/* a frame or nil */
 };
 
 
@@ -87,11 +87,11 @@ emacs_fixed_init (EmacsFixed *fixed)
 {
   fixed->priv = G_TYPE_INSTANCE_GET_PRIVATE (fixed, emacs_fixed_get_type (),
                                              EmacsFixedPrivate);
-  fixed->priv->f_gch = gc_handle_for (Qnil);
+  fixed->priv->frame_gch = gc_handle_for (Qnil);
   g_signal_connect_data (G_OBJECT (fixed),
 			 "destroy",
 			 G_CALLBACK (emacs_fixed_destroy),
-			 (gpointer) &fixed->priv->f_gch,
+			 (gpointer) &fixed->priv->frame_gch,
 			 0, 0);
 }
 
@@ -100,8 +100,8 @@ emacs_fixed_new (struct frame *f)
 {
   EmacsFixed *fixed = g_object_new (emacs_fixed_get_type (), NULL);
   EmacsFixedPrivate *priv = fixed->priv;
-  free_gc_handle (priv->f_gch);
-  priv->f_gch = gc_handle_for_pvec (&f->header);
+  free_gc_handle (priv->frame_gch);
+  priv->frame_gch = gc_handle_for_pvec (&f->header);
   return GTK_WIDGET (fixed);
 }
 
@@ -112,7 +112,7 @@ emacs_fixed_get_preferred_width (GtkWidget *widget,
 {
   EmacsFixed *fixed = EMACS_FIXED (widget);
   EmacsFixedPrivate *priv = fixed->priv;
-  struct frame *f = XFRAME (gc_handle_value (priv->f_gch));
+  struct frame *f = XFRAME (gc_handle_value (priv->frame_gch));
 #ifdef HAVE_PGTK
   int w = f->output_data.pgtk->size_hints.min_width;
   if (minimum) *minimum = w;
@@ -131,7 +131,7 @@ emacs_fixed_get_preferred_height (GtkWidget *widget,
 {
   EmacsFixed *fixed = EMACS_FIXED (widget);
   EmacsFixedPrivate *priv = fixed->priv;
-  struct frame *f = XFRAME (gc_handle_value (priv->f_gch));
+  struct frame *f = XFRAME (gc_handle_value (priv->frame_gch));
 #ifdef HAVE_PGTK
   int h = f->output_data.pgtk->size_hints.min_height;
   if (minimum) *minimum = h;
