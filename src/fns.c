@@ -5002,8 +5002,7 @@ make_hash_table (const struct hash_table_test *test, EMACS_INT size,
 
       h->index_bits = index_bits;
       ptrdiff_t index_size = hash_table_index_size (h);
-      h->index
-	= hash_table_alloc_bytes (index_size * sizeof *h->index);
+      h->index = hash_table_alloc_bytes (index_size * sizeof *h->index);
       for (ptrdiff_t i = 0; i < index_size; i++)
 	h->index[i] = -1;
 
@@ -5303,50 +5302,6 @@ weak_hash_table_thaw (Lisp_Object weak_hash_table)
     Fputhash (k, v, weak_hash_table);
 }
 #endif
-
-void
-hash_table_rehash (struct Lisp_Hash_Table *h)
-{
-  if (h->count == 0)
-    return;
-
-  ptrdiff_t j = 0;
-  for (ptrdiff_t i = 0; i < h->table_size; ++i)
-    if (!hash_unused_entry_key_p (HASH_KEY (h, i)))
-      {
-	set_hash_key_slot (h, j, HASH_KEY (h, i));
-	set_hash_value_slot (h, j, HASH_VALUE (h, i));
-	h->hash[j] = h->hash[i];
-	++j;
-      }
-
-  hash_table_kv_init (h->kv, j, h->table_size);
-
-  if (h->count < h->table_size)
-    {
-      for (ptrdiff_t i = h->count; i < h->table_size - 1; ++i)
-	h->next[i] = i + 1;
-      h->next[h->table_size - 1] = -1;
-      h->next_free = h->count;
-    }
-  else
-    h->next_free = -1;
-
-  ptrdiff_t index_size = hash_table_index_size (h);
-  for (ptrdiff_t i = 0; i < index_size; i++)
-    h->index[i] = -1;
-
-  for (ptrdiff_t i = 0; i < h->count; i++)
-    {
-      Lisp_Object key = HASH_KEY (h, i);
-      hash_hash_t hash_code = hash_from_key (h, key);
-      eassert (HASH_HASH (h, i) == hash_code);
-      ptrdiff_t start_of_bucket = hash_index_index (h, hash_code);
-      set_hash_hash_slot (h, i, hash_code);
-      set_hash_next_slot (h, i, HASH_INDEX (h, start_of_bucket));
-      set_hash_index_slot (h, start_of_bucket, i);
-    }
-}
 
 /* Look up KEY with hash HASH in table H.
    Return entry index or -1 if none.  */

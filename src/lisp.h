@@ -3112,7 +3112,6 @@ extern hash_hash_t weak_hash_from_key (struct Lisp_Weak_Hash_Table *h, Lisp_Obje
 #endif
 
 void hash_table_thaw (Lisp_Object hash_table);
-void hash_table_rehash (struct Lisp_Hash_Table *h);
 
 /* Default size for hash tables if not specified.  */
 
