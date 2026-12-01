@@ -1247,13 +1247,13 @@ buffer), from functions defined by `ert-deftest.'"
     ;; completion-in-region-mode, since they both dismiss *Completions*
     ;; while leaving completion-in-region-mode still active.
     (execute-kbd-macro (kbd "M-<down>"))
-    (should (equal (completion--selected-candidate) "test:a"))
+    (should (equal (completion-selected-candidate) "test:a"))
     (execute-kbd-macro (kbd "C-u RET"))
     (should (equal (buffer-string) "test:a"))
     (delete-char -1)
     (completion-help-at-point)
     (execute-kbd-macro (kbd "M-<down> M-<down>"))
-    (should (equal (completion--selected-candidate) "test:b"))
+    (should (equal (completion-selected-candidate) "test:b"))
     (execute-kbd-macro (kbd "RET"))
     (should (equal (buffer-string) "test:b"))))
 

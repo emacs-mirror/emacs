@@ -3573,9 +3573,9 @@ in the minibuffer window."
     (with-current-buffer (window-buffer window)
       (get-text-property (point) 'completion--string))))
 
-(defun completion--selected-candidate ()
-  (declare (obsolete completion-selected-candidate "32.1"))
-  (completion-selected-candidate))
+(define-obsolete-function-alias
+  'completion--selected-candidate
+  'completion-selected-candidate "32.1")
 
 (defun minibuffer-visible-completions--filter (cmd)
   "Return CMD if `minibuffer-visible-completions' bindings should be active."
