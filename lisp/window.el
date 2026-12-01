@@ -1333,10 +1333,19 @@ it is found."
 (defun window--sides-check-failed (frame)
   "Helper function for `window--sides-check'."
   (catch 'failed
-    ;; FRAME must have a main window.
-    (unless (window-main-window frame)
-      (error "Frame %s has no main window" frame)
-      (throw 'failed t))
+    ;; FRAME must have a main window and the main window must no be a
+    ;; side window (Bug#82356).
+    (let ((main (window-main-window frame)))
+      (cond
+       ((not main)
+        (error "Frame %s has no main window" frame)
+        (throw 'failed t))
+       ((window-parameter main 'window-side)
+        ;; Reset main window's 'side-window' parameter right here to let
+        ;; *Backtrace* window pop up on same frame.
+        (set-window-parameter main 'window-side nil)
+        (error "Main window of frame %s was marked as side window" frame)
+        (throw 'failed t))))
     ;; Now check the side windows.
     (dolist (side '(left top right bottom))
       (let ((window (window-with-parameter 'window-side side frame t)))
