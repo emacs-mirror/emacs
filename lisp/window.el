@@ -425,8 +425,10 @@ Optional argument HORIZONTAL non-nil means to return the value of
 The functions currently affected by this are `split-window',
 `delete-window', `delete-other-windows' and `other-window'.
 
-An application may bind this to a non-nil value around calls to
-these functions to inhibit processing of window parameters.")
+An application may bind this to a non-nil value around calls to these
+functions to inhibit processing of window parameters.  If it does so,
+the application is fully responsible for correctly assigning the
+parameters of all involved windows when exiting that function.")
 
 (defun window-no-other-p (&optional window)
   "Return non-nil if WINDOW should not be used as \"other\" window.
