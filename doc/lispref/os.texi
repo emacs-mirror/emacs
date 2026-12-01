@@ -3054,7 +3054,10 @@ server's settings, and may vary for the type of notification.  If 0,
 the notification never expires.  Default value is @minus{}1.
 
 @item :urgency @var{urgency}
-The urgency level.  It can be @code{low}, @code{normal}, or @code{critical}.
+The urgency level.  It can be @code{low}, @code{normal}, or
+@code{critical}.  The default is @code{normal}.  See the
+@url{https://specifications.freedesktop.org/notification/latest/urgency-levels.html,
+Urgency Levels} specification for a description of each value.
 
 @item :action-items
 When this keyword is given, the @var{title} string of the actions is
