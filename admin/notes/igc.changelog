@@ -344,7 +344,7 @@
 	(SAFE_ALLOCA_NOPRO): New macro.
 	(SAFE_ALLOCA_AMBIG) [HAVE_MPS]: New macro.
 	(SAFE_NALLOCA): Define depending on HAVE_MPS.
-	(SAFE_NALLOCA_NOOPRO): New macro.
+	(SAFE_NALLOCA_NOPRO): New macro.
 	(SAFE_NALLOCA_AMBIG) [HAVE_MPS]: New macro.
 	(SAFE_ALLOCA_XZALLOC, SAFE_ALLOCA_XFREE): New macros with
 	implementations depending on HACE_MPS.
@@ -408,3 +408,193 @@
 	for cached_buffer.
 	(syms_of_marker) [HAVE_MPS]: Let pdumper call
 	protect_cached_buffer after load.
+
+	* src/print.c (being_printed): Remove global variable.
+	(struct print_context): Add member being_printed.
+	(Fprin1): Adapt to changed signature of function print, taking a
+	context now.
+	(print): Does take a print_context argument now, and no longer a
+	printcharfun.
+	(print): Adapt to changed singature of print_object.
+	(struct print_pp_entry, struct print_pp_stack): Now in lisp.h.
+	(grow_pp_stack) [HAVE_MPS]: Use igc_xpalloc_pp_stack.
+	(pp_stack_push_value): Rewritten.
+	(pp_stack_push_values) [HAVE_MPS]: Implementation for igc.
+	(pp_stack_pop): Rewritten.
+	(print_preprocess) [HAVE_MPS]: Handle pp_stack_push_values
+	differently because that functon has a different signature with
+	and without HAVE_MPS. !! Can one change that?
+	(print_preprocess): Use DOHASH for hash tables.
+	(print_vectorlike_unreadable): Change signature, take a
+	print_context argument. Adapt to print_object signature change.
+	(print_vectorlike_unreadable): Add case for
+	PVEC_MODULE_GLOBAL_REFERENCE
+	(print_vectorlike_unreadable) [HAVE_MPS] && !USE_EPHEMERON_POOL:
+	Add case for PVEC_WEAK_HASH_TABLE.
+	(enum print_entry_type, struct print_stack_entry, struct
+	print_stack): Move to lisp.h.
+	(grow_print_stack) [HAVE_MPS]: Use igc_xpalloc_print_stack.
+	(print_stack_pop): New function.
+	(print_object): Change signature to take a print_context.
+	Adapt to change of being_printed.
+	(print_object) [HAVE_MPS] && !USE_EPHEMERON_POOL: Add case for
+	PVEC_WEAK_HASH_TABLE.
+	(print_object) [HAVE_MPS]: Add case of PE_free that aborts.
+	(print_object): Use print_stack_pop instead of manually
+	decrementing.
+	(print_interval): Change signature to take a print_context.  Adapt
+	implementation.
+
+	* src/pgtkterm.h (struct scroll_bar): vectorlike_header is now a
+	struct.
+
+	* src/pgtkterm.c (pgtk_enumerate_devices) [HAVE_MPS]: Use
+	igc_xzalloc_ambig to alloc pgtk_device_t structs.
+	(pgtk_free_devices) [HAVE_MPS]: Use igc_xfree instead of xfree.
+	(evq_enqueue) [HAVE_MPS]: Use igc_xzalloc_ambig.
+	(mark_pgtkterm) [HAVE_MPS]: Don't define.
+	(pgtk_free_frame_resources) [HAVE_MPS]: Use igc_xfree.
+	(xg_scroll_callback): Use gc_handles for scroll_bars.
+	(xg_end_scroll_callback): Ditto.
+	(size_allocate): Ditto.
+	(pgtk_link_touch_point) [HAVE_MPS]: Use igc_xzalloc_ambig for
+	pgtk_touch_point structs.
+	(pgtk_unlink_touch_point) [HAVE_MPS]: Use igc_xfree for
+	touchpoints.
+	(pgtk_unlink_touch_points) [HAVE_MPS]: Ditto.
+	(pgtk_set_event_handler): Use gc_handle_for_pvec for frame.
+	(pgtk_term_init) [HAVE_MPS]: Use igc_xzalloc_ambig for
+	pgtk_display_info.
+	(pgtk_delete_display) [HAVE_MPS]: Use igc_xfree to free
+	touchpoints and dpyinfo.
+
+	* src/pgtkselect.c (pgtk_own_selection): xstrdup string data and
+	xfree later.
+	(lisp_data_to_selection_data): xmalloc and memcpy string data.
+
+	* src/pgtkmenu.c (menu_highlight_callback): Adapt to using
+	gc_handles for help.
+	(menubar_selection_callback): Ditto.
+	(pgtk_menu_show): Use SAFE_ALLOCA_LISP instead of SAFE_MALLOCA.
+
+	* src/pgtkfns.c (Fx_create_frame) [HAVE_MPS]: Alloc FRAME_X_OUTPUT
+	with igc_xzalloc_ambig.
+	(pgtk_create_tip_frame) [HAVE_MPS]: Alloc output_data.pgtk
+	with igc_xzalloc_ambig.
+
+	* src/pdumper.c (enum dump_reloc_type)  [HAVE_MPS]: Add
+	RELOC_BUFFER, RELOC_CHARSET_CODE_SPACE_MASK, RELOC_CHARSET_TABLE.
+	(toplevel): Add a static_assert that reloc enums fit in
+	EMACS_RELOC_LENGTH_BITS.
+	(struct dump_header) [HAVE_MPS]: Add igc_object_starts)
+	(code_space_masks, cold_user_data_start, dump_off heap_end.
+	(enum cold_op): Unconditionally define COLD_OP_NATIVE_SUBR.  !!  This
+	looks like #ifdef HAVE_NATIVE_COMP has been added in master and
+	igc should do it too?
+	(struct dump_context) [HAVE_MPS]: Add weak_hash_tables,
+	Lisp_Object igc_object_starts, igc_base_offset, igc_obj_dumped;
+	igc_type;
+	(dump_ptr_referrer): !!  Looks like this function has been changed
+	to not use sprintf in master by Paul Eggert.
+	(dump_igc_check_object_starts, dump_igc_start_obj)
+	(dump_igc_finish_obj) [HAVE_MPS]: New functions.
+	(dump_object_start_1, dump_object_finish_1): New functions.
+	(dump_object_start, dump_object_finish): Change signature, call
+	them and call dump_igc_start_obj and dump_igc_finish_obj if
+	HAVE_MPS.
+	(dump_enqueue_object): Reformat a function call.
+	(dump_fixup_type) [HAVE_MPS]: Add DUMP_FIXUP_CHARSET_CODE_SPACE_MASK.
+	(dump_object_start_pseudovector): vectorlike_header is now a
+	struct, adapt to new signature of dump_object_start.
+	(START_DUMP_PVEC): vectorlike_header is now a struct.  Zero output
+	buffer.
+	(everywhere): vectorlike_header is no longer a union but a struct.
+	(dump_cons): Adapt call to dump_start_object to new signature.
+	(dump_interval_tree): Ditto.
+	(dump_string): Ditto.
+	(dump_marker) [HAVE_MPS]: Adapt to changes in markers for igc.
+	(dump_interval_node): Adapt call to dump_start_object to new signature.
+	(dump_bignum) [HAVE_MPS]: Adapt call to dump_start_object to new
+	signature.
+	(dump_bignum): Return result of finish_dump_pvec.
+	(dump_float): Adapt call to dump_start_object to new signature.
+	(dump_blv): Ditto.
+	(dump_symbol): Ditto.
+	(dump_vectorlike_generic): Ditto.  Use igc_start/finish_obj_1.
+	Call dump_igc_finish_obj in the end if HAVE_MPS.
+	(hash_table_contents): Rewrite.
+	(dump_hash_table_list) [HAVE_MPS]: Add implementation for igc,
+	return dump offset.
+	(hash_table_freeze): Adapt to changes in hash table implementation.
+	(dump_hash_vec): Rename from dump_hash_table_contents and rewrite.
+	(dump_hash_table_kv_slot, dump_hash_table_kv)
+	[USE_EPHEMERON_POOL]: New functions.
+	(dump_hash_table_key, dump_hash_table_value) [0]: !! New
+	functions in #if 0.
+	(dump_hash_table_kv_part): New function.
+	(dump_hash_table): Rewrite.
+	(dump_obarray_buckets): Ditto.
+	(dump_obarray_buckets): New function.
+	(dump_obarray): Make sure igc_header is output.
+	(dump_buffer): Likewise.  !!  I think.
+	(dump_buffer): Push RELOC_BUFFER.
+	(dump_buffer) [HAVE_MPS]: Dump_own_text.markers differently.
+	(dump_bool_vector) [HAVE_MPS]: dump_igc_start/finish_obj.
+	(dump_subr): Adapt call to dump_start_object to new signature.
+	(dump_subr): !!  #ifdef HAVE_NATIVE_COMP removals in the diff.  I
+	suspect these #ifdefs were added in master, and didn't find their
+	way to igc.  Use dump_field_lv for command_modes.
+	(dump_vectorlike) [HAVE_MPS] && !USE_EPHEMERON_POOL: Add case for
+	PVEC_WEAK_HASH_TABLE.
+	(dump_vectorlike): Add case for PVEC_MODULE_GLOBAL_REFERENCE.  Use
+	snprintf instead of sprintf.
+	(dump_charset): Use dump_object_start/finish_1.  Call
+	dump_igc_start/finish_obj explicitly if HAVE_MPS.  Push a
+	RELOC_CHARSET_TABLE.
+	(dump_cold_string) [HAVE_MPS]: Implementation for igc.  Call
+	dump_igc_finish_obj.
+	(dump_cold_charset) [HAVE_MPS]: Implementation for igc.
+	(dump_cold_charsets) [HAVE_MPS]: New function.
+	(dump_cold_buffer) [HAVE_MPS]: Call dump_igc_start/finish_obj.
+	(dump_cold_native_subr) [HAVE_MPS]: Ditto.
+	(dump_drain_cold_data) [HAVE_MPS]: Call dump_cold_charsets.
+	(dump_emit_dump_reloc): Use dump_object_start/finish_1.
+	(dump_decode_igc_dump_reloc, dump_emit_igc_dump_reloc) [HAVE_MPS]:
+	New functions.
+	(dump_emit_emacs_reloc): Use dump_object_start/finish_1.
+	(dump_do_fixup) [HAVE_MPS]: Add case for
+	DUMP_FIXUP_CHARSET_CODE_SPACE_MASK.
+	(Fdump_emacs_portable) [HAVE_MPS]: Don't do finalizers and
+	garbage_collect.
+	(Fdump_emacs_portable) [HAVE_MPS]: Init context igc_object_starts
+	to nil.  Dump objects of type IGC_OBJ_DUMPED_BYTES.
+	(Fdump_emacs_portable): Change final message printed to stderr to
+	show more info.
+	(dump_anonymous_allocate) [HAVE_MPS]: New function.
+	(dump_anonymous_allocate_w32) [HAVE_MPS]: Don't define.
+	(dump_anonymous_allocate_posix) [HAVE_MPS]: Ditto.
+	(dump_anonymous_allocate) [HAVE_MPS]: Ditto.
+	(dump_map_file_w32) [HAVE_MPS]: Ditto.
+	(dump_map_file_posix) [HAVE_MPS]: Ditto.
+	(dump_unmap_file) [HAVE_MPS]: Ditto.
+	(dump_map_file_w32) [HAVE_MPS]: Ditto.
+	(dump_map_file_posix) [HAVE_MPS]: Ditto.
+	(dump_map_file) [HAVE_MPS]: Ditto.
+	(dump_discard_mem): Make externally visible.
+	(dump_mmap_discard_contents) [HAVE_MPS]: Do nothing because MPS
+	doesn't use mmap.
+	(dump_mm_heap_cb_release) [HAVE_MPS]: Don't define.
+	(dump_mmap_release_mps, dump_mmap_contiguous_mps) [HAVE_MPS]: New
+	functions.
+	(dump_mmap_contiguous) [HAVE_MPS]: Make it work for MPS.
+	(pdumper_next_object) [HAVE_MPS]: New function.
+	(dump_do_dump_relocation) [HAVE_MPS]: Add cases for RELOC_BIGNUM,
+	RELOC_BUFFER, RELOC_CHARSET_CODE_SPACE_MASK, RELOC_CHARSET_TABLE.
+	(pdumper_load) [HAVE_MPS]: Call igc_on_pdump_loaded.
+	(pdumper_load) [HAVE_MPS] && !USE_EPHEMERON_POOL: Call
+	weak_hash_table_thaw.
+
+	* src/pdumper.h (dump_loaded_p): Declare function.
+	(struct pdumper_object_it) [HAVE_MPS]: New struct.
+	(*pdumper_next_object) [HAVE_MPS]: Declare.
+	(dump_discard_mem): Declare.
