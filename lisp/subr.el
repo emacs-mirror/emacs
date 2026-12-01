@@ -6228,7 +6228,8 @@ and replace a sub-expression, e.g.
 	(setq matches
 	      (cons (replace-match (if (stringp rep)
 				       rep
-				     (funcall rep (match-string 0 str)))
+				     (save-match-data
+				       (funcall rep (match-string 0 str))))
 				   fixedcase literal str subexp)
 		    (cons (substring string start mb) ; unmatched prefix
 			  matches)))
@@ -7041,13 +7042,20 @@ to deactivate this transient map, regardless of KEEP-PRED."
           (when message
             (let (keys)
               (map-keymap (lambda (key cmd) (and cmd (push key keys))) map)
-              (format-spec (if (stringp message) message "Repeat with %k")
-                           `((?k . ,(mapconcat
-                                     (lambda (key)
-                                       (substitute-command-keys
-                                        (format "\\`%s'"
-                                                (key-description (vector key)))))
-                                     keys ", ")))))))
+              (replace-regexp-in-string
+               "%."
+               (lambda (spec)
+                 (cond
+                  ((equal spec "%%") "%")
+                  ((equal spec "%k")
+                   (mapconcat (lambda (key)
+                                (substitute-command-keys
+                                 (format "\\`%s'"
+                                         (key-description (vector key)))))
+                              keys ", "))
+                  (t (error "Invalid format string"))))
+               (if (stringp message) message "Repeat with %k")
+               t t))))
          (clearfun (make-symbol "clear-transient-map"))
          (exitfun
           (lambda ()
