@@ -265,8 +265,8 @@
 	(grow_specpdl_allocation) [HAVE_MPS]: Use igc_xpalloc_specpdl to
 	resize the specpdl.
 	(unbind_discard_to): New function.
-	(eval_sub, Ffuncall, apply_lambda): Use unbind_discard_to
-	instead of a plain specpdl_ptr-- to clean out unused referencs.
+	(eval_sub, Ffuncall, apply_lambda): Use unbind_discard_to instead
+	of a plain specpdl_ptr-- to clean out unused referencss.
 	(record_unwind_protect_ptr, record_unwind_protect_ptr_mark)
 	(record_unwind_protect_module) [HAVE_MPS]: Don't allow MPS managed
 	objects as arg.
@@ -626,3 +626,198 @@
 	(struct pdumper_object_it) [HAVE_MPS]: New struct.
 	(*pdumper_next_object) [HAVE_MPS]: Declare.
 	(dump_discard_mem): Declare.
+
+	* src/xfaces.c (Finternal_make_lisp_face) [HAVE_MPS]: grow
+	lface_id_to_name using igc_xpalloc_ambig.
+	(lface_hash) [HAVE_MPS]: Use igc_hash instead of XHASH, define
+	xhash for that purpose.
+	(lface_hash): Use xhash instead of XHASH.
+	(make_realized_face) [HAVE_MPS]: Make faces with igc_make_face,
+	i.e. they are garbage-collected.
+	(free_realized_face) [HAVE_MPS]: Do not xfree faces.
+	(make_face_cache) [HAVE_MPS]: Make face cache with
+	igc_make_face_cache.  Make buckets and faces_by_id with
+	igc_xalloc_raw.
+	(free_face_cache) [HAVE_MPS]: Use igc_xfree instead of xfree.
+	(cache_face) [HAVE_MPS]: Grow faces_by_id using igc_xpalloc_raw.
+	(realize_non_ascii_face) [HAVE_MPS]: Make face with igc_make_face.
+	(init_xfaces) [HAVE_MPS]: Alloc lface_id_to_name with
+	igc_xalloc_lisp.
+
+	* src/window.h (struct window): vectorlike_header
+	is now a struct.
+
+	* src/window.c (Fwindow_prev_buffers) [HAVE_MPS]: Use
+	igc_discard_killed_buffers. !! Don't remember 1 bit about that.
+	(Fwindow_next_buffers) [HAVE_MPS]: Ditto.
+	(window_discard_buffer_from_dead_windows) [HAVE_MPS] &&
+	!USE_EPHEMERON_POOL: Use weak hash tabnle
+	window_dead_window_table.
+	(struct save_window_data, struct saved_window): vectorlike_header
+	is now a struct.
+
+	* src/widgetprv.h (EmacsFramePart): Replace member frame with
+	struct frame **framep.
+
+	* src/widget.c (resources): EmacsFramePart member struct frame
+	*frame is now framep struct frame **framep.
+	(get_default_char_pixel_size): Ditto.
+	(char_to_pixel_size): Ditto.
+	(set_frame_size): Ditto.
+	(update_various_frame_slots, update_from_various_frame_slots)
+	(EmacsFrameInitialize, EmacsFrameRealize, EmacsFrameDestroy): Ditto.
+	(EmacsFrameDestroy) [HAVE_MPS]: igc_xfree framep.
+	(EmacsFrameResize, EmacsFrameSetCharSize, EmacsFrameExpose)
+	(widget_store_internal_border): EmacsFramePart member struct frame
+	*frame is now framep struct frame **framep.
+
+	**frame is now struct frame **framep.
+
+	* src/w32term.h (struct scroll_bar): vectorlike_header is now a
+	struct.
+
+	* src/w32term.c (w32_initialize_display_info) [HAVE_MPS]: Make
+	one_w32_display_info a root with igc_root_create_ambig.
+	(syms_of_w32term): staticpro one_w32_display_info.name_list.
+
+	* src/w32proc.c (timer_loop): !! No idea what this is about.
+
+	* src/w32menu.c (add_menu_item): Use gc_handles for help.
+
+	* src/w32fns.c (w32_msg_worker) [HAVE_MPS]: Call
+	w32_add_non_lisp_thread and w32_remove_non_lisp_thread.
+
+	* src/w32.c (emacs_gnutls_pull): Argument p is now a struct
+	Lisp_Process **.
+	(emacs_gnutls_push): Ditto.
+
+	* src/undo.c (struct weak_marker_table) [HAVE_MPS]: New struct.
+	(scrub_id_offset_pairs, signal_malformed_entry, scrub_undo_list)
+	(scrub_undo_lists, alloc_weak_marker_id, Fundo__lookup_marker)
+	[HAVE_MPS]: New functions.
+	(record_marker_adjustments) [HAVE_MPS]: New implementation.
+	(record_marker_adjustments) [!HAVE_MPS]: Use DO_MARKERS.
+	(truncate_undo_list) [HAVE_MPS]: Do not inhibit GC.
+	(syms_of_undo) [HAVE_MPS]: New DEFSYM for
+	undo--adjust-weak-markers.  Defsubr undo--lookup-marker, staticpro
+	weak_marker_table.id_to_marker and initialize it.
+
+	* src/treesit.h (struct Lisp_TS_Parser, struct Lisp_TS_Node)
+	(struct Lisp_TS_Query): vectorlike_header is now a struct.
+
+	* src/thread.h (struct thread_state): vectorlike_header is now a
+	struct.Make m_getcjmp, thread_condvar, bc pointers for HAVE_MPS,
+	and define getcjmp accordingly.
+	(lisp_mutex_t): Make condition a pointer for HAVE_MPS.
+	(struct Lisp_Mutex): vectorlike_header is now a struct.
+	(struct Lisp_Condvar): vectorlike_header is now a struct.  Make
+	cond a pointer for HAVE_MPS.
+	(union aligned_thread_state): Move here from thread.c.
+	(main_thread): Declare extern.
+
+	* src/thread.c (union aligned_thread_state): Move to thread.h.
+	(main_thread_getcjmp, main_thread_condvar) [HAVE_MPS]: New
+	variables.
+	(main_thread): Make externally visible.
+	(main_thread) [HAVE_MPS]: Init .m.getcjmp and .thread_condvar from
+	main thread global variables.
+	(lisp_mutex_init) [HAVE_MPS]: Alloc mutex condition with xzalloc.
+	(lisp_mutex_lock_for_thread): Adapt to change of mutex condition.
+	(lisp_mutex_unlock_for_wait): Ditto.
+	(lisp_mutex_destroy): Ditto.
+	(Fmake_condition_variable) [HAVE_MPS]: Alloc cond var cond with
+	xzalloc, adapt rest to that change.
+	(finalize_one_condvar) [HAVE_MPS]: Use igc_xfree on condvar->cond.
+	(mark_one_thread) [HAVE_MPS]: Don't define.
+	(run_thread) [HAVE_MPS]: Init igc_info with igc_thread_add, alloc
+	handler with igc_alloc_handler.
+	(run_thread) [HAVE_MPS]: Use igc_xfree for things allocated from
+	MPS.  Call igc_thread_remove.
+	(finalize_one_thread) [HAVE_MPS]: xfree thread_condvar.
+	(Fmake_thread) [HAVE_MPS]: igc_xzalloc_ambig thread's m_getcjmp.
+	szalloc thread_condvar and bc.  Use igc_alloc_specpdl to alloc specpdl.
+	(Fmake_thread): Adapt to type changes in struct thread_state.
+	(init_threads): Adapt to type changes in struct thread_state.
+	(init_threads) [HAVE_MPS]: xzalloc main thread's bytecode stack.
+	Call igc_on_alloc_main_thread, and igc_init_header main_thread
+	global variable.
+
+	* src/terminal.c (initial_terminal_lisp) [HAVE_MPS]: Define.
+	(create_terminal) [HAVE_MPS]: Alloc keyboard and terminal coding
+	systems with igc_alloc_coding_system.
+	(delete_terminal_internal) [HAVE_MPS]: Use igc_xfree to free
+	coding systems.
+	(init_initial_terminal) [HAVE_MPS]: Init initial_terminal_lisp.
+	(delete_initial_terminal) [HAVE_MPS]: Set initial_terminal_lisp to
+	nil.
+	(syms_of_terminal) [HAVE_MPS]: staticpro initial_terminal_lisp.
+
+	* src/termhooks.h (struct terminal): vectorlike_header is now a
+	struct.
+	(toplevel) [HAVE_MPS]: Declare initial_terminal_lisp, add define
+	for initial_terminal.
+
+	* src/term.c (tty_menu_make_room) [HAVE_MPS]: Use
+	igc_xpalloc_ambig and igc_realloc_ambig for menu text and help
+	text.
+	(tty_menu_destroy) [HAVE_MPS]: Use igc_xfree for menu text and
+	help text.
+	(tty_menu_show) [HAVE_MPS]: Don't inhibit GC.
+	(tty_menu_show): Don't use string data pointers directly.
+
+	* src/sysdep.c (read_commit_limit) [HAVE_MPS]: New function.
+
+	* src/syntax.c (uninitialized_interval) [HAVE_MPS]: Define
+	differently for MPS and old GC. !! Why?
+	(protect_global_intervals) [HAVE_MPS]: New function.
+	(syms_of_syntax) [HAVE_MPS]: Call protect_global_intervals.
+
+	* src/sort.c (merge_markmem) [HAVE_MPS]: Empty function body.
+	(cleanup_mem) [HAVE_MPS]: Use igc_xfree instead of xfree.
+	(merge_getmem) [HAVE_MPS]: Ditto.  Use igc_xzalloc_ambig for keys
+	and allocated_bytes.
+
+	* src/sfntfont.c (sfnt_enum_font_1) [HAVE_MPS]: Alloc
+	sfnt_font_desc with igc_xzalloc_ambig.
+	(Scompare_font_entities): Use GC_HEADER_INIT.
+	(sfntfont_open) [HAVE_MPS]: Use igc_xzalloc_ambig root for a hack
+	that is necessary because the internal font implementation uses
+	internal pointers, IOW it is not compatible with moving objects.
+	(mark_sfntfont) [HAVE_MPS]: Don't define.
+
+	* src/search.c (Fmatch_data): Use SAFE_ALLOCA_LISP instead of
+	SAFE_MALLOCA.
+	(syms_of_search): staticpro searchbufs entries.
+
+	* src/regex-emacs.c (unwind_re_match): Change signature to take
+	Lisp_Object instead of void *.
+	(re_match_2_internal): Adapt to changed unwind_re_match.
+
+	* src/profiler.c (mark_log) [HAVE_MPS]: Don't define.
+	(make_log) [HAVE_MPS]: Alloc trace and keys with
+	igc_xzalloc_ambig.
+	(free_log) [HAVE_MPS]: igc_free trace and keys.
+	(trace_equal) [HAVE_MPS]: Don't test with Ffunction_equal.
+	(trace_hash) [HAVE_MPS]: Hash differently using the fact that
+	things are pinned.
+	(setup_cpu_timer) [HAVE_MPS]: Call igc_switch_specpdl_rank.
+	(Fprofiler_cpu_stop) [HAVE_MPS]:  Call igc_switch_specpdl_rank.
+	(mark_profiler) [HAVE_MPS]: Don't define.
+	(syms_of_profiler): staticpro profiler_cpu_internal.
+
+	* src/process.h (GCALIGNED_STRUCT): vectorlike_header is now a
+	struct.
+	(struct Lisp_Process) [HAVE_GNUTLS]: Add member gnutls_proc.
+
+	* src/process.c: Add a FIXME comment. !! Still relevant?
+	(Fmake_pipe_process): Use unbing_discard_to.
+	(Fmake_serial_process, connect_network_socket)
+	(Fmake_network_process, server_accept_connection): Ditto.
+	(Fprocess_send_eof) [HAVE_MPS]: Use igc_alloc_coding_system.
+	(handle_child_signal_2): Renamed from handle_child_signal.
+	(handle_child_signal): New implementation.
+	(process_pending_sigchld): [HAVE_MPS]  New function.
+	(setup_process_coding_systems) [HAVE_MPS]: Use
+	igc_alloc_coding_system.
+	(init_process_emacs) [HAVE_MPS]: Use igc_root_create_exact
+	for global chan_process Lisp_Object C vector.
