@@ -108,12 +108,13 @@
                  (= (aref (process-contact server :local) 8) 57870)))
     (delete-process server)))
 
-(defun make-server (host &optional family)
+(defun make-server (host &optional family type)
   (make-network-process
    :name "server"
    :server t
    :noquery t
    :family (or family 'ipv4)
+   :type type
    :coding 'raw-text-unix
    :buffer (get-buffer-create "*server*")
    :service t
@@ -151,6 +152,62 @@
                                (equal address [0 0 0 0 0 0 0 1 0])))
                  return t)
       t)))
+
+(ert-deftest echo-server-udp-with-local-ipv4 ()
+  (skip-unless (featurep 'make-network-process '(:type datagram)))
+  (let* ((server (make-server 'local 'ipv4 'datagram))
+         (port (aref (process-contact server :local) 4))
+         (proc (make-network-process :name "foo"
+                                     :buffer (generate-new-buffer "*foo*")
+                                     :host 'local
+                                     :family 'ipv4
+                                     :type 'datagram
+                                     :service port)))
+    (with-current-buffer (process-buffer proc)
+      (process-send-string proc "echo foo")
+      (sleep-for 0.1)
+      (should (equal (buffer-string) "foo\n")))
+    (delete-process server)))
+
+(ert-deftest echo-server-udp-with-local-ipv4-multiple ()
+  (skip-unless (featurep 'make-network-process '(:type datagram)))
+  (let* ((server (make-server 'local 'ipv4 'datagram))
+         (port (aref (process-contact server :local) 4))
+         (proc (make-network-process :name "foo"
+                                     :buffer (generate-new-buffer "*foo*")
+                                     :host 'local
+                                     :family 'ipv4
+                                     :type 'datagram
+                                     :service port)))
+    (with-current-buffer (process-buffer proc)
+      (process-send-string proc "echo foo\n")
+      (sleep-for 0.1)
+      (process-send-string proc "echo foo\n")
+      (sleep-for 0.1)
+      (process-send-string proc "echo foo\n")
+      (sleep-for 0.1)
+      (should (equal (buffer-string) "foo\nfoo\nfoo\n")))
+    (delete-process server)))
+
+;; This will send one large UDP packet unless the localhost MTU is less
+;; than 10240.  Also tested successfully on Linux with an artificially
+;; lowered MTU.
+(ert-deftest echo-server-udp-with-local-ipv4-large ()
+  (skip-unless (featurep 'make-network-process '(:type datagram)))
+  (let* ((server (make-server 'local 'ipv4 'datagram))
+         (port (aref (process-contact server :local) 4))
+         (proc (make-network-process :name "foo"
+                                     :buffer (generate-new-buffer "*foo*")
+                                     :host 'local
+                                     :family 'ipv4
+                                     :type 'datagram
+                                     :service port))
+         (msg (make-string 10240 ?a)))
+    (with-current-buffer (process-buffer proc)
+      (process-send-string proc (concat "echo " msg))
+      (sleep-for 0.5)
+      (should (equal (buffer-string) (concat msg "\n"))))
+    (delete-process server)))
 
 (ert-deftest echo-server-with-dns ()
   (skip-when (network-test--resolve-system-name))
@@ -191,6 +248,24 @@
       (process-send-string proc "echo foo")
       (sleep-for 0.1)
       (should (equal (buffer-string) "foo\n")))
+    (delete-process server)))
+
+(ert-deftest echo-server-with-local-ipv4-multiple ()
+  (let* ((server (make-server 'local 'ipv4))
+         (port (aref (process-contact server :local) 4))
+         (proc (make-network-process :name "foo"
+                                     :buffer (generate-new-buffer "*foo*")
+                                     :host 'local
+                                     :family 'ipv4
+                                     :service port)))
+    (with-current-buffer (process-buffer proc)
+      (process-send-string proc "echo foo\n")
+      (sleep-for 0.1)
+      (process-send-string proc "echo foo\n")
+      (sleep-for 0.1)
+      (process-send-string proc "echo foo\n")
+      (sleep-for 0.1)
+      (should (equal (buffer-string) "foo\nfoo\nfoo\n")))
     (delete-process server)))
 
 (ert-deftest echo-server-with-local-ipv6 ()
