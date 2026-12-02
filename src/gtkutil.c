@@ -6314,9 +6314,10 @@ xg_initialize (void)
 
 #ifndef HAVE_PGTK
 static void
-xg_add_virtual_mods (struct x_display_info *dpyinfo, GdkEventKey *key)
+xg_add_virtual_mods (struct x_display_info *dpyinfo, GdkEventKey *key,
+		     GdkModifierType consumed)
 {
-  guint modifiers = key->state;
+  guint modifiers = key->state & ~consumed;
 
   if (modifiers & dpyinfo->meta_mod_mask)
     {
@@ -6687,8 +6688,7 @@ xg_filter_key (struct frame *frame, XEvent *xkey)
 					   xg_event->key.group,
 					   &xg_event->key.keyval,
 					   NULL, NULL, &consumed);
-      xg_add_virtual_mods (dpyinfo, &xg_event->key);
-      xg_event->key.state &= ~consumed;
+      xg_add_virtual_mods (dpyinfo, &xg_event->key, consumed);
       xg_event->key.time = xkey->xkey.time;
 #if GTK_CHECK_VERSION (3, 6, 0)
       xg_event->key.is_modifier = gdk_x11_keymap_key_is_modifier (keymap,
@@ -6710,8 +6710,7 @@ xg_filter_key (struct frame *frame, XEvent *xkey)
 					   xg_event->key.group,
 					   &xg_event->key.keyval,
 					   NULL, NULL, &consumed);
-      xg_add_virtual_mods (dpyinfo, &xg_event->key);
-      xg_event->key.state &= ~consumed;
+      xg_add_virtual_mods (dpyinfo, &xg_event->key, consumed);
 #if GTK_CHECK_VERSION (3, 6, 0)
       xg_event->key.is_modifier = gdk_x11_keymap_key_is_modifier (keymap,
 								  xg_event->key.hardware_keycode);
