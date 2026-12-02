@@ -278,28 +278,31 @@
 	(Finsert_file_contents, write_region): Use unbind_discard_to to
 	unwind the specpdl.
 
-	* src/fns.c (restore_mutability): Use Lisp_Object instead of
-	void* for compatibilty with record_unwind_protect.
-	(hash_table_user_defined_call): Use record_unwind_protect instead
-	of record_unwind_protect_ptr which wouldn't support MPS objects.
+	* src/fns.c (restore_mutability): Change signature to take
+	Lisp_Object argument.
+	(hash_table_user_defined_call): Use restore_mutability as unwind
 	(sxhash_eq) [HAVE_MPS]: Use igc_hash.
 	(compute_hash_index_bits): Adjustments for the hash_table_kv type
 	and fix thinko from master branch.
 	(hash_table_kv_init, hash_table_kv_create, hash_table_kv_resize)
 	(hash_table_kv_free): New functions.
-	(make_hash_table): Adjust to hash_table_kv type.
 	(make_hash_table) [HAVE_MPS && !USE_EPHEMERON_POOL]: For weak hash
 	tables, delegate to make_weak_hash_table.
-	(copy_hash_table): Adjust to the hash_table_kv type.
+	(make_hash_table): Use hash_table_kv_null, hash_table_kv_create.
+	Adapt to member name changes in Lisp_Hash_Table.
+	(copy_hash_table): Use hash_table_kv_resize.  Adapt to member name
+	changes in Lisp_Hash_Table.
 	(hash_table_kv_ndeleted, hash_table_ndeleted)
+	[USE_EPHEMERON_POOL]: New functions.
 	(reclaim_deleted_entries)
 	[HAVE_MPS && USE_EPHEMERON_POOL]: New functions.
 	(hash_table_count) [HAVE_MPS && USE_EPHEMERON_POOL]: Subtract
 	deleted/splatted entries.
 	(maybe_reclaim_deleted_entries): New function.
-	(maybe_resize_hash_table): Call it.  Also use hash_table_kv_resize
-	and hash_table_kv_free for the hash_table_kv type.
-	(hash_table_thaw): Adjust to hash_table_kv type.
+	(maybe_resize_hash_table): Rewritten to use hash_table_kv_resize,
+	hash_table_kv_free.  Adapt to changes in Lisp_Hash_Table.
+	(hash_table_thaw): Use hash_table_kv_null.  Adapt to changes in
+	Lisp_Hash_Table.  Add easserts for HAVE_MPS.
 	(weak_hash_table_thaw) [HAVE_MPS && !USE_EPHEMERON_POOL]: New
 	function.
 	(keep_entry_p, sweep_weak_table) [HAVE_MPS]: Don't define.
@@ -311,21 +314,24 @@
 	(weak_hash_index_index, maybe_resize_weak_hash_table)
 	(weak_hash_lookup_with_hash, weak_hash_lookup, weak_hash_put)
 	(weak_hash_remove_from_table, weak_hash_splat_from_table)
-	(weak_hash_clear) [HAVE_MPS && !USE_EPHEMERON_POOL]: New functions.
+	(weak_hash_clear) [HAVE_MPS && !USE_EPHEMERON_POOL]: New
+	implementation of weak hash tables.
 	(hash_table_being_accessed) [HAVE_MPS && !USE_EPHEMERON_POOL]: New
 	variable.
-	(sxhash_obj) [HAVE_MPS]: Use igc_hash.
+	(sxhash_obj) [HAVE_MPS]: Use igc_hash for symbols, markers, and
+	for every PVEC that is not handled specially.
 	(struct hash_table_user_test): Move to lisp.h as it's needed by
 	igc.c.
 	(mark_fns) [HAVE_MPS]: Don't define.
 	(get_hash_table_user_test) [HAVE_MPS]: Use
-	igc_alloc_hash_table_user_test for allocation.
+	igc_alloc_hash_table_user_test.
 	(Fcopy_hash_table, Fhash_table_count, Fhash_table_rehash_size)
 	(Fhash_table_rehash_threshold, Fhash_table_size, Fhash_table_test)
 	(Fhash_table_weakness, Fclrhash, Fgethash, Fputhash, Fremhash)
 	(Fmaphash, Finternal__hash_table_histogram)
 	(Finternal__hash_table_buckets, Finternal__hash_table_index_size)
 	[HAVE_MPS && !USE_EPHEMERON_POOL]: Handle Lisp_Weak_Hash_Tables.
+	(Fgethash): Add and eassert.
 	(extract_data_from_object): Use unbind_discard_to instead of
 	specpdl_ptr--.
 
@@ -363,7 +369,7 @@
 	(struct hash_table_user_test): New struct.
 	(struct Lisp_Weak_Hash_Table_Weak_Part, struct
 	Lisp_Weak_Hash_Table, struct vector_pair)
-	[not USE_EPHEMERON_POOL]: New structs.
+	[!USE_EPHEMERON_POOL]: New structs.
 	(struct pair_vector) [USE_EPHEMERON_POOL]: New struct.
 	(hash_table_kv_key, hash_table_kv_value, hash_table_kv_set_key)
 	(hash_table_kv_set_value, hash_table_kv_null): New functions.
@@ -378,8 +384,8 @@
 	(HASH_VALUE): Use hash_table_kv_value function.
 	(make_lisp_weak_hash_table, WEAK_HASH_KEY, WEAK_HASH_VALUE)
 	(WEAK_HASH_HASH, WEAK_HASH_TABLE_SIZE)
-	(weak_hash_table_index_size) [HAVE_MPS &&
-	!USE_EPHEMERON_POOL]: New functions.
+	(weak_hash_table_index_size) [HAVE_MPS && !USE_EPHEMERON_POOL]:
+	New functions.
 	(DOHASH, DOHASH_WEAK, DOHASH_WEAK_SAFE): New implementations
 	depending on USE_EPHEMERON_POOL.
 	(struct Lisp_Marker) [HAVE_MPS]: New members slot and undo_id.
@@ -612,8 +618,6 @@
 	(dump_hash_vec): Rename from dump_hash_table_contents and rewrite.
 	(dump_hash_table_kv_slot, dump_hash_table_kv)
 	[USE_EPHEMERON_POOL]: New functions.
-	(dump_hash_table_key, dump_hash_table_value) [0]: !! New
-	functions in #if 0.
 	(dump_hash_table_kv_part): New function.
 	(dump_hash_table): Rewrite.
 	(dump_obarray_buckets): Ditto.
@@ -972,79 +976,6 @@
 
 	* src/font.c (syms_of_font): Replace DEVAR_LISP_NOPRO with
 	DEFVAR_LISP.
-
-	* src/fns.c (restore_mutability): Change signature to take
-	Lisp_Object argument.
-	(hash_table_user_defined_call): Use restore_mutability as unwind
-	handler.  Don't inhibit_garbage_collection for igc.
-	(sxhash_eq) [HAVE_MPS]: Return result of igc_hash.
-	(compute_hash_index_bits): Comppute differently depending on
-	have_MPS and USE_EPHEMERON_POOL.
-	(hash_table_kv_init, hash_table_kv_create, hash_table_kv_resize)
-	(hash_table_kv_free): New functions.
-	(make_hash_table) [HAVE_MPS && !USE_EPHEMERON_POOL]: Return
-	result of make_weak_hash_table if needed.
-	(make_hash_table): Use hash_table_kv_null, hash_table_kv_create.
-	Adapt to member name changes in Lisp_Hash_Table.
-	(copy_hash_table): Use hash_table_kv_resize.  Adapt to member name
-	changes in Lisp_Hash_Table.
-	(hash_table_kv_ndeleted, hash_table_ndeleted)
-	[USE_EPHEMERON_POOL]: New functions.
-	(hash_table_count): New function with implementation for
-	USE_EPHEMERON_POOL.
-	(reclaim_deleted_entries) [USE_EPHEMERON_POOL]: New function.
-	(maybe_reclaim_deleted_entries): New function.
-	(maybe_resize_hash_table): Rewritten to use hash_table_kv_resize,
-	hash_table_kv_free.  Adapt to changes in Lisp_Hash_Table.
-	(hash_table_thaw): Use hash_table_kv_null.  Adapt to changes in
-	Lisp_Hash_Table.  Add easserts for HAVE_MPS.
-	(weak_hash_table_thaw) [HAVE_MPS && !USE_EPHEMERON_POOL]: New function.
-	(hash_table_rehash): New function.
-	(keep_entry_p, sweep_weak_table) [HAVE_MPS]: Don't define.  !!
-	There is an ##if defined HAVE_MPS in sweep_entry, which makes no sense.
-	(weak_hash_from_key, set_weak_hash_next_slot)
-	(set_weak_hash_hash_slot, set_weak_hash_index_slot)
-	(check_maybe_weak_hash_table, WEAK_HASH_NEXT, WEAK_HASH_INDEX)
-	(allocate_weak_hash_table_parts, allocate_weak_hash_table)
-	(hash_table_being_accessed, strong_copy_hash_table)
-	(strengthen_hash_table_for_dump, make_weak_hash_table)
-	(weak_hash_index_index, maybe_resize_weak_hash_table)
-	(weak_hash_lookup_with_hash, weak_hash_lookup, weak_hash_put)
-	(weak_hash_remove_from_table, weak_hash_splat_from_table)
-	(weak_hash_clear) [HAVE_MPS] && !USE_EPHEMERON_POOL: New
-	implementation of weak hash tables.
-	(sxhash_obj) [HAVE_MPS]: Use igc_hash for symbols, markers, and
-	for every PVEC that is not handled specially.
-	(struct hash_table_user_test): Move to lisp.h.
-	(mark_fns) [HAVE_MPS]: Don't define.
-	(get_hash_table_user_test) [HAVE_MPS]: Use
-	igc_alloc_hash_table_user_test.
-	(Fcopy_hash_table) [HAVE_MPS && !USE_EPHEMERON_POOL]: If
-	check_maybe_weak_hash_table, return strong_copy_hash_table.
-	(Fhash_table_count) [HAVE_MPS && !USE_EPHEMERON_POOL]: If
-	check_maybe_weak_hash_table, return strong_copy_hash_table.
-	(Fhash_table_rehash_size): Check parameter type differently.
-	(Fhash_table_rehash_threshold): Ditto.
-	(Fhash_table_size) [HAVE_MPS && !USE_EPHEMERON_POOL]: Handle weak
-	case.
-	(Fhash_table_test): [HAVE_MPS && !USE_EPHEMERON_POOL]: Handle weak
-	case.
-	(hash_table_weakness_symbol) [HAVE_MPS && !USE_EPHEMERON_POOL]:
-	Add case for Weak_Key_Strong_Value.
-	(Fhash_table_weakness) [HAVE_MPS && !USE_EPHEMERON_POOL]: Handle
-	weak tables.
-	(Fhash_table_p) [HAVE_MPS && !USE_EPHEMERON_POOL]: Ditto.
-	(Fclrhash) [HAVE_MPS && !USE_EPHEMERON_POOL]: Ditto.
-	(Fgethash) [HAVE_MPS && !USE_EPHEMERON_POOL]: Ditto.
-	(Fgethash): Add and eassert.
-	(Fputhash) [HAVE_MPS && !USE_EPHEMERON_POOL]: Handle weak tables.
-	(Fremhash) [HAVE_MPS && !USE_EPHEMERON_POOL]: Ditto.
-	(Fmaphash) [HAVE_MPS && !USE_EPHEMERON_POOL]: Ditto.
-	(Finternal__hash_table_buckets) [HAVE_MPS && !USE_EPHEMERON_POOL]:
-	Ditto.
-	(Finternal__hash_table_index_size) [HAVE_MPS &&
-	!USE_EPHEMERON_POOL]: Ditto.
-	(extract_data_from_object): Use unbind_discard_to.
 
 	* src/fileio.c (Fmake_temp_file_internal): Use unbind_discard_to
 	and SPECPDL_INDEX_PREV.
