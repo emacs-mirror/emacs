@@ -876,3 +876,383 @@
 	igc_alloc_coding_system.
 	(init_process_emacs) [HAVE_MPS]: Use igc_root_create_exact
 	for global chan_process Lisp_Object C vector.
+
+	* src/igc.[ch]: New files.
+
+	* src/igc-types.h: New file.
+
+	* src/haikuterm.h (struct scroll_bar): vectorlike_header is now a
+	struct.
+
+	* src/gtkutil.h (free_glib_gc_handle): Declare.
+	(xg_menu_cb_data): Rename f to frame, make frame and
+	menu_bar_vector gc_handles.
+	(xg_menu_item_cb_data): Make help a gc_handle.
+
+	* src/gtkutil.c struct xg_frame_tb_info: Use gc_handles for
+	last_tool_bar and style.
+	(free_glib_gc_handle, free_gc_handle_callback): New functions.
+	(xg_list_insert, xg_list_remove) [HAVE_MPS]: Don't define.
+	(hierarchy_ch_cb, qttip_cb, xg_create_frame_widgets)
+	(xg_create_frame_outer_widgets) Adapt to use of gc_handles.  :
+	(xg_create_frame_outer_widgets): Use g_signal_connect_data instead
+	of g_signal_connect.
+	(xg_free_frame_widgets): free_gc_handle gc_handles for style and
+	last_tool_bar.
+	(create_dialog): Use g_signal_connect_data instead of
+	g_signal_connect.
+	(xg_get_file_with_chooser): Ditto.
+	(make_cl_data): Create gc_handles.
+	(make_cl_data) [HAVE_MPS]: Don't xg_list_insert ptrs.
+	(update_cl_data): free_gc_handles and make new ones.
+	(update_cl_data) [HAVE_MPS]: Don't xg_list_insert ptrs.
+	(xg_mark_data) [HAVE_MPS]: Don't define.
+	(xg_mark_data): Remove code that is not needed because of using GC
+	handles.
+	(menuitem_destroy_callback): Adapt to use of gc_handles.
+	(menuitem_highlight_callback): Ditto.
+	(make_menu_item): Ditto.
+	(xg_create_one_menuitem): Ditto.
+	(xg_create_one_menuitem): Use g_signal_connect_data instead of
+	g_signal_connect.
+	(menu_bar_button_pressed_cb): Adapt to use of gc_handles.
+	(create_menus): Ditto.
+	(create_menus): Use g_signal_connect_data instead of
+	g_signal_connect.
+	(xg_update_menu_item): Adapt to use of gc_handles.
+	(menubar_map_cb): Ditto.
+	(xg_update_frame_menubar): Ditto.
+	(xg_finish_scroll_bar_creation): Use g_signal_connect_data instead
+	of g_signal_connect.
+	(xg_finish_scroll_bar_creation): Adapt to use of gc_handles.
+	(draw_page): Ditto.
+	(xg_print_frames_dialog): Ditto, and use g_signal_connect_data.
+	(tb_size_cb): Adapt to use of gc_handles.
+	(xg_create_tool_bar): Ditto.
+	(xg_create_tool_bar): Use g_signal_connect_data.
+	(xg_make_tool_item): Ditto.
+	(update_frame_tool_bar): Adapt to use of gc_handles.
+	(free_frame_tool_bar): free GC handles.
+	(xg_initialize) [HAVE_MPS]: Do not set some pointers to zero. !! I
+	don't know why.
+	(xg_im_context_commit): Adapt to use of gc_handles.
+	(xg_widget_style_updated): Ditto.
+
+	* src/gnutls.c (emacs_gnutls_handshake) [HAVE_MPS]: Adapt to
+	changes in struct Lisp_Process.  Use igc_xzalloc_ambig for
+	allocation.
+	(emacs_gnutls_deinit) [HAVE_MPS]: Use igc_xfree.  Adapt to changes
+	in struct Lisp_Process.
+
+	* src/gc-handles.[ch]: New files.
+
+	* src/ftfont.c (syms_of_ftfont): staticpro fthbfont_driver.type.
+
+	* src/ftcrfont.c (syms_of_ftcrfont): staticpro
+	ftcrhbfont_driver.type.
+
+	* src/fringe.c (mark_fringe_data) [HAVE_MPS]: Don't define.
+
+	* src/frame.h (struct frame): vectorlike_header is now a struct.
+	(FRAME_HAS_MINIBUF_P): Put macro parameters in parentheses.
+	(SET_FRAME_GARBAGED): Ditto.
+	(FRAME_MINIBUF_WINDOW): Ditto.
+	(FRAME_ROOT_WINDOW): Ditto.
+	(FRAME_SELECTED_WINDOW, FRAME_OLD_SELECTED_WINDOW)
+	(FRAME_FOCUS_FRAME, FRAME_SCROLL_BARS)
+	(FRAME_CONDEMNED_SCROLL_BARS, FRAME_MENU_BAR_ITEMS): Ditto.
+
+	* src/frame.c (init_frame_once_for_pdumper) [HAVE_MPS]: Create
+	root for last_nonminibuf_frame with igc_root_create_exact_ptr.
+	(syms_of_frame) [HAVE_MPS]: staticpro old_selected_frame.
+
+	* src/font.h (struct font_spec): vectorlike_header is now a
+	struct.
+	(struct font_entity): Ditto.
+
+	* src/font.c (syms_of_font): Replace DEVAR_LISP_NOPRO with
+	DEFVAR_LISP.
+
+	* src/fns.c (restore_mutability): Change signature to take
+	Lisp_Object argument.
+	(hash_table_user_defined_call): Use restore_mutability as unwind
+	handler.  Don't inhibit_garbage_collection for igc.
+	(sxhash_eq) [HAVE_MPS]: Return result of igc_hash.
+	(compute_hash_index_bits): Comppute differently depending on
+	have_MPS and USE_EPHEMERON_POOL.
+	(hash_table_kv_init, hash_table_kv_create, hash_table_kv_resize)
+	(hash_table_kv_free): New functions.
+	(make_hash_table) [HAVE_MPS && !USE_EPHEMERON_POOL]: Return
+	result of make_weak_hash_table if needed.
+	(make_hash_table): Use hash_table_kv_null, hash_table_kv_create.
+	Adapt to member name changes in Lisp_Hash_Table.
+	(copy_hash_table): Use hash_table_kv_resize.  Adapt to member name
+	changes in Lisp_Hash_Table.
+	(hash_table_kv_ndeleted, hash_table_ndeleted)
+	[USE_EPHEMERON_POOL]: New functions.
+	(hash_table_count): New function with implementation for
+	USE_EPHEMERON_POOL.
+	(reclaim_deleted_entries) [USE_EPHEMERON_POOL]: New function.
+	(maybe_reclaim_deleted_entries): New function.
+	(maybe_resize_hash_table): Rewritten to use hash_table_kv_resize,
+	hash_table_kv_free.  Adapt to changes in Lisp_Hash_Table.
+	(hash_table_thaw): Use hash_table_kv_null.  Adapt to changes in
+	Lisp_Hash_Table.  Add easserts for HAVE_MPS.
+	(weak_hash_table_thaw) [HAVE_MPS && !USE_EPHEMERON_POOL]: New function.
+	(hash_table_rehash): New function.
+	(keep_entry_p, sweep_weak_table) [HAVE_MPS]: Don't define.  !!
+	There is an ##if defined HAVE_MPS in sweep_entry, which makes no sense.
+	(weak_hash_from_key, set_weak_hash_next_slot)
+	(set_weak_hash_hash_slot, set_weak_hash_index_slot)
+	(check_maybe_weak_hash_table, WEAK_HASH_NEXT, WEAK_HASH_INDEX)
+	(allocate_weak_hash_table_parts, allocate_weak_hash_table)
+	(hash_table_being_accessed, strong_copy_hash_table)
+	(strengthen_hash_table_for_dump, make_weak_hash_table)
+	(weak_hash_index_index, maybe_resize_weak_hash_table)
+	(weak_hash_lookup_with_hash, weak_hash_lookup, weak_hash_put)
+	(weak_hash_remove_from_table, weak_hash_splat_from_table)
+	(weak_hash_clear) [HAVE_MPS] && !USE_EPHEMERON_POOL: New
+	implementation of weak hash tables.
+	(sxhash_obj) [HAVE_MPS]: Use igc_hash for symbols, markers, and
+	for every PVEC that is not handled specially.
+	(struct hash_table_user_test): Move to lisp.h.
+	(mark_fns) [HAVE_MPS]: Don't define.
+	(get_hash_table_user_test) [HAVE_MPS]: Use
+	igc_alloc_hash_table_user_test.
+	(Fcopy_hash_table) [HAVE_MPS && !USE_EPHEMERON_POOL]: If
+	check_maybe_weak_hash_table, return strong_copy_hash_table.
+	(Fhash_table_count) [HAVE_MPS && !USE_EPHEMERON_POOL]: If
+	check_maybe_weak_hash_table, return strong_copy_hash_table.
+	(Fhash_table_rehash_size): Check parameter type differently.
+	(Fhash_table_rehash_threshold): Ditto.
+	(Fhash_table_size) [HAVE_MPS && !USE_EPHEMERON_POOL]: Handle weak
+	case.
+	(Fhash_table_test): [HAVE_MPS && !USE_EPHEMERON_POOL]: Handle weak
+	case.
+	(hash_table_weakness_symbol) [HAVE_MPS && !USE_EPHEMERON_POOL]:
+	Add case for Weak_Key_Strong_Value.
+	(Fhash_table_weakness) [HAVE_MPS && !USE_EPHEMERON_POOL]: Handle
+	weak tables.
+	(Fhash_table_p) [HAVE_MPS && !USE_EPHEMERON_POOL]: Ditto.
+	(Fclrhash) [HAVE_MPS && !USE_EPHEMERON_POOL]: Ditto.
+	(Fgethash) [HAVE_MPS && !USE_EPHEMERON_POOL]: Ditto.
+	(Fgethash): Add and eassert.
+	(Fputhash) [HAVE_MPS && !USE_EPHEMERON_POOL]: Handle weak tables.
+	(Fremhash) [HAVE_MPS && !USE_EPHEMERON_POOL]: Ditto.
+	(Fmaphash) [HAVE_MPS && !USE_EPHEMERON_POOL]: Ditto.
+	(Finternal__hash_table_buckets) [HAVE_MPS && !USE_EPHEMERON_POOL]:
+	Ditto.
+	(Finternal__hash_table_index_size) [HAVE_MPS &&
+	!USE_EPHEMERON_POOL]: Ditto.
+	(extract_data_from_object): Use unbind_discard_to.
+
+	* src/fileio.c (Fmake_temp_file_internal): Use unbind_discard_to
+	and SPECPDL_INDEX_PREV.
+	(Fcopy_file): Use unbind_discard_to.
+	(Finsert_file_contents): Ditto.
+	(write_region): Ditto.
+
+	* test/src/json-tests.el (json-tests-big-array): New test.
+
+	* test/src/igc-tests.el: New file.
+
+	* test/src/fns-tests.el (ft--check-entries): Add two checks.
+	(ft--gc): New function calling garbage-collect or igc-collect and
+	igc-process-messages.
+	(ft--test-weak-removal): Call ft--gc with argument t.
+	(ft--test-puthash-types): New function.
+	(ft-puthash-types-weak): New test.
+	(ft--test-weak-fixnums): New function.
+	(ft-weak-fixnums): New terst.
+	(ft--test-weak-fixnums2): New function.
+	(ft-weak-fixnums2): New test.
+	(ft--test-ephemeron-table): New function.
+	(ft-ephemeron-table): New test.
+	(ft-weak-equal-table): New test.
+
+	* test/src/emacs-module-tests.el (mod-test-globref-make-test):
+	Call new module-gc function instead of garbage-collect.
+	(mod-test-unaligned-userptr): New tet.
+	(module--test-assertion): Use module-define-gc-form.
+	(module--test-assertions--call-emacs-from-gc): Add
+	:expected-result, call module-gc instead od garbage-collect.
+	(module--test-assertions--globref-invalid-free): call module-gc
+	instead od garbage-collect.
+	(module/function-finalizer): Ditto.
+
+	* test/src/emacs-module-resources/mod-test.c
+	(Fmod_test_address_to_userptr)
+	(Fmod_test_userptr_to_address): New functions.
+	(Fmod_test_address_to_userptr, Fmod_test_userptr_to_address): New
+	helpers. !! Helmut.
+
+	* test/src/editfns-tests.el (delete-region-undo-markers-1): Try to
+	overwrite a stray reference on the C stack. !! Ask Helmut.  Add
+	should checks for MPS.
+	(delete-region-undo-markers-2): Add checks for MPS.
+
+	* test/src/alloc-tests.el (alloc-tests-large-vector): New test.
+
+	* test/lisp/erc/erc-tests.el (erc-update-undo-list): !! Ask Helmut
+	Eller what he did :-).
+
+	* test/lisp/emacs-lisp/ert-tests.el
+	(ert-test-run-tests-batch-expensive): !! There are changes from
+	Pip.
+
+	* test/infra/test-jobs.yml (test-lib-src-inotify): !! Aslo from
+	Michael Albinus.
+
+	* test/infra/gitlab-ci.yml (build-image-inotify): !! Aslo from
+	Michael Albinus.
+
+	* test/infra/Dockerfile.emba: !! That's from Michael Albinus.
+
+	* test/README: Mention :igc test tag.
+
+	* test/Makefile.in (HAVE_MPS): New, AC_SUBSTed.
+	Handle case of non-MPS and MPS build.
+
+	* src/xwidget.h (struct xwidget): vectorlike_header is now a
+	struct.
+	(struct xwidget_view=): Ditto.
+
+	* src/xterm.h (struct scroll_bar): vectorlike_header is now a
+	struct.
+
+	* src/xterm.c (x_dnd_cleanup_drag_and_drop): Use gc_handles.
+	(x_free_xi_devices) [HAVE_MPS]: Use igc_xfree.
+	(x_cache_xi_devices) [HAVE_MPS]: Use igc_xzalloc_ambig to alloc
+	devices.
+	(xi_link_touch_point) [HAVE_MPS]: Use igc_xzalloc_ambig to alloc
+	touchpoints.
+	(xi_unlink_touch_point) [HAVE_MPS]: Use igc_xfree.
+	(xi_link_touch_point) [HAVE_MPS]: Use igc_xzalloc_ambig to alloc
+	touchpoints.
+	(xi_unlink_touch_point) [HAVE_MPS]: Use igc_xfree.
+	(x_dnd_begin_drag_and_drop): Use gc_handle for frame in
+	record_unwind_protect calls.
+	(xi_disable_devices) [HAVE_MPS]: Use igc_xzalloc_ambig to alloc
+	devices.  Use igc_xfree.
+	(xt_free_gc_handle): New function.
+	(x_unprotect_window_for_callback) [HAVE_MPS]: Set protected window
+	to nil.
+	(xm_scroll_callback): Use gc_handles for scroll bars and adapt
+	rest to that.
+	(xg_end_scroll_callback): Ditto.
+	(xaw_jump_callback): Ditto.
+	(xaw_scroll_callback): Ditto.
+	(x_create_toolkit_scroll_bar): Ditto.
+	(handle_one_xevent) [HAVE_MPS]: Use igc_realloc_ambig for devices.
+	(x_destroy_window) [HAVE_MPS]: Destroy root for frame's font.
+	(x_term_init) [HAVE_MPS]: Alloc dpyinfo with igc_xzalloc_ambig.
+	(x_delete_display) [HAVE_MPS]: Use igc_xfree.
+	(mark_xterm) [HAVE_MPS]: Don't define.
+	(protect_dnd_frames) [HAVE_MPS]: New function.
+	(syms_of_xterm) [USE_TOOLKIT_SCROLL_BARS]: staticpro
+	windows_being_scrolled.
+	(syms_of_xterm) [HAVe_MPS]: Let pdumper call protect_dnd_frames
+	after load.
+	(syms_of_xterm): New DEFSYM for "concat".
+
+	* src/xsettings.c (syms_of_xsettings): staticpro
+	current_tool_bar_style.
+
+	* src/xselect.c (mark_xselect) [HAVE_MPS]: Don't define.
+
+	* src/xmenu.c (menu_highlight_callback): Use gc_handles for help.
+	Adapt rest of the function to that.
+	(menu_highlight_callback): Ditto.
+	(menubar_selection_callback): Ditto.
+	(leave_toolkit_menu): Take a frame argument instead of a void *.
+	(create_and_show_popup_menu): Adapt to change of
+	leave_toolkit_menu.
+	(x_menu_show) [HAVE_MPS]: Don inhibit_garbage_collection.
+	(x_menu_show): Don't use SDATA of strings directly in menus, use
+	SAFE_ALLOCA_STRING or SAFE_ALLOCA.
+
+	* src/xftfont.c (struct xftfont_info): Use GC_HEADER.
+
+	* src/xfns.c: (x_window) [HAVE_MPS]: Alloc framep with
+	igc_xzalloc_ambig and store frame pointer in it.  Set XtEmacsFrame
+	to framep not the frame pointer.
+	(Fx_create_frame) [HAVE_MPS]: Create a root for
+	output_data.x->font.
+
+	* src/keymap.c (current_minor_maps) [HAVE_MPS]: Alloc with
+	igc_xalloc_lisp., free withi igc_xfree.
+
+	* src/keyboard.h (next_kbd_event, prev_kbd_event): Declare.
+	(enum pending_signal) [HAVE_MPS]: Rename from enum
+	enum async_work_type.
+	(struct async_work_item): Delete.
+	(set_pending_signal) [HAVE_MPS]: Rename from enqueue_async_work.
+	(process_pending_sigchld) [HAVE_MPS]: Rename from
+	process_sigchld_async.
+	(process_pending_sigwinch) [HAVE_MPS]: Rename from
+	process_sigwinch_async.
+	(process_pending_sigint) [HAVE_MPS]: Rename from
+	process_sigint_async.
+
+	* src/keyboard.c (process_pending_signal_set) [HAVE_MPS]: Declare.
+	(next_kbd_event): Make externally visible.
+	(prev_kbd_event): New function.
+	(timer_check_2) [HAVE_MPS]: Call igc_on_idle.
+	(process_pending_signals) [HAVE_MPS]: Call
+	process_pending_signal_set.
+	(handle_user_signal_2)  [HAVE_MPS || SIGUSR1 || SIGUSER2]: Define.
+	(handle_user_signal): Rewritten.
+	(process_pending_sigusr1, process_pending_sigusr2): New functions
+	with different implementations depending on circumstances.
+	(handle_interrupt_signal_2): Renamed from former function without _2.
+	Call handle_interrupt differently.
+	(handle_interrupt_signal): New implementation.
+	(process_pending_sigint) [HAVE_MPS]: New function.
+	(allocate_kboard) [HAVE_MPS]: Use igc_alloc_kboard.
+	(wipe_kboard) [HAVE_MPS]: Use igc_xfree.
+	(delete_kboard) [HAVE_MPS]: Ditto.
+	(set_pending_signal) [HAVE_MPS]: New function.
+	(process_pending_signal_set) [HAVE_MPS]: Ditto.
+	(mark_kboards) [HAVE_MPS]: Don't define.
+
+	* src/json.c (make_symset_table) [HAVE_MPS]: Alloc symbol table
+	with igc_xzalloc_ambig.
+	(pop_symset) [HAVE_MPS]: Free with igc_xfree.
+	(cleanup_symset_tables) [HAVE_MPS]: Ditto.
+	(symset_hash) [HAVE_MPS]: Ditto
+	(symset_expand) [HAVE_MPS]: Ditto.
+	(json_parser_done) [HAVE_MPS]: Ditto.
+	(json_make_object_workspace_for_slow_path) [HAVE_MPS]: Alloc with
+	igc_xpalloc_lisp.
+
+	* src/itree.h (struct itree_tree): Use GC_HEADER.
+
+	* src/itree.c (struct itree_stack): Use ptrdiff_t for size and
+	length.
+	(itree_stack_create) [HAVE_MPS]: Alloc with igc_xalloc_raw.
+	(itree_stack_destroy) [HAVE_MPS]: Free with igc_xfree.
+	(itree_stack_ensure_space) [HAVE_MPS]: Alloc with igc_xpalloc_raw.
+	(itree_create) [HAVE_MPS]: Alloc with igc_make_itree_tree.
+	(itree_destroy) [HAVE_MPS]: Don't free.
+
+	* src/intervals.h (struct interval): Use GC_HEADER.
+
+	* src/insdel.c (adjust_markers_for_delete): Use DO_MARKERS.
+	(adjust_markers_for_insert): Ditto.
+	(adjust_markers_for_replace): Ditto.
+	(adjust_markers_bytepos): Ditto.
+
+	* src/image.c (make_image) [HAVE_MPS]: Use igc_make_image.
+	(free_image) [HAVE_MPS]: Don't xfree images, they are GC'd.
+	(make_image_cache) [HAVE_MPS]: Use igc_make_image_cache.
+	Alloc buckets and images of the cache with igc_xalloc_raw.
+	(free_image_cache) [HAVE_MPS]: Don't xfree things allocated from
+	MPS.
+	(cache_image) [HAVE_MPS]: Use igc_xpalloc_raw.
+	(struct anim_cache): Make spec member a gc_handle.
+	(anim_create_cache): Adapt to use of gc_handle.
+	(anim_cache_free, anim_cache_spec): New functions.
+	(anim_prune_animation_cache): Use them.  Adapt to use of gc_handle.
+	(mark_image, mark_image_cache) [HAVE_MPS]: Don't define.
+	(mark_image_cache) [HAVE_WEBP || HAVE_GIF]: Remove code that is
+	not needed with spc being a gchandle.
