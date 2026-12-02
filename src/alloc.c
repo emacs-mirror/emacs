@@ -6699,13 +6699,10 @@ process_mark_stack (ptrdiff_t base_sp)
 		  struct Lisp_Hash_Table *h = (struct Lisp_Hash_Table *)ptr;
 		  set_vector_marked (ptr);
 		  if (h->weakness == Weak_None)
-		    {
-		      /* The values pushed here may include
-			 HASH_UNUSED_ENTRY_KEY, which this function must
-			 cope with.  */
-		      mark_stack_push_values (h->kv.keys, h->table_size);
-		      mark_stack_push_values (h->kv.values, h->table_size);
-		    }
+		    /* The values pushed here may include
+		       HASH_UNUSED_ENTRY_KEY, which this function must
+		       cope with.  */
+		    mark_stack_push_values (h->kv, 2 * h->table_size);
 		  else
 		    {
 		      /* For weak tables, don't mark the

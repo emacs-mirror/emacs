@@ -2679,7 +2679,7 @@ typedef enum hash_table_weakness_t {
 typedef int_least32_t hash_idx_t;
 #define HASH_IDX_MAX INT_LEAST32_MAX
 
-#ifndef USE_EPHEMERON_POOL
+#if defined HAVE_MPS && !defined USE_EPHEMERON_POOL
 struct Lisp_Weak_Hash_Table_Strong_Part;
 
 struct Lisp_Weak_Hash_Table_Weak_Part
@@ -2703,7 +2703,7 @@ struct vector_pair
 };
 #endif
 
-#ifdef USE_EPHEMERON_POOL
+#if defined HAVE_MPS && defined USE_EPHEMERON_POOL
 struct pair_vector
 {
   GC_HEADER
@@ -2718,10 +2718,12 @@ struct pair_vector
 
 #endif
 
-#ifndef USE_EPHEMERON_POOL
+#if defined HAVE_MPS && !defined USE_EPHEMERON_POOL
 typedef struct vector_pair hash_table_kv;
-#else
+#elif defined HAVE_MPS && defined USE_EPHEMERON_POOL
 typedef struct pair_vector *hash_table_kv;
+#else
+typedef Lisp_Object *hash_table_kv;
 #endif
 
 hash_table_kv hash_table_kv_create (size_t size, hash_table_weakness_t);
@@ -2730,48 +2732,58 @@ void hash_table_kv_free (hash_table_kv, size_t size);
 INLINE Lisp_Object
 hash_table_kv_key (hash_table_kv kv, size_t i)
 {
-#ifndef USE_EPHEMERON_POOL
+#if defined HAVE_MPS && !defined USE_EPHEMERON_POOL
   return kv_vector_data (kv.keys)[i];
-#else
+#elif defined HAVE_MPS && USE_EPHEMERON_POOL
   return kv->pairs[i].key;
+#else
+  return kv[i * 2];
 #endif
 }
 
 INLINE Lisp_Object
 hash_table_kv_value (hash_table_kv kv, size_t i)
 {
-#ifndef USE_EPHEMERON_POOL
+#if defined HAVE_MPS && !defined USE_EPHEMERON_POOL
   return kv_vector_data (kv.values)[i];
-#else
+#elif defined HAVE_MPS && defined USE_EPHEMERON_POOL
   return kv->pairs[i].value;
+#else
+  return kv[i * 2 + 1];
 #endif
 }
 
 INLINE void
 hash_table_kv_set_key (hash_table_kv kv, size_t i, Lisp_Object val)
 {
-#ifndef USE_EPHEMERON_POOL
+#if defined HAVE_MPS && !defined USE_EPHEMERON_POOL
   kv_vector_data (kv.keys)[i] = val;
-#else
+#elif defined HAVE_MPS && defined USE_EPHEMERON_POOL
   kv->pairs[i].key = val;
+#else
+  kv[i * 2] = val;
 #endif
 }
 
 INLINE void
 hash_table_kv_set_value (hash_table_kv kv, size_t i, Lisp_Object val)
 {
-#ifndef USE_EPHEMERON_POOL
+#if defined HAVE_MPS && !defined USE_EPHEMERON_POOL
   kv_vector_data (kv.values)[i] = val;
-#else
+#elif defined HAVE_MPS && defined USE_EPHEMERON_POOL
   kv->pairs[i].value = val;
+#else
+  kv[i * 2 + 1] = val;
 #endif
 }
 
 INLINE hash_table_kv
 hash_table_kv_null (void)
 {
-#ifndef USE_EPHEMERON_POOL
+#if defined HAVE_MPS && !defined USE_EPHEMERON_POOL
   return (struct vector_pair) { NULL, NULL };
+#elif defined HAVE_MPS && defined USE_EPHEMERON_POOL
+  return NULL;
 #else
   return NULL;
 #endif
@@ -3020,22 +3032,22 @@ weak_hash_table_index_size (const struct Lisp_Weak_Hash_Table *h)
 extern hash_hash_t weak_hash_from_key (struct Lisp_Weak_Hash_Table *h, Lisp_Object key);
 #endif
 
-#ifndef USE_EPHEMERON_POOL
+#if defined HAVE_MPS && !defined USE_EPHEMERON_POOL
 /* Iterate K and V as key and value of valid entries in hash table H.
    The body may remove the current entry or alter its value slot, but not
    mutate TABLE in any other way.  */
 # define DOHASH(h, k, v)						\
-  for (Lisp_Object *dohash_##k##_##v##_k = kv_vector_data ((h)->kv.keys),	\
-	           *dohash_##k##_##v##_v = kv_vector_data ((h)->kv.values), \
+  for (Lisp_Object *dohash_##k##_##v##_k = kv_vector_data ((h)->kv.keys), \
+		   *dohash_##k##_##v##_v = kv_vector_data ((h)->kv.values), \
                    *dohash_##k##_##v##_end = dohash_##k##_##v##_k	\
                                              + HASH_TABLE_SIZE (h),	\
-	           *dohash_##k##_##v##_base = dohash_##k##_##v##_k,	\
+		   *dohash_##k##_##v##_base = dohash_##k##_##v##_k,     \
                    k, v;						\
        dohash_##k##_##v##_k < dohash_##k##_##v##_end			\
 	 && (k = dohash_##k##_##v##_k[0],				\
 	     v = dohash_##k##_##v##_v[0], /*maybe unused*/ (void)v,	\
-           true);			                                \
-       eassert (dohash_##k##_##v##_base == kv_vector_data ((h)->kv.keys)	\
+	     true);							\
+       eassert (dohash_##k##_##v##_base == kv_vector_data ((h)->kv.keys) \
 		&& dohash_##k##_##v##_end				\
 		   == dohash_##k##_##v##_base				\
 		+ HASH_TABLE_SIZE (h)),					\
@@ -3045,7 +3057,7 @@ extern hash_hash_t weak_hash_from_key (struct Lisp_Weak_Hash_Table *h, Lisp_Obje
     else
 #endif
 
-#ifdef USE_EPHEMERON_POOL
+#if defined HAVE_MPS && defined USE_EPHEMERON_POOL
 # define DOHASH(h, k, v)                                            \
   for (Lisp_Object _dohash_i = make_fixnum (0),                     \
 		   _dohash_end = make_fixnum (HASH_TABLE_SIZE (h)), \
@@ -3056,6 +3068,27 @@ extern hash_hash_t weak_hash_from_key (struct Lisp_Weak_Hash_Table *h, Lisp_Obje
        _dohash_i = make_fixnum (XFIXNUM (_dohash_i) + 1))	    \
     if (hash_unused_entry_key_p (k))                                \
       continue;                                                     \
+    else
+#endif
+
+#ifndef HAVE_MPS
+#define DOHASH(h, k, v)							\
+  for (Lisp_Object *dohash_##k##_##v##_kv = (h)->kv,			\
+                   *dohash_##k##_##v##_end = dohash_##k##_##v##_kv	\
+                                             + 2 * HASH_TABLE_SIZE (h),	\
+	           *dohash_##k##_##v##_base = dohash_##k##_##v##_kv,	\
+                   k, v;						\
+       dohash_##k##_##v##_kv < dohash_##k##_##v##_end			\
+       && (k = dohash_##k##_##v##_kv[0],				\
+           v = dohash_##k##_##v##_kv[1], /*maybe unused*/ (void)v,      \
+           true);			                                \
+       eassert (dohash_##k##_##v##_base == (h)->kv			\
+		&& dohash_##k##_##v##_end				\
+		   == dohash_##k##_##v##_base				\
+	              + 2 * HASH_TABLE_SIZE (h)),			\
+       dohash_##k##_##v##_kv += 2)					\
+    if (hash_unused_entry_key_p (k))					\
+      ;									\
     else
 #endif
 
@@ -4371,22 +4404,14 @@ INLINE void
 set_hash_key_slot (struct Lisp_Hash_Table *h, ptrdiff_t idx, Lisp_Object val)
 {
   eassert (idx >= 0 && idx < h->table_size);
-#ifndef USE_EPHEMERON_POOL
-  kv_vector_data (h->kv.keys)[idx] = val;
-#else
-  h->kv->pairs[idx].key = val;
-#endif
+  hash_table_kv_set_key (h->kv, idx, val);
 }
 
 INLINE void
 set_hash_value_slot (struct Lisp_Hash_Table *h, ptrdiff_t idx, Lisp_Object val)
 {
   eassert (idx >= 0 && idx < h->table_size);
-#ifndef USE_EPHEMERON_POOL
-  kv_vector_data (h->kv.values)[idx] = val;
-#else
-  h->kv->pairs[idx].value = val;
-#endif
+  hash_table_kv_set_value (h->kv, idx, val);
 }
 
 #if defined HAVE_MPS && !defined USE_EPHEMERON_POOL

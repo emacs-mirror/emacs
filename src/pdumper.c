@@ -2819,7 +2819,7 @@ dump_hash_vec (struct dump_context *ctx,
   return start_offset;
 }
 
-#ifdef USE_EPHEMERON_POOL
+#if defined HAVE_MPS && defined USE_EPHEMERON_POOL
 static void
 dump_hash_table_kv_slot (struct dump_context *ctx, Lisp_Object *slot)
 {
@@ -2857,27 +2857,11 @@ dump_hash_table_kv (struct dump_context *ctx,
   ctx->flags = old_flags;
 
   dump_align_output (ctx, DUMP_ALIGNMENT);
-#ifdef HAVE_MPS
   dump_igc_finish_obj (ctx);
-#endif
 
   return kv_start;
 }
 
-#endif
-
-#if 0
-static dump_off
-dump_hash_table_key (struct dump_context *ctx, struct Lisp_Hash_Table *h)
-{
-  return dump_hash_vec (ctx, h->kv.s.key, h->count);
-}
-
-static dump_off
-dump_hash_table_value (struct dump_context *ctx, struct Lisp_Hash_Table *h)
-{
-  return dump_hash_vec (ctx, h->kv.s.value, h->count);
-}
 #endif
 
 static void
@@ -2885,7 +2869,7 @@ dump_hash_table_kv_part (struct dump_context *ctx,
 			 dump_off h_start,
 			 struct Lisp_Hash_Table *h)
 {
-#ifndef USE_EPHEMERON_POOL
+#if defined HAVE_MPS && !defined USE_EPHEMERON_POOL
   if (h->kv.keys)
     {
       dump_off k = dump_hash_vec (ctx, h->kv.keys, h->count);
@@ -2895,10 +2879,17 @@ dump_hash_table_kv_part (struct dump_context *ctx,
       dump_remember_fixup_ptr_raw (ctx, h_start, k_off, k);
       dump_remember_fixup_ptr_raw (ctx, h_start, v_off, v);
     }
-#else
+#elif defined HAVE_MPS && defined USE_EPHEMERON_POOL
   if (h->kv)
     {
       dump_off kv = dump_hash_table_kv (ctx, h->kv, h->count);
+      dump_off kv_off = offsetof (struct Lisp_Hash_Table, kv);
+      dump_remember_fixup_ptr_raw (ctx, h_start, kv_off, kv);
+    }
+#else
+  if (h->kv)
+    {
+      dump_off kv = dump_hash_vec (ctx, h->kv, h->count * 2);
       dump_off kv_off = offsetof (struct Lisp_Hash_Table, kv);
       dump_remember_fixup_ptr_raw (ctx, h_start, kv_off, kv);
     }
