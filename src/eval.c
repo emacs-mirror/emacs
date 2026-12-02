@@ -3984,6 +3984,31 @@ set_unwind_protect_ptr (specpdl_ref count, void (*func) (void *), void *arg)
   p->unwind_ptr.mark = NULL;
 }
 
+#ifdef HAVE_MPS
+/* Mark *p as free and initialize it with zeros in preparation for the
+   next push operation.
+
+   To deal with partially initialized specbindings, we a) assume that
+   the GC looks first at the kind field b) ignores NULL pointers and c)
+   we use this initialization sequence:
+
+   1. set all fields to zero
+
+   2. set the kind field first
+
+   3. set other the fields
+
+   We perform step 1. here so that the push operations (like
+   record_unwind_protect_excursion) don't have to do it.  */
+static void
+clear_specbinding (union specbinding *p)
+{
+  static_assert (SPECPDL_FREE == 0);
+  memset (p, 0, sizeof *p);
+  eassert (p->kind == SPECPDL_FREE);
+}
+#endif
+
 /* Pop and execute entries from the unwind-protect stack until the
    depth COUNT is reached.  Return VALUE.  */
 
@@ -4005,8 +4030,7 @@ unbind_to (specpdl_ref count, Lisp_Object value)
       union specbinding this_binding;
       this_binding = *--specpdl_ptr;
 #ifdef HAVE_MPS
-      specpdl_ptr->kind = SPECPDL_FREE;
-      memset (specpdl_ptr, 0, sizeof *specpdl_ptr);
+      clear_specbinding (specpdl_ptr);
 #endif
       do_one_unbind (&this_binding, true, SET_INTERNAL_UNBIND);
     }
@@ -4026,8 +4050,7 @@ unbind_discard_to (specpdl_ref count)
     {
       --specpdl_ptr;
 #ifdef HAVE_MPS
-      specpdl_ptr->kind = SPECPDL_FREE;
-      memset (specpdl_ptr, 0, sizeof *specpdl_ptr);
+      clear_specbinding (specpdl_ptr);
 #endif
     }
 
