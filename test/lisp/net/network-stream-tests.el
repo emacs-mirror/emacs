@@ -191,7 +191,9 @@
 
 ;; This will send one large UDP packet unless the localhost MTU is less
 ;; than 10240.  Also tested successfully on Linux with an artificially
-;; lowered MTU.
+;; lowered MTU.  Hello, macOS! Because of your default
+;; net.inet.udp.maxdgram being 9216 even though lo0 has an MTU of 16384,
+;; we're going down to 8192.
 (ert-deftest echo-server-udp-with-local-ipv4-large ()
   (skip-unless (featurep 'make-network-process '(:type datagram)))
   (let* ((server (make-server 'local 'ipv4 'datagram))
@@ -202,7 +204,7 @@
                                      :family 'ipv4
                                      :type 'datagram
                                      :service port))
-         (msg (make-string 10240 ?a)))
+         (msg (make-string 8192 ?a)))
     (with-current-buffer (process-buffer proc)
       (process-send-string proc (concat "echo " msg))
       (sleep-for 0.5)
