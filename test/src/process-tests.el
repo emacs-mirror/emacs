@@ -1035,7 +1035,10 @@ Return nil if FILENAME doesn't exist."
   (with-temp-buffer
     (let* ((proc-buf (current-buffer))
 	   ;; Start a new emacs process to wait idly until interrupted.
-	   (cmd "emacs -Q -batch --eval=\"(sit-for 50000)\"")
+	   (cmd (concat
+                 (expand-file-name invocation-name
+                                  invocation-directory)
+                 " -Q -batch --eval=\"(sit-for 50000)\""))
 	   (proc (start-file-process-shell-command
                   "test/process-sentinel-signal-event" proc-buf cmd))
 	   (events '()))
