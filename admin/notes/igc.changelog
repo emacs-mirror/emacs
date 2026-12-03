@@ -275,8 +275,8 @@
 	of a plain xfree.
 
 	* src/fileio.c (Fmake_temp_file_internal, Fcopy_file)
-	(Finsert_file_contents, write_region): Use unbind_discard_to to
-	unwind the specpdl.
+	(Finsert_file_contents, write_region): Use unbind_discard_to
+	and SPECPDL_INDEX_PREV.
 
 	* src/fns.c (restore_mutability): Change signature to take
 	Lisp_Object argument.
@@ -958,30 +958,21 @@
 	* src/fringe.c (mark_fringe_data) [HAVE_MPS]: Don't define.
 
 	* src/frame.h (struct frame): vectorlike_header is now a struct.
-	(FRAME_HAS_MINIBUF_P): Put macro parameters in parentheses.
-	(SET_FRAME_GARBAGED): Ditto.
-	(FRAME_MINIBUF_WINDOW): Ditto.
-	(FRAME_ROOT_WINDOW): Ditto.
-	(FRAME_SELECTED_WINDOW, FRAME_OLD_SELECTED_WINDOW)
-	(FRAME_FOCUS_FRAME, FRAME_SCROLL_BARS)
-	(FRAME_CONDEMNED_SCROLL_BARS, FRAME_MENU_BAR_ITEMS): Ditto.
+	(FRAME_HAS_MINIBUF_P, SET_FRAME_GARBAGED, FRAME_MINIBUF_WINDOW)
+	(FRAME_ROOT_WINDOW, FRAME_SELECTED_WINDOW)
+	(FRAME_OLD_SELECTED_WINDOW, FRAME_FOCUS_FRAME, FRAME_SCROLL_BARS)
+	(FRAME_CONDEMNED_SCROLL_BARS, FRAME_MENU_BAR_ITEMS): Put macro
+	parameters in parentheses.
 
 	* src/frame.c (init_frame_once_for_pdumper) [HAVE_MPS]: Create
 	root for last_nonminibuf_frame with igc_root_create_exact_ptr.
 	(syms_of_frame) [HAVE_MPS]: staticpro old_selected_frame.
 
-	* src/font.h (struct font_spec): vectorlike_header is now a
-	struct.
-	(struct font_entity): Ditto.
+	* src/font.h (struct font_spec, struct font_entity, struct font):
+	vectorlike_header is now a struct.
 
 	* src/font.c (syms_of_font): Replace DEVAR_LISP_NOPRO with
 	DEFVAR_LISP.
-
-	* src/fileio.c (Fmake_temp_file_internal): Use unbind_discard_to
-	and SPECPDL_INDEX_PREV.
-	(Fcopy_file): Use unbind_discard_to.
-	(Finsert_file_contents): Ditto.
-	(write_region): Ditto.
 
 	* test/src/json-tests.el (json-tests-big-array): New test.
 
