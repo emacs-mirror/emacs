@@ -2268,6 +2268,9 @@ one trustfile (usually a CA bundle).  */)
   XPROCESS (proc)->gnutls_state = state;
   if (ret < GNUTLS_E_SUCCESS)
     return gnutls_make_error (ret);
+# ifdef WINDOWSNT
+  gnutls_transport_set_ptr (state, NULL);
+# endif
   GNUTLS_INITSTAGE (proc) = GNUTLS_STAGE_INIT;
 
   if (STRINGP (priority_string))
