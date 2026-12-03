@@ -817,8 +817,13 @@ it clears the tab-line cache of all tab lines and forces their redisplay."
    (and (or tab-line-close-modified-button-show
             (memq 'tab-line-tab-face-modified
                   tab-line-tab-face-functions))
-        (buffer-file-name)
-        (buffer-modified-p))))
+        (mapcar
+         (lambda (tab)
+           (let ((buffer (if (bufferp tab) tab (cdr (assq 'buffer tab)))))
+             (and (bufferp buffer)
+                  (buffer-file-name buffer)
+                  (buffer-modified-p buffer))))
+         tabs))))
 
 (defvar tab-line-cache-key-function #'tab-line-cache-key-default
   "Function that adds more cache keys.
