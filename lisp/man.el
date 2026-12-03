@@ -874,7 +874,7 @@ POS defaults to `point'."
           ;; Heuristics: if the part of the manpage before the hyphen
           ;; doesn't include a hyphen, we consider the hyphen to be
           ;; added by troff, and remove it.
-          (or (not (eq (string-to-char (substring 1st-part -1)) ?-))
+          (or (not (string-suffix-p "-" 1st-part))
               (string-search "-" (substring 1st-part 0 -1))
               (setq word (string-replace "-" "" word))))
 	;; Make sure the section number gets included by the code below.
