@@ -1355,6 +1355,17 @@ However, return the correct mouse position list if EVENT is a
       (event-start event)))
 
 
+(defvar-keymap tab-line-mode-map
+  :doc "Keymap for keys of `tab-line-mode'.")
+
+(defvar-keymap tab-line-switch-repeat-map
+  :doc "Keymap to repeat tab/buffer cycling.  Used in `repeat-mode'."
+  :repeat t
+  "<left>"    #'tab-line-switch-to-prev-tab
+  "M-<left>"  #'tab-line-move-tab-backward
+  "<right>"   #'tab-line-switch-to-next-tab
+  "M-<right>" #'tab-line-move-tab-forward)
+
 (defcustom tab-line-define-keys t
   "Define specific tab-line key bindings.
 If t, the default, key mappings for switching and moving tabs
@@ -1387,9 +1398,17 @@ are defined.  If nil, do not define any key mappings."
     ;; Add the group navigation keys if groups are enabled
     (when (eq tab-line-tabs-function #'tab-line-tabs-buffer-groups)
       (unless (keymap-lookup ctl-x-map "<up>")
-        (keymap-set ctl-x-map "<up>" #'tab-line-switch-to-next-group))
+        (keymap-set ctl-x-map "<up>" #'tab-line-switch-to-next-group)
+        (keymap-set tab-line-switch-repeat-map "<up>"
+                    #'tab-line-switch-to-next-group)
+        (put #'tab-line-switch-to-next-group 'repeat-map
+             'tab-line-switch-repeat-map))
       (unless (keymap-lookup ctl-x-map "<down>")
-        (keymap-set ctl-x-map "<down>" #'tab-line-switch-to-prev-group)))))
+        (keymap-set ctl-x-map "<down>" #'tab-line-switch-to-prev-group)
+        (keymap-set tab-line-switch-repeat-map "<down>"
+                    #'tab-line-switch-to-prev-group)
+        (put #'tab-line-switch-to-prev-group 'repeat-map
+             'tab-line-switch-repeat-map)))))
 
 (defun tab-line--undefine-keys ()
   "Uninstall key bindings previously bound by `tab-line--define-keys'."
@@ -1407,22 +1426,13 @@ are defined.  If nil, do not define any key mappings."
     (when (eq (keymap-lookup ctl-x-map "M-<right>") 'tab-line-move-tab-forward)
       (keymap-set ctl-x-map "M-<right>" nil))
     (when (eq (keymap-lookup ctl-x-map "<up>") 'tab-line-switch-to-next-group)
-      (keymap-set ctl-x-map "<up>" nil))
+      (keymap-set ctl-x-map "<up>" nil)
+      (keymap-set tab-line-switch-repeat-map "<up>" nil)
+      (put #'tab-line-switch-to-next-group 'repeat-map nil))
     (when (eq (keymap-lookup ctl-x-map "<down>") 'tab-line-switch-to-prev-group)
-      (keymap-set ctl-x-map "<down>" nil))))
-
-(defvar-keymap tab-line-mode-map
-  :doc "Keymap for keys of `tab-line-mode'.")
-
-(defvar-keymap tab-line-switch-repeat-map
-  :doc "Keymap to repeat tab/buffer cycling.  Used in `repeat-mode'."
-  :repeat t
-  "<left>"    #'tab-line-switch-to-prev-tab
-  "M-<left>"  #'tab-line-move-tab-backward
-  "<right>"   #'tab-line-switch-to-next-tab
-  "M-<right>" #'tab-line-move-tab-forward
-  "<up>"      #'tab-line-switch-to-next-group
-  "<down>"    #'tab-line-switch-to-prev-group)
+      (keymap-set ctl-x-map "<down>" nil)
+      (keymap-set tab-line-switch-repeat-map "<down>" nil)
+      (put #'tab-line-switch-to-prev-group 'repeat-map nil))))
 
 ;;;###autoload
 (define-minor-mode tab-line-mode
