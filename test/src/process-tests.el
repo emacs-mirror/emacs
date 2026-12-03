@@ -1034,7 +1034,8 @@ Return nil if FILENAME doesn't exist."
   (skip-unless (eq system-type 'windows-nt))
   (with-temp-buffer
     (let* ((proc-buf (current-buffer))
-	   ;; Start a new emacs process to wait idly until interrupted.
+	   ;; Start a new Emacs process to wait idly until interrupted.
+	   ;; `sleep' would be cheaper but it's not guaranteed to be available.
 	   (cmd (concat
                  (expand-file-name invocation-name
                                   invocation-directory)
