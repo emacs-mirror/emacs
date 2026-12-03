@@ -244,8 +244,28 @@ Note that Hangul are excluded.")
         (ucs-normalize-make-hash-table-from-alist
          (eval-when-compile decomposition-pair-to-composition)))
 
+;; In the following function, the "magic" constants are related to the
+;; description in Section 3.12 "Conjoining Jamo Behavior" of the Unicode
+;; Standard as follows:
+;;
+;;   SBase = #xAC00
+;;   LBase = #x1100
+;;   VBase = #x1161
+;;   TBase = #x11A7
+;;   LCount = 19
+;;   VCount = 21
+;;   TCount = 28
+;;   NCount = 588 (VCount * TCount)
+;;   SCount = 11172 (LCount * NCount)
+;;   LBase + LCount = #x1113
+;;   VBase + Vcount = #x1176
+;;   TBase + TCount = #x11C3
+;;   SBase + SCount = #xD7A4
 (defun ucs-normalize-primary-composite (decomposition-pair composition-predicate)
-  "Convert DECOMPOSITION-PAIR to primary composite using COMPOSITION-PREDICATE."
+  "Convert DECOMPOSITION-PAIR to primary composite using COMPOSITION-PREDICATE.
+
+DECOMPOSITION-PAIR is a list of 2 elements, either (LPart VPart)
+or (LVPart TPART), in terms of Unicode Standard Subsection 3.12.3."
   (let ((char (or (gethash decomposition-pair
                            ucs-normalize-decomposition-pair-to-primary-composite)
                   (and (<= #x1100 (car decomposition-pair))
@@ -255,12 +275,12 @@ Note that Hangul are excluded.")
                        (let ((lindex (- (car decomposition-pair) #x1100))
                              (vindex (- (cadr decomposition-pair) #x1161)))
                          (+ #xAC00 (* (+ (* lindex  21) vindex) 28))))
-                  (and (<= #xac00 (car decomposition-pair))
-                       (< (car decomposition-pair) #xd7a4)
-                       (< #x11a7 (cadr decomposition-pair))
-                       (< (cadr decomposition-pair) #x11c3)
-                       (= 0 (% (- (car decomposition-pair) #xac00) 28))
-                       (let ((tindex (- (cadr decomposition-pair) #x11a7)))
+                  (and (<= #xAC00 (car decomposition-pair))
+                       (< (car decomposition-pair) #xD7A4)
+                       (< #x11A7 (cadr decomposition-pair))
+                       (< (cadr decomposition-pair) #x11C3)
+                       (= 0 (% (- (car decomposition-pair) #xAC00) 28))
+                       (let ((tindex (- (cadr decomposition-pair) #x11A7)))
                          (+ (car decomposition-pair) tindex))))))
     (if (and char
              (functionp composition-predicate)
