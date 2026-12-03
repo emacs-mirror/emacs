@@ -1050,7 +1050,7 @@ default_pixels_per_inch_y (void)
    minibuffer window, but it could use minibuffer window of another frame.  */
 #define FRAME_HAS_MINIBUF_P(f)					\
   (WINDOWP ((f)->minibuffer_window)				\
-   && XFRAME (XWINDOW ((f)->minibuffer_window)->frame) == f)
+   && XFRAME (XWINDOW ((f)->minibuffer_window)->frame) == (f))
 
 /* Scale factor of frame F.  */
 #if defined HAVE_NS
