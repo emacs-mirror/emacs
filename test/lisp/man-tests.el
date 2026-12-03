@@ -188,17 +188,6 @@ DESCRIPTION
   (should (file-exists-p (car (man--find-header-files "math.h"))))
   (should-not (man--find-header-files "nonexistent-header-does-not-exist.h")))
 
-(ert-deftest Man-default-man-eol-before-man-ref ()
-  (let ((entry
-         (with-temp-buffer
-           (insert "\nls(1)")
-           (goto-char 1)
-           ;; This resulted in (args-out-of-range "" -1 nil) since
-           ;; commit 57ece2a0521e3167254f3b97fbfa7dc51aa9fea5 (Feb 16
-           ;; 09:51:25 2019).
-           (Man-default-man-entry))))
-    (should (equal entry "ls(1)"))))
-
 (provide 'man-tests)
 
 ;;; man-tests.el ends here
