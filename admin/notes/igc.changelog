@@ -575,14 +575,11 @@
 	RELOC_BUFFER, RELOC_CHARSET_CODE_SPACE_MASK, RELOC_CHARSET_TABLE.
 	(toplevel): Add a static_assert that reloc enums fit in
 	EMACS_RELOC_LENGTH_BITS.
-	(struct dump_header) [HAVE_MPS]: Add igc_object_starts)
-	(code_space_masks, cold_user_data_start, dump_off heap_end.
-	(enum cold_op): Unconditionally define COLD_OP_NATIVE_SUBR.  !!  This
-	looks like #ifdef HAVE_NATIVE_COMP has been added in master and
-	igc should do it too?
+	(struct dump_header) [HAVE_MPS]: Add igc_object_starts,
+	code_space_masks, cold_user_data_start, heap_end.
+	(enum cold_op): Unconditionally define COLD_OP_NATIVE_SUBR.
 	(struct dump_context) [HAVE_MPS]: Add weak_hash_tables,
-	Lisp_Object igc_object_starts, igc_base_offset, igc_obj_dumped;
-	igc_type;
+	igc_object_starts, igc_base_offset, igc_obj_dumped, igc_type.
 	(dump_ptr_referrer): !!  Looks like this function has been changed
 	to not use sprintf in master by Paul Eggert.
 	(dump_igc_check_object_starts, dump_igc_start_obj)
