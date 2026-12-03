@@ -436,7 +436,9 @@ of[ \t]+\"?\\([a-zA-Z]?:?[^\":\n]+\\)\"?:" 3 2 nil (1))
 
     ;; This must precede the `gnu' rule or the latter would match instead.
     (rust
-     ,(rx bol (or (group-n 1 "error") (group-n 2 "warning") (group-n 3 "note"))
+     ,(rx bol
+          (* " ") ; leading spaces output in R/Python package builds.
+          (or (group-n 1 "error") (group-n 2 "warning") (group-n 3 "note"))
           (? "[" (+ (in "A-Z" "0-9")) "]") ":" (* nonl)
           "\n" (+ " ") "-->"
           " " (group-n 4 (+ nonl))        ; file

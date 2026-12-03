@@ -397,6 +397,12 @@
      "unused-variable: Local variable `var` is assigned to but never used\n --> src/lib.py:7:5"
      1 5 7 "src/lib.py" error)
     ;; rust
+    (rust ; building a python/pyo3 package that calls rust: 2 leading spaces.
+     "  error: expected expression, found `}`\n    --> src/lib.rs:24:3"
+     1 3 24 "src/lib.rs" error)
+    (rust ; building an R/rextendr package that calls rust: 3 leading spaces.
+     "   error[E0308]: arguments to this function are incorrect\n     --> src/lib.rs:33:3"
+     1 3 33 "src/lib.rs" error)
     (rust
      "error[E0277]: `Foo` is not an iterator\n --> src/main.rs:4:16"
      1 16 4 "src/main.rs" error)
@@ -577,7 +583,7 @@ The test data is in `compile-tests--test-regexps-data'."
                    1 15 5 "alpha.c")))
         (compile--test-error-line test))
 
-      (should (eq compilation-num-errors-found 113))
+      (should (eq compilation-num-errors-found 115))
       (should (eq compilation-num-warnings-found 37))
       (should (eq compilation-num-infos-found 38)))))
 
