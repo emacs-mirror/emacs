@@ -580,8 +580,8 @@
 	(enum cold_op): Unconditionally define COLD_OP_NATIVE_SUBR.
 	(struct dump_context) [HAVE_MPS]: Add weak_hash_tables,
 	igc_object_starts, igc_base_offset, igc_obj_dumped, igc_type.
-	(dump_ptr_referrer): !!  Looks like this function has been changed
-	to not use sprintf in master by Paul Eggert.
+	(dump_ptr_referrer, dump_vectorlike): Restore diff of commit
+	4a25ed300fec579f8fc75a53edbd9a6f74e2d44f in master by Paul Eggert.
 	(dump_igc_check_object_starts, dump_igc_start_obj)
 	(dump_igc_finish_obj) [HAVE_MPS]: New functions.
 	(dump_object_start_1, dump_object_finish_1): New functions.
