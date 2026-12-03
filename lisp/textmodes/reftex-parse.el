@@ -1088,10 +1088,12 @@ OPT-ARGS is a list of argument numbers which are optional."
 
 (defun reftex-context-substring (&optional to-end)
   "Return up to 150 chars from point.
-When point is just after a { or [, limit string to matching parenthesis."
+When point is just after a { or [, limit string to matching parenthesis.
+For \\Clause and \\SubClause macros provided by the contract.sty, return
+the value given to the title key in the optional argument."
   (cond
+   ;; Environment - find next \end
    (to-end
-    ;; Environment - find next \end
     (buffer-substring-no-properties
      (point)
      (min (+ (point) 150)
@@ -1100,8 +1102,8 @@ When point is just after a { or [, limit string to matching parenthesis."
             (if (re-search-forward "\\\\end{" nil t)
                 (match-beginning 0)
               (point-max))))))
+   ;; Inside a list - get only the list.
    ((memq (preceding-char) '(?\{ ?\[))
-    ;; Inside a list - get only the list.
     (buffer-substring-no-properties
      (point)
      (min (+ (point) 150)
@@ -1111,8 +1113,33 @@ When point is just after a { or [, limit string to matching parenthesis."
                 (up-list 1)
                 (1- (point)))
             (error (point-max))))))
+   ;; No list, check if there is context in the optional argument.
+   ;; Currently, only the `title' key of \Clause and \SubClause macros
+   ;; from contract.sty is recognized.
+   ((and (member (reftex-match-string 3) '("Clause" "SubClause"))
+         (save-excursion
+           (goto-char (match-beginning 3))
+           (looking-at-p "\\(?:Sub\\)?Clause[ \t]*\\[[^]]*?title[ \t]*=[ \t{]*")))
+    (save-excursion
+      (save-match-data
+        (re-search-backward "title[ \t]*=[ \t{]*" (match-beginning 3) t)
+        (goto-char (match-end 0))
+        (buffer-substring-no-properties
+         (point)
+         (if (= (preceding-char) ?\{)
+             ;; Title value is enclosed in braces, so take that:
+             (condition-case nil
+                 (let ((forward-sexp-function nil))
+                   (up-list)
+                   (1- (point)))
+               (error (point-max)))
+           ;; No brace, so take everything until the next ',' or ']'
+           ;; which terminate the value and then trim the end:
+           (skip-chars-forward "^,]")
+           (skip-chars-backward " \t\n%")
+           (point))))))
+   ;; No list - just grab 150 characters
    (t
-    ;; no list - just grab 150 characters
     (buffer-substring-no-properties (point)
                                     (min (+ (point) 150) (point-max))))))
 
