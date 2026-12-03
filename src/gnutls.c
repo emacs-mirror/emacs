@@ -87,6 +87,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #  include <windows.h>
 #  include "w32common.h"
 #  include "w32.h"
+#  include "gc-handles.h"
 # endif
 
 static int emacs_gnutls_handle_error (gnutls_session_t, int);
@@ -169,9 +170,10 @@ DEF_DLL_FN (ssize_t, gnutls_record_send,
 	    (gnutls_session_t, const void *, size_t));
 DEF_DLL_FN (const char *, gnutls_strerror, (int));
 DEF_DLL_FN (void, gnutls_transport_set_errno, (gnutls_session_t, int));
-DEF_DLL_FN (void, gnutls_transport_set_ptr2,
-	    (gnutls_session_t, gnutls_transport_ptr_t,
-	     gnutls_transport_ptr_t));
+DEF_DLL_FN (void, gnutls_transport_set_ptr,
+	    (gnutls_session_t, gnutls_transport_ptr_t));
+DEF_DLL_FN (gnutls_transport_ptr_t, gnutls_transport_get_ptr,
+	    (gnutls_session_t));
 DEF_DLL_FN (void, gnutls_transport_set_pull_function,
 	    (gnutls_session_t, gnutls_pull_func));
 DEF_DLL_FN (void, gnutls_transport_set_push_function,
@@ -356,7 +358,8 @@ init_gnutls_functions (void)
   LOAD_DLL_FN (library, gnutls_record_send);
   LOAD_DLL_FN (library, gnutls_strerror);
   LOAD_DLL_FN (library, gnutls_transport_set_errno);
-  LOAD_DLL_FN (library, gnutls_transport_set_ptr2);
+  LOAD_DLL_FN (library, gnutls_transport_set_ptr);
+  LOAD_DLL_FN (library, gnutls_transport_get_ptr);
   LOAD_DLL_FN (library, gnutls_transport_set_pull_function);
   LOAD_DLL_FN (library, gnutls_transport_set_push_function);
   LOAD_DLL_FN (library, gnutls_x509_crt_check_hostname);
@@ -514,7 +517,8 @@ init_gnutls_functions (void)
 #  define gnutls_sign_get_name fn_gnutls_sign_get_name
 #  define gnutls_strerror fn_gnutls_strerror
 #  define gnutls_transport_set_errno fn_gnutls_transport_set_errno
-#  define gnutls_transport_set_ptr2 fn_gnutls_transport_set_ptr2
+#  define gnutls_transport_set_ptr fn_gnutls_transport_set_ptr
+#  define gnutls_transport_get_ptr fn_gnutls_transport_get_ptr
 #  define gnutls_transport_set_pull_function fn_gnutls_transport_set_pull_function
 #  define gnutls_transport_set_push_function fn_gnutls_transport_set_push_function
 #  define gnutls_x509_crt_check_hostname fn_gnutls_x509_crt_check_hostname
@@ -706,22 +710,12 @@ emacs_gnutls_handshake (struct Lisp_Process *proc)
   if (proc->gnutls_initstage < GNUTLS_STAGE_TRANSPORT_POINTERS_SET)
     {
 # ifdef WINDOWSNT
-#ifdef HAVE_MPS
-      /* FIXME/igc: use exact tracing here */
-      if (!proc->gnutls_pproc)
-	proc->gnutls_pproc
-	  = igc_xzalloc_ambig (sizeof *proc->gnutls_pproc, __func__);
-#else
-      if (!proc->gnutls_pproc)
-	proc->gnutls_pproc = xmalloc (sizeof *proc->gnutls_pproc);
-#endif
-      *proc->gnutls_pproc = proc;
       /* On W32 we cannot transfer socket handles between different runtime
 	 libraries, so we tell GnuTLS to use our special push/pull
 	 functions.  */
-      gnutls_transport_set_ptr2 (state,
-				 (gnutls_transport_ptr_t) proc->gnutls_pproc,
-				 (gnutls_transport_ptr_t) proc->gnutls_pproc);
+      eassert (gnutls_transport_get_ptr (state) == NULL);
+      gc_handle gch = gc_handle_for_pvec (&proc->header);
+      gnutls_transport_set_ptr (state, (gnutls_transport_ptr_t) gch);
       gnutls_transport_set_push_function (state, &emacs_gnutls_push);
       gnutls_transport_set_pull_function (state, &emacs_gnutls_pull);
 # else
@@ -977,6 +971,12 @@ emacs_gnutls_deinit (Lisp_Object proc)
 
   if (XPROCESS (proc)->gnutls_state)
     {
+#ifdef WINDOWSNT
+      gc_handle gch
+	= gnutls_transport_get_ptr (XPROCESS (proc)->gnutls_state);
+      if (gch)
+	free_gc_handle (gch);
+#endif
       gnutls_deinit (XPROCESS (proc)->gnutls_state);
       XPROCESS (proc)->gnutls_state = NULL;
       if (GNUTLS_INITSTAGE (proc) >= GNUTLS_STAGE_INIT)
@@ -985,17 +985,6 @@ emacs_gnutls_deinit (Lisp_Object proc)
 
   if (XPROCESS (proc)->gnutls_certificates)
     gnutls_deinit_certificates (XPROCESS (proc));
-
-  struct Lisp_Process *p = XPROCESS (proc);
-  if (p->gnutls_pproc)
-    {
-#ifdef HAVE_MPS
-      igc_xfree (p->gnutls_pproc);
-#else
-      xfree (p->gnutls_pproc);
-#endif
-      p->gnutls_pproc = NULL;
-    }
 
   XPROCESS (proc)->gnutls_p = false;
   return Qt;
