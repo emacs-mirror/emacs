@@ -3679,24 +3679,22 @@ igc_root_create_exact (Lisp_Object *start, Lisp_Object *end)
 }
 
 static void
-root_create_exact_ptr (struct igc *gc, void *var_addr)
+root_create_exact_ptr (struct igc *gc, void *var_addr, const char *label)
 {
   char *start = var_addr;
   char *end = start + sizeof (void *);
-  root_create_exact (gc, start, end, scan_ptr_exact, "exact-ptr");
+  root_create_exact (gc, start, end, scan_ptr_exact, label);
 }
 
 void
-igc_root_create_exact_ptr (void *var_addr)
+igc_root_create_exact_ptr2 (void *var_addr, const char *label)
 {
-  root_create_exact_ptr (global_igc, var_addr);
+  igc_assert (label[0] == '&');
+  root_create_exact_ptr (global_igc, var_addr, label + 1);
 }
 
-static void
-root_create_terminal_list (struct igc *gc)
-{
-  root_create_exact_ptr (gc, &terminal_list);
-}
+#define ROOT_CREATE_EXACT_PTR(gc, var) \
+  root_create_exact_ptr ((gc), &(var), "" #var)
 
 static void
 root_create_bc (struct igc_thread_list *t)
@@ -6094,14 +6092,14 @@ make_igc (void)
   root_create_buffer (gc, &buffer_local_symbols);
   root_create_staticvec (gc);
   root_create_lispsym (gc);
-  root_create_terminal_list (gc);
+  ROOT_CREATE_EXACT_PTR (gc, terminal_list);
   root_create_tty_list (gc);
   root_create_main_thread (gc);
-  root_create_exact_ptr (gc, &current_thread);
-  root_create_exact_ptr (gc, &all_threads);
+  ROOT_CREATE_EXACT_PTR (gc, current_thread);
+  ROOT_CREATE_EXACT_PTR (gc, all_threads);
   root_create_kbd_buffer (gc);
-  root_create_exact_ptr (gc, &buffer_before_last_command_or_undo);
-  root_create_exact_ptr (gc, &space_glyph.frame);
+  ROOT_CREATE_EXACT_PTR (gc, buffer_before_last_command_or_undo);
+  ROOT_CREATE_EXACT_PTR (gc, space_glyph.frame);
   root_create_coding_system (gc, &safe_terminal_coding);
 #if defined (USE_GTK) && ! defined (HAVE_PGTK)
   root_create_xg_pending_quit_event (gc);

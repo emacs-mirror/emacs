@@ -138,7 +138,9 @@ void igc_on_staticpros_complete (void);
 void igc_collect (bool incremental);
 void igc_root_create_ambig (void *start, void *end, const char *debug_name);
 void igc_root_create_exact (Lisp_Object *start, Lisp_Object *end);
-void igc_root_create_exact_ptr (void *var_addr);
+void igc_root_create_exact_ptr2 (void *var_addr, const char *label);
+#define igc_root_create_exact_ptr(var_addr) \
+  igc_root_create_exact_ptr2 ((var_addr), "" #var_addr)
 void igc_root_destroy_comp_unit (struct Lisp_Native_Comp_Unit *u);
 void igc_root_destroy_comp_unit_eph (struct Lisp_Native_Comp_Unit *u);
 void *igc_root_create_n (Lisp_Object start[], size_t n);
