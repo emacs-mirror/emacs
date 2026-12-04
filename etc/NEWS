@@ -673,12 +673,12 @@ natively compiled.
 *** New functions to switch between tab groups.
 When the Tab line groups buffers, the user can switch between groups
 with 'tab-line-switch-to-next-group' and
-'tab-line-switch-to-prev-group'. The default keybindings for these
+'tab-line-switch-to-prev-group'.  The default keybindings for these
 functions are:
-'tab-line-switch-to-next-group' bound to 'C-x <up>'
-'tab-line-switch-to-prev-group' bound to 'C-x <down>'
-Both functions will automatically
-switch to the last buffer edited in that group.
+  'tab-line-switch-to-next-group' bound to 'C-x <UP>'
+  'tab-line-switch-to-prev-group' bound to 'C-x <DOWN>'
+Both functions will automatically switch to the last buffer edited in
+that group.
 
 
 * New Modes and Packages in Emacs 32.1
