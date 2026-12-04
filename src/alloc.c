@@ -1283,7 +1283,7 @@ mark_interval_tree_1 (INTERVAL i, void *dummy)
 
 /* Mark the interval tree rooted in I.  */
 
-void
+static void
 mark_interval_tree (INTERVAL i)
 {
   if (i && !interval_marked_p (i))
@@ -3356,7 +3356,7 @@ sweep_vectors (void)
    with room for LEN Lisp_Objects.  LEN must be positive and
    at most VECTOR_ELTS_MAX.  */
 
-struct Lisp_Vector *
+static struct Lisp_Vector *
 allocate_vectorlike (ptrdiff_t len, bool clearit)
 {
 #ifdef HAVE_MPS
@@ -4102,7 +4102,7 @@ string_marked_p (const struct Lisp_String *s)
     : XSTRING_MARKED_P (s);
 }
 
-void
+static void
 set_string_marked (struct Lisp_String *s)
 {
   if (pdumper_object_p (s))
