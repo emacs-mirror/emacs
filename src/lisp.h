@@ -2619,7 +2619,6 @@ struct Lisp_Weak_Hash_Table;
 #endif
 
 struct Lisp_Hash_Table;
-struct hash_impl;
 
 /* The type of a hash value stored in the table.
    It's unsigned and a subtype of EMACS_UINT.  */
@@ -2718,6 +2717,9 @@ struct pair_vector
 
 #endif
 
+/* The hash_table_kv typedef along the associated functions is used to
+   allow different representations for the key-and-value vector of
+   hash-tables to share higher level code (to some degree).  */
 #if defined HAVE_MPS && !defined USE_EPHEMERON_POOL
 typedef struct vector_pair hash_table_kv;
 #elif defined HAVE_MPS && defined USE_EPHEMERON_POOL
