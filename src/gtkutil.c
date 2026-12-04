@@ -45,9 +45,6 @@ typedef struct pgtk_output xp_output;
 #include "termhooks.h"
 #include "keyboard.h"
 #include "coding.h"
-#ifdef HAVE_MPS
-#include "igc.h"
-#endif
 
 #include <gdk/gdkkeysyms.h>
 
