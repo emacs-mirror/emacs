@@ -8540,9 +8540,11 @@ normally equivalent short `-D' option is just passed on to
 			 ;; quote switches that use patterns
 			 ;; such as "--ignore=PATTERN" (bug#71935).
 			 (mapconcat #'shell-quote-wildcard-pattern
-				    (if (stringp switches)
-					(split-string-and-unquote switches)
-				      switches)
+                                    (delete
+                                     "--"
+				     (if (stringp switches)
+					 (split-string-and-unquote switches)
+				       switches))
 				    " ")
 			 " -- "
 			 ;; Quote some characters that have
@@ -8567,11 +8569,13 @@ normally equivalent short `-D' option is just passed on to
 	    (apply #'call-process
 		   insert-directory-program nil (list t errfile) nil
 		   (append
-		    (if (listp switches) switches
-		      (unless (equal switches "")
-			;; Split the switches at any spaces so we can
-			;; pass separate options as separate args.
-			(split-string-and-unquote switches)))
+                    (delete
+                     "--"
+		     (if (listp switches) switches
+		       (unless (equal switches "")
+			 ;; Split the switches at any spaces so we can
+			 ;; pass separate options as separate args.
+			 (split-string-and-unquote switches))))
 		    ;; Avoid lossage if FILE starts with `-'.
 		    '("--")
 		    (list file)))))

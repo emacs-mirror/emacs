@@ -884,7 +884,7 @@ Format specifiers are replaced by `tramp-expand-script', percent
 characters need to be doubled.")
 
 (defconst tramp-ls-file-attributes
-  "%s -ild %s \"$1\" || return\n%s -lnd%s %s \"$1\""
+  "%s -ild %s -- \"$1\" || return\n%s -lnd%s %s -- \"$1\""
   "Shell function to produce output suitable for use with `file-attributes'
 on the remote file system.  The \"%s\" format specifiers are replaced
 when called in `tramp-do-file-attributes-with-ls'.")
@@ -1592,7 +1592,7 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
 	    (progn
 	      (tramp-send-command
 	       v
-	       (format "%s -ild %s"
+	       (format "%s -ild -- %s"
 		       (tramp-get-ls-command v)
 		       (tramp-shell-quote-argument localname)))
 	      (setq attr (buffer-substring (point) (line-end-position))))
@@ -1633,7 +1633,7 @@ of."
 	     (attr
 	      (tramp-send-command
 	       v
-	       (format "%s -ild %s"
+	       (format "%s -ild -- %s"
 		       (tramp-get-ls-command v)
 		       (tramp-shell-quote-argument localname)))
 	      (with-current-buffer (tramp-get-buffer v)
@@ -1785,7 +1785,7 @@ ID-FORMAT valid values are `string' and `integer'."
 	(when (and (tramp-remote-selinux-p v)
 		   (tramp-send-command-and-check
 		    v (format
-		       "%s -d -Z %s"
+		       "%s -d -Z -- %s"
 		       (tramp-get-ls-command v)
 		       (tramp-shell-quote-argument localname))))
 	  (with-current-buffer (tramp-get-connection-buffer v)
@@ -2723,6 +2723,9 @@ The method used must be an out-of-band method."
 	(let ((dired (tramp-get-ls-command-with v "--dired")))
 	  (when (stringp switches)
             (setq switches (string-split switches)))
+	  ;; "--" must be placed at the end of switches (what we do
+	  ;; below).  Remove premature instances of it.
+	  (setq switches (delete "--" switches))
           ;; Newer coreutils versions of ls (9.5 and up) imply long
           ;; format output when "--dired" is given.  Suppress this
           ;; implicit rule.
@@ -2750,6 +2753,7 @@ The method used must be an out-of-band method."
 	(unless (or full-directory-p (member "-d" switches))
           (setq switches (append switches '("-d"))))
 	(setq switches (seq-uniq switches)
+	      switches (append switches '("--"))
 	      switches (mapconcat #'tramp-shell-quote-argument switches " "))
 	(when wildcard
 	  (setq switches (concat switches " " wildcard)))
