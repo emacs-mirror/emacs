@@ -628,38 +628,6 @@ xg_set_cursor (GtkWidget *w, GdkCursor *cursor)
     gdk_window_set_cursor (GDK_WINDOW (children->data), cursor);
 }
 
-#ifndef HAVE_MPS
-/* Insert NODE into linked LIST.  */
-
-static void
-xg_list_insert (xg_list_node *list, xg_list_node *node)
-{
-  xg_list_node *list_start = list->next;
-
-  if (list_start) list_start->prev = node;
-  node->next = list_start;
-  node->prev = 0;
-  list->next = node;
-}
-
-/* Remove NODE from linked LIST.  */
-
-static void
-xg_list_remove (xg_list_node *list, xg_list_node *node)
-{
-  xg_list_node *list_start = list->next;
-  if (node == list_start)
-    {
-      list->next = node->next;
-      if (list->next) list->next->prev = 0;
-    }
-  else
-    {
-      node->prev->next = node->next;
-      if (node->next) node->next->prev = node->prev;
-    }
-}
-#endif
 
 /* Allocate and return a utf8 version of STR.  If STR is already
    utf8 or NULL, just return a copy of STR.
@@ -1843,8 +1811,8 @@ xg_create_frame_widgets (struct frame *f)
                                  0))
       {
         g_signal_connect (G_OBJECT (gs), "notify::gtk-theme-name",
-			  G_CALLBACK (style_changed_cb),
-			  gdk_screen_get_display (screen));
+                          G_CALLBACK (style_changed_cb),
+                          gdk_screen_get_display (screen));
       }
   }
 
@@ -3051,16 +3019,6 @@ xg_get_font (struct frame *f, char *default_name)
 #define MENU_ITEM_NAME "emacs-menuitem"
 
 
-#ifndef HAVE_MPS
-/* Linked list of all allocated struct xg_menu_cb_data.  Used for marking
-   during GC.  The next member points to the items.  */
-static xg_list_node xg_menu_cb_list;
-
-/* Linked list of all allocated struct xg_menu_item_cb_data.  Used for marking
-   during GC.  The next member points to the items.  */
-static xg_list_node xg_menu_item_cb_list;
-#endif
-
 /* Allocate and initialize CL_DATA if NULL, otherwise increase ref_count.
    F is the frame CL_DATA will be initialized for.
    HIGHLIGHT_CB is the callback to call when entering/leaving menu items.
@@ -3082,10 +3040,6 @@ make_cl_data (xg_menu_cb_data *cl_data, struct frame *f, GCallback highlight_cb)
       cl_data->menu_bar_items_used = f->menu_bar_items_used;
       cl_data->highlight_cb = highlight_cb;
       cl_data->ref_count = 0;
-
-#ifndef HAVE_MPS
-      xg_list_insert (&xg_menu_cb_list, &cl_data->ptrs);
-#endif
     }
 
   cl_data->ref_count++;
@@ -3131,9 +3085,6 @@ unref_cl_data (xg_menu_cb_data *cl_data)
       cl_data->ref_count--;
       if (cl_data->ref_count == 0)
         {
-#ifndef HAVE_MPS
-          xg_list_remove (&xg_menu_cb_list, &cl_data->ptrs);
-#endif
 	  free_gc_handle (cl_data->frame);
 	  free_gc_handle (cl_data->menu_bar_vector);
           xfree (cl_data);
@@ -3170,9 +3121,6 @@ menuitem_destroy_callback (GtkWidget *w, gpointer client_data)
   if (data)
     {
       free_gc_handle (data->help);
-#ifndef HAVE_MPS
-      xg_list_remove (&xg_menu_item_cb_list, &data->ptrs);
-#endif
       xfree (data);
     }
 }
@@ -3360,10 +3308,6 @@ xg_create_one_menuitem (widget_value *item,
   if (utf8_key) g_free (utf8_key);
 
   cb_data = xmalloc (sizeof *cb_data);
-
-#ifndef HAVE_MPS
-  xg_list_insert (&xg_menu_item_cb_list, &cb_data->ptrs);
-#endif
 
   cb_data->select_id = 0;
   cb_data->help = gc_handle_for_gc_handle (item->help);
@@ -6298,10 +6242,6 @@ xg_initialize (void)
 
   gdpy_def = NULL;
   xg_ignore_gtk_scrollbar = 0;
-#ifndef HAVE_MPS
-  xg_menu_cb_list.prev = xg_menu_cb_list.next =
-    xg_menu_item_cb_list.prev = xg_menu_item_cb_list.next = 0;
-#endif
 
 #if defined HAVE_PGTK || !defined HAVE_GTK3
   id_to_widget.max_size = id_to_widget.used = 0;
