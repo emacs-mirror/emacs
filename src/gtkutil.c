@@ -6496,7 +6496,7 @@ xg_widget_key_press_event_cb (GtkWidget *widget, GdkEvent *event,
     goto done;
 
 #ifndef HAVE_GTK3
-  /* FIXME/igc: event->key.is_modifier is not accurate on GTK 2.  */
+  /* FIXME: event->key.is_modifier is not accurate on GTK 2.  */
 
   if (keysym >= GDK_KEY_Shift_L && keysym <= GDK_KEY_Hyper_R)
     goto done;
