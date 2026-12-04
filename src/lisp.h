@@ -3568,7 +3568,6 @@ KBOARD_OBJFWDP (lispfwd a)
 struct Lisp_Float
 {
   GC_HEADER
-  int type;
   union
   {
     double data;

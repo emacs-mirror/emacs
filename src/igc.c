@@ -139,7 +139,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>. */
 # ifndef HASH_Lisp_Bignum_EC99943321
 #  error "struct Lisp_Bignum changed"
 # endif
-# ifndef HASH_Lisp_Float_4F10F019A4
+# ifndef HASH_Lisp_Float_34AC5C6759
 #  error "struct Lisp_Float changed"
 # endif
 # ifndef HASH_Lisp_Buffer_Local_Value_B1EFDA61AE
