@@ -345,7 +345,7 @@
 	(lisp_h_XHASH) [HAVE_MPS]: Define.
 	(XHASH) [HAVE_MPS]: Define
 	(struct Lisp_Symbol): Use GC_HEADER.
-	(vectorlike_header) Make it a struct, all uses changed. Use
+	(vectorlike_header) Make it a struct, all uses changed.  Use
 	GC_HEADER.
 	(struct Lisp_Symbol_With_Pos): vectorlike_header is now a struct.
 	(PVEC_WEAK_HASH_TABLE) [HAVE_MPS && !USE_EPHEMERON_POOL]: New PVEC
@@ -363,23 +363,24 @@
 	(XVECTOR, XBOOL_VECTOR, XCHAR_TABLE): Add call to igc_check_fwd.
 	(Lisp_KV_Vector): New type.
 	(kv_vector_data): New function.
-	(struct Lisp_Obarray): Make buckets a Lisp_KV:Vector.
+	(struct Lisp_Obarray): Make buckets a Lisp_KV_Vector.
 	(XOBARRAY): Add igc_check_fwd.
 	(obarray_iter_at_end): Use kv_vector_data.
-	(struct hash_table_user_test): New struct.
+	(struct hash_table_user_test): Move declaration here from fns.c as
+	igc.c needs it.
 	(struct Lisp_Weak_Hash_Table_Weak_Part, struct
 	Lisp_Weak_Hash_Table, struct vector_pair)
 	[!USE_EPHEMERON_POOL]: New structs.
 	(struct pair_vector) [USE_EPHEMERON_POOL]: New struct.
 	(hash_table_kv_key, hash_table_kv_value, hash_table_kv_set_key)
 	(hash_table_kv_set_value, hash_table_kv_null): New functions.
-	(struct Lisp_Hash_Table): Change representation of
-	keys+valiues. Use hashtable_kv. Enlarge bitfield for weakness.
-	(struct Lisp_Weak_Hash_Table_Strong_Part [HAVE_MPS &&
-	!USE_EPHEMERON_POOL]: New struct.
+	(struct Lisp_Hash_Table): Change representation of keys+values.
+	Use hash_table_kv.  Enlarge bitfield for weakness.
+	(struct Lisp_Weak_Hash_Table_Strong_Part)
+	[HAVE_MPS && !USE_EPHEMERON_POOL]: New struct.
 	(XHASH_TABLE): Add call to igc_check_fwd.
-	(WEAK_HASH_TABLE_P, XWEAK_HASH_TABLE) [HAVE_MPS &&
-	!USE_EPHEMERON_POOL]: New functions.
+	(WEAK_HASH_TABLE_P, XWEAK_HASH_TABLE)
+	[HAVE_MPS && !USE_EPHEMERON_POOL]: New functions.
 	(HASH_KEY): Use hash_table_kv_key function.
 	(HASH_VALUE): Use hash_table_kv_value function.
 	(make_lisp_weak_hash_table, WEAK_HASH_KEY, WEAK_HASH_VALUE)
@@ -398,7 +399,7 @@
 	f330b6876ae482bc2780bb5d024ad6864a13d61c
 	(defvar_lisp_nopro, DEFVAR_LISP_NOPRO): Remove declaration, remove
 	definition.
-	(SpeCPdl_fREE [HAVE_MPS]: New enumerator.
+	(SPECPDL_FREE) [HAVE_MPS]: New enumerator.
 	(SPECPDL_INDEX_PREV): New function.
 	(struct handler): Use GC_HEADER.
 	(set_hash_key_slot, set_hash_value_slot) [USE_EPHEMERON_POOL]:
@@ -409,19 +410,16 @@
 	(weak_hash_lookup, weak_hash_remove_from_table)
 	(weak_hash_splat_from_table) [HAVE_MPS && !USE_EPHEMERON_POOL]:
 	Declare functions.
-	(pure_bytes_used_lisp, allocate_vectorlike)
 	(run_finalizer_function, vectorlike_nbytes, hash_table_alloc_kv)
 	(hash_table_free_kv): Declare.
 	(enum print_entry_type, struct print_stack_entry)
 	(struct print_stack, struct print_pp_entry, struct
 	print_pp_stack): Type definitions moved here so that we can use
 	them in igc.
-	(prstack, ppstack): Declare extern.
-	(read_entry_type, read_stack_entry, read_stack): Moved here from
-	lread.c.
+	(enum read_entry_type, struct read_stack_entry, struct
+	read_stack): Moved here from lread.c.
 	(unbind_discard_to). Declare new function.
 	(XMODULE_FUNCTION): Add call to igc_check_fwd..
-	(set_string_marked, mark_interval_tree): Declare.
 	(bc_next_frame) [HAVE_MPS]: Declare.
 	(get_act_rec, set_act_rec): Adapt to changes in struct thread_state.
 	(scrub_undo_lists) [HAVE_MPS]: Declare.
@@ -1081,19 +1079,14 @@
 	output_data.x->font.
 
 	* src/keymap.c (current_minor_maps) [HAVE_MPS]: Alloc with
-	igc_xalloc_lisp., free withi igc_xfree.
+	igc_xalloc_lisp; free with igc_xfree.
 
 	* src/keyboard.h (next_kbd_event, prev_kbd_event): Declare.
-	(enum pending_signal) [HAVE_MPS]: Rename from enum
-	enum async_work_type.
-	(struct async_work_item): Delete.
-	(set_pending_signal) [HAVE_MPS]: Rename from enqueue_async_work.
-	(process_pending_sigchld) [HAVE_MPS]: Rename from
-	process_sigchld_async.
-	(process_pending_sigwinch) [HAVE_MPS]: Rename from
-	process_sigwinch_async.
-	(process_pending_sigint) [HAVE_MPS]: Rename from
-	process_sigint_async.
+	(enum pending_signal) [HAVE_MPS]: New enum type.
+	(set_pending_signal, process_pending_sigchld)
+	(process_pending_sigwinch, process_pending_sigint)
+	(process_pending_sigusr1, process_pending_sigusr2) [HAVE_MPS]: New
+	declarations.
 
 	* src/keyboard.c (process_pending_signal_set) [HAVE_MPS]: Declare.
 	(next_kbd_event): Make externally visible.
@@ -1156,4 +1149,4 @@
 	(anim_prune_animation_cache): Use them.  Adapt to use of gc_handle.
 	(mark_image, mark_image_cache) [HAVE_MPS]: Don't define.
 	(mark_image_cache) [HAVE_WEBP || HAVE_GIF]: Remove code that is
-	not needed with spc being a gchandle.
+	not needed with spec being a gchandle.
