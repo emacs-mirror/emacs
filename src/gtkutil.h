@@ -33,8 +33,6 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #define EVENT XEvent
 #endif
 
-#include "gc-handles.h"
-
 extern void free_glib_gc_handle (gpointer data, GClosure *closure);
 
 /* Minimum and maximum values used for GTK scroll bars  */

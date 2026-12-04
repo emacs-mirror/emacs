@@ -35,6 +35,9 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "font.h"
 #include "xsettings.h"
 #include "atimer.h"
+#ifdef HAVE_MPS
+#include "igc.h"
+#endif
 
 static int x_decode_color (struct frame *f, Lisp_Object color_name,
 			   int mono_color);
