@@ -1842,10 +1842,9 @@ xg_create_frame_widgets (struct frame *f)
                                  (gpointer) G_CALLBACK (style_changed_cb),
                                  0))
       {
-        g_signal_connect_data (G_OBJECT (gs), "notify::gtk-theme-name",
-			       G_CALLBACK (style_changed_cb),
-			       gdk_screen_get_display (screen),
-			       0, 0);
+        g_signal_connect (G_OBJECT (gs), "notify::gtk-theme-name",
+			  G_CALLBACK (style_changed_cb),
+			  gdk_screen_get_display (screen));
       }
   }
 
@@ -1952,10 +1951,9 @@ xg_create_frame_outer_widgets (struct frame *f)
                                  (gpointer) G_CALLBACK (style_changed_cb),
                                  0))
       {
-        g_signal_connect_data (G_OBJECT (gs), "notify::gtk-theme-name",
-			       G_CALLBACK (style_changed_cb),
-			       gdk_screen_get_display (screen),
-			       0, 0);
+        g_signal_connect (G_OBJECT (gs), "notify::gtk-theme-name",
+                          G_CALLBACK (style_changed_cb),
+                          gdk_screen_get_display (screen));
       }
   }
 
@@ -2477,9 +2475,8 @@ create_dialog (widget_value *wv,
           if (! item->enabled)
             gtk_widget_set_sensitive (w, FALSE);
           if (select_cb)
-            g_signal_connect_data (G_OBJECT (w), "clicked",
-				   select_cb,
-				   item->call_data, 0, 0);
+            g_signal_connect (G_OBJECT (w), "clicked",
+                              select_cb, item->call_data);
 
           gtk_box_pack_start (cur_box, w, TRUE, TRUE, button_spacing);
           if (++button_nr == left_buttons)
@@ -2580,10 +2577,10 @@ xg_dialog_run (struct frame *f, GtkWidget *w)
   dd.w = w;
   dd.timerid = 0;
 
-  g_signal_connect_data (G_OBJECT (w),
-			 "response",
-			 G_CALLBACK (xg_dialog_response_cb),
-			 &dd, 0, 0);
+  g_signal_connect (G_OBJECT (w),
+                    "response",
+                    G_CALLBACK (xg_dialog_response_cb),
+                    &dd);
   /* Don't destroy the widget if closed by the window manager close button.  */
   g_signal_connect (G_OBJECT (w), "delete-event", G_CALLBACK (gtk_true), NULL);
   gtk_widget_show (w);
@@ -2717,12 +2714,10 @@ xg_get_file_with_chooser (struct frame *f,
 				x_gtk_show_hidden_files);
 
   gtk_widget_show (wtoggle);
-  g_signal_connect_data (G_OBJECT (wtoggle), "clicked",
-			 G_CALLBACK (xg_toggle_visibility_cb),
-			 filewin, 0, 0);
-  g_signal_connect_data (G_OBJECT (filewin), "notify",
-			 G_CALLBACK (xg_toggle_notify_cb), wtoggle,
-			 0, 0);
+  g_signal_connect (G_OBJECT (wtoggle), "clicked",
+                    G_CALLBACK (xg_toggle_visibility_cb), filewin);
+  g_signal_connect (G_OBJECT (filewin), "notify",
+                    G_CALLBACK (xg_toggle_notify_cb), wtoggle);
 
   if (x_gtk_file_dialog_help_text)
     {
@@ -3375,10 +3370,10 @@ xg_create_one_menuitem (widget_value *item,
   cb_data->cl_data = cl_data;
   cb_data->call_data = item->call_data;
 
-  g_signal_connect_data (G_OBJECT (w),
-			 "destroy",
-			 G_CALLBACK (menuitem_destroy_callback),
-			 cb_data, 0, 0);
+  g_signal_connect (G_OBJECT (w),
+                    "destroy",
+                    G_CALLBACK (menuitem_destroy_callback),
+                    cb_data);
 
   /* Put cb_data in widget, so we can get at it when modifying menubar  */
   g_object_set_data (G_OBJECT (w), XG_ITEM_DATA, cb_data);
@@ -3388,8 +3383,7 @@ xg_create_one_menuitem (widget_value *item,
     {
       if (select_cb)
         cb_data->select_id
-          = g_signal_connect_data (G_OBJECT (w), "activate", select_cb,
-				   cb_data, 0, 0);
+          = g_signal_connect (G_OBJECT (w), "activate", select_cb, cb_data);
     }
 
   return w;
@@ -3477,10 +3471,11 @@ create_menus (widget_value *data,
 #endif
 
 #ifdef HAVE_PGTK
-	  g_signal_connect_data (G_OBJECT (wmenu), "button-press-event",
+	  g_signal_connect_data (G_OBJECT (wmenu),
+				 "button-press-event",
 				 G_CALLBACK (menu_bar_button_pressed_cb),
-				 gc_handle_for_pvec (&f->header), free_glib_gc_handle,
-				 0);
+				 gc_handle_for_pvec (&f->header),
+				 free_glib_gc_handle, 0);
 #endif
           /* Set width of menu bar to a small value so it doesn't enlarge
              a small initial frame size.  The width will be set to the
@@ -3492,9 +3487,8 @@ create_menus (widget_value *data,
       /* Put cl_data on the top menu for easier access.  */
       cl_data = make_cl_data (cl_data, f, highlight_cb);
       g_object_set_data (G_OBJECT (wmenu), XG_FRAME_DATA, (gpointer)cl_data);
-      g_signal_connect_data (G_OBJECT (wmenu), "destroy",
-			     G_CALLBACK (menu_destroy_callback),
-			     cl_data, 0, 0);
+      g_signal_connect (G_OBJECT (wmenu), "destroy",
+                        G_CALLBACK (menu_destroy_callback), cl_data);
 
       if (name)
         gtk_widget_set_name (wmenu, name);
@@ -3966,9 +3960,8 @@ xg_update_menu_item (widget_value *val,
           /* This item shall have a select callback.  */
           if (! cb_data->select_id)
             cb_data->select_id
-              = g_signal_connect_data (G_OBJECT (w), "activate",
-				       select_cb,
-				       cb_data, 0, 0);
+              = g_signal_connect (G_OBJECT (w), "activate",
+                                  select_cb, cb_data);
         }
       else if (cb_data->select_id)
         {
@@ -4246,9 +4239,10 @@ xg_update_frame_menubar (struct frame *f)
                       FALSE, FALSE, 0);
   gtk_box_reorder_child (GTK_BOX (x->vbox_widget), x->menubar_widget, 0);
 
-  g_signal_connect_data (x->menubar_widget, "map", G_CALLBACK (menubar_map_cb),
-			 gc_handle_for_pvec (&f->header), free_glib_gc_handle,
-			 0);
+  g_signal_connect_data (x->menubar_widget, "map",
+			 G_CALLBACK (menubar_map_cb),
+			 gc_handle_for_pvec (&f->header),
+			 free_glib_gc_handle, 0);
   gtk_widget_show_all (x->menubar_widget);
   gtk_widget_get_preferred_size (x->menubar_widget, NULL, &req);
   req.height *= scale;
@@ -4499,10 +4493,9 @@ xg_get_widget_from_map (ptrdiff_t window, Display *dpy)
       event.any.type = GDK_NOTHING;
       gwdesc = gtk_get_event_widget (&event);
 
-      gpointer user_data = &scroll_bar;
       if (gwdesc && GTK_IS_EVENT_BOX (gwdesc))
 	gtk_container_forall (GTK_CONTAINER (gwdesc),
-			      find_scrollbar_cb, user_data);
+			      find_scrollbar_cb, &scroll_bar);
     }
   else
     return NULL;
@@ -4661,11 +4654,10 @@ xg_finish_scroll_bar_creation (struct frame *f,
 #if defined HAVE_PGTK || !defined HAVE_GTK3
   ptrdiff_t scroll_id = xg_store_widget_in_map (wscroll);
 
-  g_signal_connect_data (G_OBJECT (wscroll),
-			 "destroy",
-			 G_CALLBACK (xg_gtk_scroll_destroy),
-			 (gpointer) scroll_id,
-			 0, 0);
+  g_signal_connect (G_OBJECT (wscroll),
+                    "destroy",
+                    G_CALLBACK (xg_gtk_scroll_destroy),
+                    (gpointer) scroll_id);
 #endif
 
   gc_handle bar_gch = gc_handle_for_pvec (&bar->header);
@@ -5593,8 +5585,8 @@ xg_create_tool_bar (struct frame *f)
                                   GTK_ORIENTATION_HORIZONTAL);
   g_signal_connect_data (x->toolbar_widget, "size-allocate",
 			 G_CALLBACK (tb_size_cb),
-			 gc_handle_for_pvec (&f->header), free_glib_gc_handle,
-			 0);
+			 gc_handle_for_pvec (&f->header),
+			 free_glib_gc_handle, 0);
 #ifdef HAVE_GTK3
   gsty = gtk_widget_get_style_context (x->toolbar_widget);
   gtk_style_context_add_class (gsty, "primary-toolbar");
@@ -5689,9 +5681,9 @@ xg_make_tool_item (struct frame *f,
       intptr_t ii = i;
       gpointer gi = (gpointer) ii;
 
-      g_signal_connect_data (G_OBJECT (wb), "clicked",
-			     G_CALLBACK (xg_tool_bar_callback),
-			     gi, 0, 0);
+      g_signal_connect (G_OBJECT (wb), "clicked",
+                        G_CALLBACK (xg_tool_bar_callback),
+                        gi);
 
       g_object_set_data (G_OBJECT (weventbox), XG_FRAME_DATA, (gpointer)f);
 
@@ -5718,14 +5710,14 @@ xg_make_tool_item (struct frame *f,
          rather than the GtkButton specific signals "enter" and
          "leave", so we can have only one callback.  The event
          will tell us what kind of event it is.  */
-      g_signal_connect_data (G_OBJECT (weventbox),
-			     "enter-notify-event",
-			     G_CALLBACK (xg_tool_bar_help_callback),
-			     gi, 0, 0);
-      g_signal_connect_data (G_OBJECT (weventbox),
-			     "leave-notify-event",
-			     G_CALLBACK (xg_tool_bar_help_callback),
-			     gi, 0, 0);
+      g_signal_connect (G_OBJECT (weventbox),
+                        "enter-notify-event",
+                        G_CALLBACK (xg_tool_bar_help_callback),
+                        gi);
+      g_signal_connect (G_OBJECT (weventbox),
+                        "leave-notify-event",
+                        G_CALLBACK (xg_tool_bar_help_callback),
+                        gi);
     }
 
   if (wbutton) *wbutton = wb;
