@@ -2265,6 +2265,7 @@ one trustfile (usually a CA bundle).  */)
   if (ret < GNUTLS_E_SUCCESS)
     return gnutls_make_error (ret);
 # ifdef WINDOWSNT
+  /* Avoid misinterpreting this as a gc-handle to be freed.  */
   gnutls_transport_set_ptr (state, NULL);
 # endif
   GNUTLS_INITSTAGE (proc) = GNUTLS_STAGE_INIT;
