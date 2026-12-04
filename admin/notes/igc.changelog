@@ -743,9 +743,8 @@
 	* src/w32fns.c (w32_msg_worker) [HAVE_MPS]: Call
 	w32_add_non_lisp_thread and w32_remove_non_lisp_thread.
 
-	* src/w32.c (emacs_gnutls_pull): Argument p is now a struct
-	Lisp_Process **.
-	(emacs_gnutls_push): Ditto.
+	* src/w32.c (emacs_gnutls_pull, emacs_gnutls_push): Argument p is
+	now a gc-handle.
 
 	* src/undo.c (struct weak_marker_table) [HAVE_MPS]: New struct.
 	(scrub_id_offset_pairs, signal_malformed_entry, scrub_undo_list)
@@ -939,11 +938,15 @@
 	(xg_im_context_commit): Adapt to use of gc_handles.
 	(xg_widget_style_updated): Ditto.
 
-	* src/gnutls.c (emacs_gnutls_handshake) [HAVE_MPS]: Adapt to
-	changes in struct Lisp_Process.  Use igc_xzalloc_ambig for
-	allocation.
-	(emacs_gnutls_deinit) [HAVE_MPS]: Use igc_xfree.  Adapt to changes
-	in struct Lisp_Process.
+	* src/gnutls.c (emacs_gnutls_handshake) [WINDOWSNT]: Use a
+	gc-handle as the first argument for emacs_gnutls_push and
+	emacs_gnutls_pull.
+	(emacs_gnutls_deinit) [WINDOWSNT]: Free the gc-handle.
+	(Fgnutls_boot) [WINDOWSNT]: Use gnutls_transport_set_ptr to
+	initialize the transport ptr to NULL.
+	(gnutls_transport_set_ptr, gnutls_transport_get_ptr) [WINDOWSNT]:
+	New DLL imports.
+	(gnutls_transport_set_ptr2) [WINDOWSNT]: Remove DLL import.
 
 	* src/gc-handles.[ch]: New files.
 
