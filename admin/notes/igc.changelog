@@ -625,9 +625,7 @@
 	(dump_buffer) [HAVE_MPS]: Dump_own_text.markers differently.
 	(dump_bool_vector) [HAVE_MPS]: dump_igc_start/finish_obj.
 	(dump_subr): Adapt call to dump_start_object to new signature.
-	(dump_subr): !!  #ifdef HAVE_NATIVE_COMP removals in the diff.  I
-	suspect these #ifdefs were added in master, and didn't find their
-	way to igc.  Use dump_field_lv for command_modes.
+	(dump_subr): Use dump_field_lv for command_modes.
 	(dump_vectorlike) [HAVE_MPS] && !USE_EPHEMERON_POOL: Add case for
 	PVEC_WEAK_HASH_TABLE.
 	(dump_vectorlike): Add case for PVEC_MODULE_GLOBAL_REFERENCE.  Use
