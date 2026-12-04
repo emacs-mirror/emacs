@@ -890,51 +890,32 @@
 	* src/gtkutil.c struct xg_frame_tb_info: Use gc_handles for
 	last_tool_bar and style.
 	(free_glib_gc_handle, free_gc_handle_callback): New functions.
-	(xg_list_insert, xg_list_remove) [HAVE_MPS]: Don't define.
+	(xg_list_insert, xg_list_remove, xg_menu_cb_list)
+	(xg_menu_item_cb_list): Delete definitions and all uses.  No
+	longer needed as gc-handles are now used to trace callback data.
 	(hierarchy_ch_cb, qttip_cb, xg_create_frame_widgets)
-	(xg_create_frame_outer_widgets) Adapt to use of gc_handles.  :
-	(xg_create_frame_outer_widgets): Use g_signal_connect_data instead
-	of g_signal_connect.
+	(xg_create_frame_outer_widgets): Adapt to use of gc_handles.  Use
+	g_signal_connect_data instead of g_signal_connect.
 	(xg_free_frame_widgets): free_gc_handle gc_handles for style and
 	last_tool_bar.
-	(create_dialog): Use g_signal_connect_data instead of
-	g_signal_connect.
-	(xg_get_file_with_chooser): Ditto.
 	(make_cl_data): Create gc_handles.
-	(make_cl_data) [HAVE_MPS]: Don't xg_list_insert ptrs.
 	(update_cl_data): free_gc_handles and make new ones.
-	(update_cl_data) [HAVE_MPS]: Don't xg_list_insert ptrs.
+	(unref_cl_data): free_gc_handles.
 	(xg_mark_data) [HAVE_MPS]: Don't define.
-	(xg_mark_data): Remove code that is not needed because of using GC
-	handles.
-	(menuitem_destroy_callback): Adapt to use of gc_handles.
-	(menuitem_highlight_callback): Ditto.
-	(make_menu_item): Ditto.
-	(xg_create_one_menuitem): Ditto.
-	(xg_create_one_menuitem): Use g_signal_connect_data instead of
-	g_signal_connect.
-	(menu_bar_button_pressed_cb): Adapt to use of gc_handles.
-	(create_menus): Ditto.
-	(create_menus): Use g_signal_connect_data instead of
-	g_signal_connect.
-	(xg_update_menu_item): Adapt to use of gc_handles.
-	(menubar_map_cb): Ditto.
-	(xg_update_frame_menubar): Ditto.
-	(xg_finish_scroll_bar_creation): Use g_signal_connect_data instead
-	of g_signal_connect.
-	(xg_finish_scroll_bar_creation): Adapt to use of gc_handles.
-	(draw_page): Ditto.
-	(xg_print_frames_dialog): Ditto, and use g_signal_connect_data.
-	(tb_size_cb): Adapt to use of gc_handles.
-	(xg_create_tool_bar): Ditto.
-	(xg_create_tool_bar): Use g_signal_connect_data.
-	(xg_make_tool_item): Ditto.
+	(xg_mark_data) [!HAVE_MPS]: Remove code that is not needed because
+	of using GC handles.
+	(menuitem_destroy_callback, menuitem_highlight_callback)
+	(make_menu_item, xg_create_one_menuitem, xg_create_one_menuitem)
+	(menu_bar_button_pressed_cb, create_menus, xg_update_menu_item)
+	(xg_update_frame_menubar, xg_finish_scroll_bar_creation)
+	(draw_page, xg_print_frames_dialog, xg_print_frames_dialog)
+	(tb_size_cb, xg_create_tool_bar, xg_make_tool_item)
 	(update_frame_tool_bar): Adapt to use of gc_handles.
-	(free_frame_tool_bar): free GC handles.
-	(xg_initialize) [HAVE_MPS]: Do not set some pointers to zero. !! I
-	don't know why.
-	(xg_im_context_commit): Adapt to use of gc_handles.
-	(xg_widget_style_updated): Ditto.
+	(free_frame_tool_bar): Free GC handles.
+	(xg_initialize): Remove code that initialized the no longer
+	existing variables xg_menu_cb_list and xg_menu_item_cb_list.
+	(xg_im_context_commit, xg_widget_style_updated): Adapt to use of
+	gc_handles.
 
 	* src/gnutls.c (emacs_gnutls_handshake) [WINDOWSNT]: Use a
 	gc-handle as the first argument for emacs_gnutls_push and
