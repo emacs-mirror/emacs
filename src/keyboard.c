@@ -8262,21 +8262,28 @@ kitty_kbd_proto_type_and_fold (struct input_event *buf)
     buf->kind = MULTIBYTE_CHAR_KEYSTROKE_EVENT;
 }
 
-/* If there are Kitty Keyboard Protocol escape sequences at the
-   beginning of `cbuf', store them in the keyboard buffer.  Return the
+/* If there is a Kitty Keyboard Protocol escape sequence at the
+   beginning of `cbuf', store it in the keyboard buffer and return the
    number of bytes of `cbuf' consumed.  Set `saw_quit' to true if the
    Kitty Keyboard Protocol input read contains a quit character.
-   Caller must initialize saw_quit.  */
+   If `cbuf' is entirely bytes that are possibly an incomplete Kitty
+   Keyboard Protocol escape sequence, return zero and set `carryover'
+   to true.  Caller must initialize `saw_quit' and `carryover'.  */
 
 static int
 kitty_kbd_proto_consume (const unsigned char *cbuf, int cbuf_len,
-			 struct tty_display_info *tty, bool *saw_quit)
+			 struct tty_display_info *tty, bool *saw_quit,
+			 bool *carryover)
 {
   /* Look for: CSI <code points> [; <modifiers> [; <text>]] <final>
      where <code points> is up to three colon-separated integers
      and <text> is arbitrarily many colon-separated integers.  */
   if (cbuf_len < 2 || !(cbuf[0] == '\033' && cbuf[1] == '['))
-    return 0;
+    {
+      if (cbuf_len == 1 && cbuf[0] == '\033')
+	  *carryover = true;
+	return 0;
+    }
   unsigned code1 = 0, code2 = 0, code3 = 0, mods = 0, final = 0,
     text = 0, i, cbuf_text_len = 0;
   unsigned *next = &code1;
@@ -8307,7 +8314,10 @@ kitty_kbd_proto_consume (const unsigned char *cbuf, int cbuf_len,
 	}
     }
   if (i == cbuf_len)
-    return 0;
+    {
+      *carryover = true;
+      return 0;
+    }
   /* Catch special case of just "CSI <final>" which should be handled
      like "CSI 1 <final>".  */
   else if (i == 2 && final)
@@ -8353,7 +8363,12 @@ kitty_kbd_proto_consume (const unsigned char *cbuf, int cbuf_len,
 	    }
 	}
       }
-  if (!final || (!code1 && !text) || (cbuf_text && !text))
+  if (!final)
+    {
+      *carryover = true;
+      return 0;
+    }
+  else if (!text && (!code1 || cbuf_text))
     return 0;
   int consumed = i + 1;
 
@@ -8727,6 +8742,13 @@ tty_read_avail_input (struct terminal *terminal,
   int nread = 0;
 #ifdef subprocesses
   int buffer_free = KBD_BUFFER_SIZE - kbd_buffer_nr_stored () - 1;
+  /* If tty->carryover turns out not to be the start of a valid Kitty
+     Keyboard Protocol sequence, then we treat it as tty->carryover_len
+     single-byte input events.
+     Therefore tty->carryover_len is an upper bound on how many events
+     we need to store in order to handle tty->carryover, and we'd better
+     not read anything more if we don't have space for even that.  */
+  buffer_free -= tty->carryover_len;
 
   if (kbd_on_hold_p () || buffer_free <= 0)
     return 0;
@@ -8796,25 +8818,40 @@ tty_read_avail_input (struct terminal *terminal,
     }
   if (n_to_read == 0)
     return 0;
-  if (n_to_read > sizeof cbuf)
-    n_to_read = sizeof cbuf;
+  if (n_to_read > sizeof cbuf - tty->carryover_len)
+    n_to_read = sizeof cbuf - tty->carryover_len;
 #elif defined USG || defined CYGWIN
   /* Read some input if available, but don't wait.  */
-  n_to_read = sizeof cbuf;
+  n_to_read = sizeof cbuf - tty->carryover_len;
   fcntl (fileno (tty->input), F_SETFL, O_NONBLOCK);
 #else
 # error "Cannot read without possibly delaying"
 #endif
 
+  unsigned char *cbuf_read_into = cbuf;
 #ifdef subprocesses
   /* Don't read more than we can store.  */
   if (n_to_read > buffer_free)
     n_to_read = buffer_free;
+
+  if (tty->carryover_len)
+    {
+      memcpy (cbuf, tty->carryover, tty->carryover_len);
+      cbuf_read_into += tty->carryover_len;
+    }
 #endif	/* subprocesses */
 
   /* Now read; for one reason or another, this will not block.
      NREAD is set to the number of chars read.  */
-  nread = emacs_read (fileno (tty->input), (char *) cbuf, n_to_read);
+  nread = emacs_read (fileno (tty->input), cbuf_read_into, n_to_read);
+#ifdef subprocesses
+  if (nread > 0)
+    {
+      nread += tty->carryover_len;
+      tty->carryover_len = 0;
+    }
+#endif
+
   /* POSIX infers that processes which are not in the session leader's
      process group won't get SIGHUPs at logout time.  BSDI adheres to
      this part standard and returns -1 from read (0) with errno==EIO
@@ -8853,14 +8890,23 @@ tty_read_avail_input (struct terminal *terminal,
     {
       int kitty_kbd_proto_consumed = 0;
       bool kitty_kbd_proto_saw_quit = false;
+      bool kitty_kbd_proto_carryover = false;
       if (!NILP (kitty_kbd_proto_p) && cbuf[i] == '\033')
 	 kitty_kbd_proto_consumed
 	   = kitty_kbd_proto_consume (cbuf + i, nread - i, tty,
-				      &kitty_kbd_proto_saw_quit);
+				      &kitty_kbd_proto_saw_quit,
+				      &kitty_kbd_proto_carryover);
       if (kitty_kbd_proto_saw_quit)
 	break;
       else if (kitty_kbd_proto_consumed)
 	i += kitty_kbd_proto_consumed - 1;
+      else if (kitty_kbd_proto_carryover
+	       && nread - i < TTY_CARRYOVER_SIZE)
+	{
+	  memcpy (tty->carryover, cbuf + i, nread - i);
+	  tty->carryover_len = nread - i;
+	  break;
+	}
       else
 	{
 	  struct input_event buf;
