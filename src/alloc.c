@@ -3963,6 +3963,7 @@ queue_doomed_finalizers (struct Lisp_Finalizer *dest,
       finalizer = next;
     }
 }
+#endif // not HAVE_MPS
 
 static Lisp_Object
 run_finalizer_handler (Lisp_Object args)
@@ -3983,6 +3984,8 @@ run_finalizer_function (Lisp_Object function)
   internal_condition_case_1 (call0, function, Qt, run_finalizer_handler);
   unbind_to (count, Qnil);
 }
+
+#ifndef HAVE_MPS
 
 static void
 run_finalizers (struct Lisp_Finalizer *finalizers)

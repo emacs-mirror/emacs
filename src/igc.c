@@ -4434,13 +4434,6 @@ finalize_subr (struct Lisp_Subr *subr)
 }
 #endif
 
-static Lisp_Object
-finalizer_handler (Lisp_Object args)
-{
-  add_to_log ("finalizer failed: %S", args);
-  return Qnil;
-}
-
 static void
 finalize_finalizer (struct Lisp_Finalizer *f)
 {
@@ -4449,11 +4442,7 @@ finalize_finalizer (struct Lisp_Finalizer *f)
     {
       f->function = Qnil;
       unchain_finalizer (f);
-      specpdl_ref count = SPECPDL_INDEX ();
-      ++number_finalizers_run;
-      specbind (Qinhibit_quit, Qt);
-      internal_condition_case_1 (call0, fun, Qt, finalizer_handler);
-      unbind_to (count, Qnil);
+      run_finalizer_function (fun);
     }
 }
 
