@@ -19,6 +19,11 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 
 #include <config.h>
 
+#ifdef HAVE_MPS
+# pragma GCC diagnostic push
+# pragma GCC diagnostic ignored "-Wunused-macros"
+#endif
+
 #ifdef HAVE_MALLOC_H
 # include <malloc.h>
 #endif
@@ -184,11 +189,6 @@ union emacs_align_type
   struct xwidget xwidget;
 #endif
 };
-
-#ifdef HAVE_MPS
-# pragma GCC diagnostic push
-# pragma GCC diagnostic ignored "-Wunused-macros"
-#endif	/* HAVE_MPS */
 
 /* MALLOC_SIZE_NEAR (N) is a good number to pass to malloc when
    allocating a block of memory with size close to N bytes.
