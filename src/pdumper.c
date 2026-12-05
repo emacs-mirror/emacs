@@ -2324,6 +2324,7 @@ dump_overlay (struct dump_context *ctx, const struct Lisp_Overlay *overlay)
   return offset;
 }
 
+#ifndef HAVE_MPS
 static void
 dump_field_finalizer_ref (struct dump_context *ctx,
                           void *out,
@@ -2337,12 +2338,13 @@ dump_field_finalizer_ref (struct dump_context *ctx,
                           Lisp_Vectorlike,
                           WEIGHT_NORMAL);
 }
+#endif
 
 static dump_off
 dump_finalizer (struct dump_context *ctx,
                 const struct Lisp_Finalizer *finalizer)
 {
-#if CHECK_STRUCTS && !defined (HASH_Lisp_Finalizer_7DACDD23C5)
+#if CHECK_STRUCTS && !defined (HASH_Lisp_Finalizer_2474158F30)
 # error "Lisp_Finalizer changed. See CHECK_STRUCTS comment in config.h."
 #endif
   START_DUMP_PVEC (ctx, &finalizer->header, struct Lisp_Finalizer, out);
@@ -2350,8 +2352,10 @@ dump_finalizer (struct dump_context *ctx,
      only Lisp field, finalizer->function, manually, so we can give it
      a low weight.  */
   dump_field_lv (ctx, out, finalizer, &finalizer->function, WEIGHT_NONE);
+#ifndef HAVE_MPS
   dump_field_finalizer_ref (ctx, out, finalizer, &finalizer->prev);
   dump_field_finalizer_ref (ctx, out, finalizer, &finalizer->next);
+#endif
   return finish_dump_pvec (ctx, &out->header);
 }
 
@@ -3545,6 +3549,7 @@ dump_charset_table (struct dump_context *ctx)
   return offset;
 }
 
+#ifndef HAVE_MPS
 static void
 dump_finalizer_list_head_ptr (struct dump_context *ctx,
                               struct Lisp_Finalizer **ptr)
@@ -3556,6 +3561,7 @@ dump_finalizer_list_head_ptr (struct dump_context *ctx,
        dump_object_for_offset (ctx,
 			       make_lisp_ptr (value, Lisp_Vectorlike)));
 }
+#endif
 
 static void
 dump_metadata_for_pdumper (struct dump_context *ctx)
@@ -4597,10 +4603,12 @@ types.  */)
   dump_roots (ctx);
 
   dump_charset_table (ctx);
+#ifndef HAVE_MPS
   dump_finalizer_list_head_ptr (ctx, &finalizers.prev);
   dump_finalizer_list_head_ptr (ctx, &finalizers.next);
   dump_finalizer_list_head_ptr (ctx, &doomed_finalizers.prev);
   dump_finalizer_list_head_ptr (ctx, &doomed_finalizers.next);
+#endif
   dump_drain_user_remembered_data_hot (ctx);
 
   /* We've already remembered all the objects to which GC roots point,

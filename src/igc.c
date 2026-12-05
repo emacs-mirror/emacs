@@ -133,7 +133,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>. */
 # ifndef HASH_Lisp_Overlay_AF021DC256
 #  error "struct Lisp_Overlay changed"
 # endif
-# ifndef HASH_Lisp_Finalizer_7DACDD23C5
+# ifndef HASH_Lisp_Finalizer_2474158F30
 #  error "struct Lisp_Finalizer changed"
 # endif
 # ifndef HASH_Lisp_Bignum_EC99943321
@@ -3253,8 +3253,6 @@ fix_finalizer (mps_ss_t ss, struct Lisp_Finalizer *f)
   MPS_SCAN_BEGIN (ss)
   {
     IGC_FIX_CALL_FN (ss, f, fix_vectorlike);
-    IGC_FIX12_PVEC (ss, &f->next);
-    IGC_FIX12_PVEC (ss, &f->prev);
   }
   MPS_SCAN_END (ss);
   return MPS_RES_OK;
@@ -4438,10 +4436,9 @@ static void
 finalize_finalizer (struct Lisp_Finalizer *f)
 {
   Lisp_Object fun = f->function;
-  if (!NILP (fun))
+  if (!NILP (fun))		/* FIXME: can fun ever be nil?  */
     {
       f->function = Qnil;
-      unchain_finalizer (f);
       run_finalizer_function (fun);
     }
 }

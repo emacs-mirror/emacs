@@ -484,6 +484,7 @@ tally_consing (ptrdiff_t nbytes)
   consing_until_gc -= nbytes;
 }
 
+#ifndef HAVE_MPS
 /* Head of a circularly-linked list of extant finalizers. */
 struct Lisp_Finalizer finalizers;
 
@@ -492,6 +493,7 @@ struct Lisp_Finalizer finalizers;
    not a local inside garbage_collect, in case we GC again while
    running finalizers.  */
 struct Lisp_Finalizer doomed_finalizers;
+#endif
 
 
 /************************************************************************
@@ -3895,6 +3897,7 @@ make_user_ptr (void (*finalizer) (void *), void *p)
 }
 #endif
 
+#ifndef HAVE_MPS
 static void
 init_finalizer_list (struct Lisp_Finalizer *head)
 {
@@ -3926,8 +3929,6 @@ unchain_finalizer (struct Lisp_Finalizer *finalizer)
       finalizer->prev = finalizer->next = NULL;
     }
 }
-
-#ifndef HAVE_MPS
 
 static void
 mark_finalizer_list (struct Lisp_Finalizer *head)
@@ -4021,8 +4022,10 @@ FUNCTION.  FUNCTION will be run once per finalizer object.  */)
   struct Lisp_Finalizer *finalizer
     = ALLOCATE_PSEUDOVECTOR (struct Lisp_Finalizer, function, PVEC_FINALIZER);
   finalizer->function = function;
+#ifndef HAVE_MPS
   finalizer->prev = finalizer->next = NULL;
   finalizer_insert (&finalizers, finalizer);
+#endif
   return make_lisp_ptr (finalizer, Lisp_Vectorlike);
 }
 
@@ -7539,17 +7542,11 @@ init_alloc_once_for_pdumper (void)
 {
 #ifndef HAVE_MPS
   mem_init ();
-#endif
   init_finalizer_list (&finalizers);
   init_finalizer_list (&doomed_finalizers);
+#endif
 #ifdef GMALLOC_REL_ALLOC
   refill_memory_reserve ();
-#endif
-#ifdef HAVE_MPS
-  igc_root_create_exact_ptr (&finalizers.next);
-  igc_root_create_exact_ptr (&finalizers.prev);
-  igc_root_create_exact_ptr (&doomed_finalizers.next);
-  igc_root_create_exact_ptr (&doomed_finalizers.prev);
 #endif
 }
 

@@ -3341,14 +3341,18 @@ struct Lisp_Finalizer
        FUNCTION when it is reachable _only_ through finalizers.  */
     Lisp_Object function;
 
+#ifndef HAVE_MPS
     /* Circular list of all active weak references.  */
     struct Lisp_Finalizer *prev;
     struct Lisp_Finalizer *next;
+#endif
   } GCALIGNED_STRUCT;
 
+#ifndef HAVE_MPS
 extern struct Lisp_Finalizer finalizers;
 extern struct Lisp_Finalizer doomed_finalizers;
 void unchain_finalizer (struct Lisp_Finalizer *finalizer);
+#endif
 
 INLINE bool
 FINALIZERP (Lisp_Object x)

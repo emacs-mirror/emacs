@@ -440,4 +440,21 @@ exited abnormally with code 255$"))))))
          (counts2 (funcall count-labels roots2)))
     (should (equal counts1 counts2))))
 
+(ert-deftest igc-tests-finalization ()
+  (let* ((finalizer1-called nil)
+         (finalizer2-called nil)
+         (finalizer2
+          (thread-join
+           (make-thread (lambda ()
+                          (ignore (make-finalizer
+                                   (lambda ()
+                                     (setq finalizer1-called t))))
+                          (make-finalizer
+                           (lambda ()
+                             (setq finalizer2-called t))))))))
+    (should (eq (type-of finalizer2) 'finalizer))
+    (igc-tests--collect)
+    (should finalizer1-called)
+    (should (not finalizer2-called))))
+
 ;;; igc-tests.el ends here.
