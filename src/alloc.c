@@ -200,7 +200,9 @@ union emacs_align_type
 
 enum
 {
-  /* The alignment guarantee for glibc malloc.  */
+  /* If glibc is in use, the alignment guarantee for malloc.
+     Otherwise, a small positive integer that may or may not help
+     performance a bit in MALLOC_SIZE_NEAR.  */
   GLIBC_MALLOC_ALIGNMENT =
 #if defined __i386 && 2 < __GLIBC__ + (26 <= __GLIBC_MINOR__)
     16
