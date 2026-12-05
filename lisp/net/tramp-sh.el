@@ -3600,31 +3600,34 @@ shell special characters but \"~\" and \"$\".
 
 Return the possibly modified list of FILES."
   (when files
-    (tramp-maybe-send-script
-     vec tramp-bundle-read-file-names "tramp_bundle_read_file_names")
-
-    (mapcar
-     (lambda (elt)
-      (tramp-set-file-property vec (car elt) "file-exists-p" (nth 1 elt))
-      (tramp-set-file-property vec (car elt) "file-readable-p" (nth 2 elt))
-      (tramp-set-file-property vec (car elt) "file-directory-p" (nth 3 elt))
-      (tramp-set-file-property vec (car elt) "file-executable-p" (nth 4 elt))
-      (car elt))
-     (with-current-buffer (tramp-get-connection-buffer vec)
-       ;; We cannot use `tramp-send-command-and-read', because this
-       ;; does not cooperate well with heredoc documents.
-       (unless (tramp-send-command-and-check
-		vec
-		(format
-		 "tramp_bundle_read_file_names %s <<'%s'\n%s\n%s\n"
-		 (if expand "expand" "")
-		 tramp-end-of-heredoc
-		 (mapconcat #'tramp-shell-quote-argument files "\n")
-		 tramp-end-of-heredoc))
-	 (tramp-error vec 'remote-file-error "%s" (tramp-get-buffer-string)))
-       ;; Read the expression.
-       (goto-char (point-min))
-       (read (current-buffer))))))
+    ;; We cannot use `tramp-send-command-and-read', because this
+    ;; does not cooperate well with heredoc documents.
+    (let ((result
+	   (plist-get
+	    (tramp-send-commands-batch
+	     vec
+	     (tramp-commands-for-script
+	      vec
+	      (format
+	       "tramp_bundle_read_file_names %s 2>%s <<'%s'\n%s\n%s"
+	       (if expand "expand" "")
+	       (tramp-get-remote-null-device vec)
+	       tramp-end-of-heredoc
+	       (mapconcat #'tramp-shell-quote-argument files "\n")
+	       tramp-end-of-heredoc)
+	      (list tramp-bundle-read-file-names
+		    "tramp_bundle_read_file_names")))
+	    :command)))
+      (unless (zerop (car result))
+	(tramp-error vec 'remote-file-error "%s" (cdr result)))
+      (mapcar
+       (lambda (elt)
+	 (tramp-set-file-property vec (car elt) "file-exists-p" (nth 1 elt))
+	 (tramp-set-file-property vec (car elt) "file-readable-p" (nth 2 elt))
+	 (tramp-set-file-property vec (car elt) "file-directory-p" (nth 3 elt))
+	 (tramp-set-file-property vec (car elt) "file-executable-p" (nth 4 elt))
+	 (car elt))
+       (read (cdr result))))))
 
 (defvar tramp-vc-registered-file-names nil
   "List used to collect file names, which are checked during `vc-registered'.")
@@ -3995,6 +3998,10 @@ Fall back to normal file name handler if no Tramp handler exists."
 
 ;;; Internal Functions:
 
+(defvar tramp--script-collector nil
+  "When non-nil, function called by `tramp-expand-script' for helper scripts.
+Called with (VEC SCRIPT NAME) instead of `tramp-maybe-send-script'.")
+
 (defun tramp-expand-script (vec script)
   "Expand SCRIPT with remote files or commands.
 \"%a\", \"%h\", \"%l\", \"%m\", \"%o\", \"%p\", \"%q\", \"%r\", \"%s\"
@@ -4016,9 +4023,10 @@ If VEC is nil, the respective local commands are used."
 		  (if vec (tramp-get-remote-awk vec) (executable-find "awk"))
 		  (throw 'wont-work nil))))
 	  (bundle (when (string-match-p (rx (| bol (not "%")) "%b") script)
-		    (tramp-maybe-send-script
-		     vec tramp-bundle-read-file-names
-		     "tramp_bundle_read_file_names")
+		    (funcall (or tramp--script-collector
+				 #'tramp-maybe-send-script)
+			     vec tramp-bundle-read-file-names
+			     "tramp_bundle_read_file_names")
 		    "tramp_bundle_read_file_names"))
 	  (hdmp (when (string-match-p (rx (| bol (not "%")) "%h") script)
 		  (or
@@ -4032,9 +4040,10 @@ If VEC is nil, the respective local commands are used."
 		      (concat "2>" null-device)))
 		  (throw 'wont-work nil))))
 	  (lispy (when (string-match-p (rx (| bol (not "%")) "%k") script)
-		   (tramp-maybe-send-script
-		    vec tramp-shell-print-quoted-string
-		    "tramp_shell_print_quoted_string")
+		   (funcall (or tramp--script-collector
+				#'tramp-maybe-send-script)
+			    vec tramp-shell-print-quoted-string
+			    "tramp_shell_print_quoted_string")
 		   "tramp_shell_print_quoted_string"))
 	  (ls (when (string-match-p (rx (| bol (not "%")) "%l") script)
 		(format "%s %s"
@@ -4086,6 +4095,16 @@ If VEC is nil, the respective local commands are used."
 	?a awk ?b bundle ?h hdmp ?k lispy ?l ls ?m test ?n dev ?o od
 	?p perl ?q test-e ?r readlink ?s stat ?t tmp ?y python)))))
 
+(defun tramp--script-definition (vec script name)
+  "Return the shell definition of NAME implemented as SCRIPT for VEC."
+  ;; In bash, leading TABs like in `tramp-bundle-read-file-names'
+  ;; could result in unwanted command expansion.  Avoid this.
+  (setq script (string-replace (make-string 1 ?\t) (make-string 8 ? ) script))
+  (unless (setq script (tramp-expand-script vec script))
+    (tramp-error
+     vec 'remote-file-error "Script %s is not applicable on remote host" name))
+  (format "%s () {\n%s\n}" name script))
+
 (defun tramp-maybe-send-script (vec script name)
   "Define a remote shell function NAME implemented as SCRIPT.
 Only send the definition if it has not already been done."
@@ -4096,22 +4115,45 @@ Only send the definition if it has not already been done."
     (unless (member name scripts)
       (with-tramp-progress-reporter
 	  vec 5 (format-message "Sending script `%s'" name)
-	;; In bash, leading TABs like in `tramp-bundle-read-file-names'
-	;; could result in unwanted command expansion.  Avoid this.
-	(setq script
-	      (string-replace (make-string 1 ?\t) (make-string 8 ? ) script))
-	;; Expand format specifiers.
-	(unless (setq script (tramp-expand-script vec script))
-	  (tramp-error
-	   vec 'remote-file-error
-	   (format "Script %s is not applicable on remote host" name)))
 	;; Send it.
-	(tramp-barf-unless-okay
-	 vec
-	 (format "%s () {\n%s\n}" name script)
-	 "Script %s sending failed" name)
+	(let ((tramp--script-collector nil))
+	  (tramp-barf-unless-okay
+	   vec (tramp--script-definition vec script name)
+	   "Script %s sending failed" name))
+	;; Refresh `scripts' in case `tramp-expand-script' sent a dependency.
+	(setq scripts (tramp-get-connection-property
+		       (tramp-get-connection-process vec) "scripts"))
 	(tramp-set-connection-property
 	 (tramp-get-connection-process vec) "scripts" (cons name scripts))))))
+
+(defun tramp-commands-for-script (vec command &rest scripts)
+  "Return the shell commands needed for COMMAND on VEC as a plist.
+SCRIPTS contains (SCRIPT NAME) pairs in dependency order.  Each
+definition that has yet to be sent is keyed by its function name.
+Helper scripts referenced by \"%b\" or \"%k\" during expansion are
+collected automatically before the script that uses them.
+Build the batch on the connection where it will be sent.
+COMMAND, if non-nil, is the final entry, keyed by :command.
+`tramp-send-commands-batch' records successful definitions in the
+connection property \"scripts\"."
+  (let (names commands)
+    (cl-labels
+	((add-script (v script name)
+	   (unless (or (member name names)
+		       (member name (tramp-get-connection-property
+				     (tramp-get-connection-process v)
+				     "scripts")))
+	     (let ((def (tramp--script-definition v script name)))
+	       (push name commands)
+	       (push def commands)
+	       (push name names)))))
+      (let ((tramp--script-collector #'add-script))
+	(pcase-dolist (`(,script ,name) scripts)
+	  (add-script vec script name))))
+    (when command
+      (push :command commands)
+      (push command commands))
+    (nreverse commands)))
 
 (defun tramp-run-test (vec switch localname)
   "Run `test' on the remote system VEC, given a SWITCH and a LOCALNAME.
@@ -4452,13 +4494,14 @@ process to set up.  VEC specifies the connection."
     (tramp-message vec 5 "Setting up remote shell environment")
 
     ;; Disable line editing.  Dump option settings in the traces.
-    (tramp-send-command
-     vec
-     (if (>= tramp-verbose 9) "set +o vi +o emacs -o" "set +o vi +o emacs") t)
-
     ;; Disable echo expansion.
-    (tramp-send-command
-     vec "stty -inlcr -onlcr -echo kill '^U' erase '^H'" t)
+    (tramp-send-commands-batch
+     vec
+     (list
+      :set (if (>= tramp-verbose 9)
+	       "set +o vi +o emacs -o" "set +o vi +o emacs")
+      :stty "stty -inlcr -onlcr -echo kill '^U' erase '^H'")
+     t)
     ;; Check whether the echo has really been disabled.  Some
     ;; implementations, like busybox of embedded GNU/Linux, don't
     ;; support disabling.
@@ -4479,13 +4522,43 @@ process to set up.  VEC specifies the connection."
   ;; check will be applied with the function kept in `tramp-config-check'.
   (tramp-message vec 5 "Checking system information")
   (let* ((old-uname (tramp-get-connection-property vec "uname"))
+	 ;; If we are in `make-process', we don't need to recompute.
+	 (reuse-uname (and old-uname
+			   (tramp-get-connection-property vec " process-name")))
+	 (default-path-p
+	  (with-current-buffer (tramp-get-connection-buffer vec)
+	    (and (not (tramp-get-connection-property
+		       (tramp-get-process vec) "remote-path"))
+		 (memq 'tramp-default-remote-path tramp-remote-path)
+		 (not (tramp-get-connection-property
+		       (tramp-get-process vec) "default-remote-path")))))
+	 (pipe-buf-p
+	  (not (tramp-get-connection-property vec "pipe-buf")))
+	 (probe
+	  (tramp-send-commands-batch
+	   vec
+	   (append
+	    (unless reuse-uname
+	      (list :uname "echo \\\"`uname -sr`\\\""))
+	    (list :eol "(echo foo ; echo bar)")
+	    (when default-path-p
+	      (list :path (format "echo \\\"`getconf PATH 2>%s`\\\""
+				  (tramp-get-remote-null-device vec))))
+	    (when pipe-buf-p
+	      (list :pipe-buf (format "getconf PIPE_BUF / 2>%s"
+				      (tramp-get-remote-null-device vec)))))
+	   t))
 	 (uname
-	  ;; If we are in `make-process', we don't need to recompute.
-	  (if (and old-uname (tramp-get-connection-property vec " process-name"))
-	      old-uname
-	    (tramp-set-connection-property
-	     vec "uname"
-	     (tramp-send-command-and-read vec "echo \\\"`uname -sr`\\\""))))
+	  (if reuse-uname old-uname
+	    (let* ((result (plist-get probe :uname))
+		   (value (and (zerop (car result))
+			       (ignore-errors (read (cdr result))))))
+	      (unless (stringp value)
+		(tramp-error
+		 vec 'remote-file-error
+		 "`uname -sr' does not return a valid Lisp expression: `%s'"
+		 (cdr result)))
+	      (tramp-set-connection-property vec "uname" value))))
 	 (config-check-function
 	  (buffer-local-value 'tramp-config-check (process-buffer proc)))
 	 (old-config-check
@@ -4518,6 +4591,18 @@ process to set up.  VEC specifies the connection."
       ;; We want to keep the password.
       (tramp-cleanup-connection vec t t)
       (throw 'uname-changed (tramp-maybe-open-connection vec)))
+
+    (when-let* ((path (plist-get probe :path))
+		((zerop (car path)))
+		(value (ignore-errors (read (cdr path))))
+		((stringp value)))
+      (tramp-set-connection-property
+       (tramp-get-process vec) "default-remote-path" value))
+    (when-let* ((pipe-buf (plist-get probe :pipe-buf))
+		((zerop (car pipe-buf)))
+		(value (ignore-errors (read (cdr pipe-buf))))
+		((natnump value)))
+      (tramp-set-connection-property vec "pipe-buf" value))
 
     ;; Dump /etc/os-release in the traces.
     (when (>= tramp-verbose 9)
@@ -4556,9 +4641,7 @@ process to set up.  VEC specifies the connection."
 	      cs-encode
 	      (coding-system-change-eol-conversion
 	       cs-encode (if (string-prefix-p "Darwin" uname) 'mac 'unix)))
-	(tramp-send-command vec "(echo foo ; echo bar)" t)
-	(goto-char (point-min))
-	(when (search-forward "\r" nil t)
+	(when (string-search "\r" (cdr (plist-get probe :eol)))
 	  (setq cs-decode (coding-system-change-eol-conversion cs-decode 'dos)))
 	(set-process-coding-system proc cs-decode cs-encode)
 	(tramp-message
@@ -4594,44 +4677,17 @@ process to set up.  VEC specifies the connection."
     ;; by bash, when detected.
     (tramp-find-shell vec)
 
-    ;; Disable unexpected output.
-    (tramp-send-command
-     vec
-     (format "mesg n 2>%s; biff n 2>%s"
-             (tramp-get-remote-null-device vec)
-             (tramp-get-remote-null-device vec))
-     t)
-
     ;; IRIX64 bash expands "!" even when in single quotes.  This
     ;; destroys our shell functions, we must disable it.  See
     ;; <https://stackoverflow.com/questions/3291692/irix-bash-shell-expands-expression-in-single-quotes-yet-shouldnt>.
     (when (string-prefix-p "IRIX64" uname)
       (tramp-send-command vec "set +H" t))
 
-    ;; Disable tab expansion.
-    (if (string-match-p tramp-bsd-unames uname)
-	(tramp-send-command vec "stty tabs" t)
-      (tramp-send-command vec "stty tab0" t))
-
-    ;; Set utf8 encoding.  Needed for macOS, for example.  This is
-    ;; non-POSIX, so we must expect errors on some systems.
-    (tramp-send-command
-     vec (concat "stty iutf8 2>" (tramp-get-remote-null-device vec)) t)
-
-    ;; Set `remote-tty' process property.
-    (let ((tty (tramp-send-command-and-read vec "echo \\\"`tty`\\\"" 'noerror)))
-      (unless (tramp-string-empty-or-nil-p tty)
-	(process-put proc 'remote-tty tty)
-	(tramp-set-connection-property proc "remote-tty" tty)))
-
-    ;; Dump stty settings in the traces.
-    (when (>= tramp-verbose 9)
-      (tramp-send-command vec "stty -a" t))
-
     ;; Set the environment.
     (tramp-message vec 5 "Setting default environment")
 
-    (let (unset vars)
+    (let ((null-device (tramp-get-remote-null-device vec))
+	  unset vars)
       (dolist (item (reverse
 		     (append `(,(tramp-get-remote-locale vec))
 			     (copy-sequence tramp-remote-process-environment))))
@@ -4640,18 +4696,39 @@ process to set up.  VEC specifies the connection."
 	(if (and (stringp (cdr item)) (not (string-empty-p (cdr item))))
 	    (push (format "%s %s" (car item) (cdr item)) vars)
 	  (push (car item) unset)))
-      (when vars
-	(tramp-send-command
-	 vec
-	 (format
-	  "while read var val; do export $var=\"$val\"; done <<'%s'\n%s\n%s"
-	  tramp-end-of-heredoc
-	  (string-join vars "\n")
-	  tramp-end-of-heredoc)
-	 t))
-      (when unset
-	(tramp-send-command
-	 vec (format "unset %s" (string-join unset " ")) t)))
+      (let* ((result
+	      (tramp-send-commands-batch
+	       vec
+	       (append
+		;; Disable unexpected output.
+		(list :mesg (format "mesg n 2>%s; biff n 2>%s"
+				    null-device null-device)
+		      ;; Disable tab expansion.
+		      :tabs (if (string-match-p tramp-bsd-unames uname)
+				"stty tabs" "stty tab0")
+		      ;; Set utf8 encoding.  Needed for macOS, for
+		      ;; example.  This is non-POSIX and may fail.
+		      :iutf8 (concat "stty iutf8 2>" null-device)
+		      :tty "echo \\\"`tty`\\\"")
+		;; Dump stty settings in the traces.
+		(when (>= tramp-verbose 9)
+		  (list :stty "stty -a"))
+		(when vars
+		  (list :vars
+			(format
+			 "while read var val; do export $var=\"$val\"; done <<'%s'\n%s\n%s"
+			 tramp-end-of-heredoc
+			 (string-join vars "\n")
+			 tramp-end-of-heredoc)))
+		(when unset
+		  (list :unset (format "unset %s" (string-join unset " ")))))
+	       t))
+	     (tty-result (plist-get result :tty))
+	     (tty (and (zerop (car tty-result))
+		       (ignore-errors (read (cdr tty-result))))))
+	(unless (tramp-string-empty-or-nil-p tty)
+	  (process-put proc 'remote-tty tty)
+	  (tramp-set-connection-property proc "remote-tty" tty))))
 
     ;; FIXME: This doesn't work with `tramp-test42-utf8' and "/ssh::tmp".
     ;; Set connection-local variable `command-line-max-length'.
@@ -5514,6 +5591,115 @@ function waits for output unless NOOUTPUT is set."
     (tramp-message vec 6 "%s" command)
     (tramp-send-string vec command)
     (unless nooutput (tramp-wait-for-output p))))
+
+(defun tramp--batch-command (commands separator)
+  "Return a compound shell command for COMMANDS using SEPARATOR.
+If a script definition (a string key) exits with non-zero status,
+skip the remaining commands in the batch."
+  (let ((body ""))
+    (cl-loop
+     for (command key) on (reverse commands) by #'cddr
+     do (setq body
+	      (if (and (stringp key) (not (string-empty-p body)))
+		  (format
+		   "%s\ncase $? in\n0) printf '\\n%s 0\\n'\n%s;;\n*) printf '\\n%s %%d\\n' $? ;;\nesac\n"
+		   command separator body separator)
+		(format "%s\nprintf '\\n%s %%d\\n' $?\n%s"
+			command separator body))))
+    (format "{\n%s}" body)))
+
+(defun tramp--batch-results (commands separator)
+  "Parse COMMANDS' output in the current buffer using SEPARATOR.
+Return the command keys and their (STATUS . OUTPUT) values as a plist.
+Stop after a failing script definition (a string key with a non-zero
+status), because the remote shell skips the remaining commands."
+  (let* ((status (rx (literal separator) " " (group (** 1 3 digit)) (? "\r") "\n"))
+	 (regexp (rx (? "\r") "\n" (regexp status)))
+	 ;; CRLF before and after the separator, a space and three digits.
+	 (overlap (+ (length separator) 8))
+	 (case-fold-search nil)
+	 results)
+    (goto-char (point-min))
+    (catch 'failed
+      (cl-loop
+       for (key _) on commands by #'cddr
+       for start = (point)
+       do
+       (unless
+	   (or (and (looking-at status) (goto-char (match-end 0)))
+	       ;; Bound the regexp search as in `tramp-search-regexp'.
+	       ;; Overlap chunks in case the separator straddles the limit.
+	       (cl-loop
+		for limit = (min (point-max) (+ (point) 4096))
+		thereis (re-search-forward regexp limit t)
+		while (< limit (point-max))
+		do (goto-char (- limit overlap))))
+	 (throw 'failed nil))
+       (let ((code (string-to-number (match-string 1)))
+	     (output (buffer-substring-no-properties
+		      start (match-beginning 0))))
+	 (push key results)
+	 (push (cons code output) results)
+	 (when (and (stringp key) (not (zerop code)))
+	   (cl-return))))
+      (nreverse results))))
+
+(defun tramp-send-commands-batch (vec commands &optional neveropen)
+  "Send the shell COMMANDS over the connection VEC in one round trip.
+COMMANDS is a plist with shell commands as values.  A string key names
+a shell function defined by its command.  Other keys are keywords.
+Optional argument NEVEROPEN, if non-nil, avoids opening the connection.
+Return a plist with the same keys and (STATUS . OUTPUT) values.
+Record successful shell function definitions.  If a shell function
+definition fails, stop running later commands in the batch and signal
+`remote-file-error'.  Non-script commands run in order regardless of
+preceding non-zero statuses.
+If remote echo is on, send the commands individually."
+  (when commands
+    (unless neveropen (tramp-maybe-open-connection vec))
+    (let ((proc (tramp-get-connection-process vec))
+	  (buffer (tramp-get-connection-buffer vec))
+	  results)
+      (if (tramp-get-connection-property proc "remote-echo")
+	  ;; The echoed command would interfere with the batch
+	  ;; separators.  Use Tramp's per-command echo handling.
+	  (cl-loop
+	   for (key command) on commands by #'cddr
+	   for status = (tramp-send-command-and-check vec command nil nil t)
+	   for output = (tramp-get-buffer-string buffer)
+	   do
+	   (when (stringp key)
+	     (unless (zerop status)
+	       (tramp-error
+		vec 'remote-file-error "Script %s sending failed: %s"
+		key output))
+	     (let ((p (tramp-get-connection-process vec)))
+	       (tramp-set-connection-property
+		p "scripts"
+		(cons key (tramp-get-connection-property p "scripts")))))
+	   (push key results)
+	   (push (cons status output) results)
+	   finally return (nreverse results))
+	(let ((separator (format "tramp_batch_%s" (random))))
+	  (tramp-send-command
+	   vec (tramp--batch-command commands separator) t)
+	  (setq results
+		(or (with-current-buffer buffer
+		      (tramp--batch-results commands separator))
+		    (tramp-error
+		     vec 'remote-file-error "Couldn't find batch output")))
+	  (cl-loop
+	   for (key result) on results by #'cddr
+	   when (stringp key) do
+	   (unless (zerop (car result))
+	     (tramp-error
+	      vec 'remote-file-error "Script %s sending failed: %s"
+	      key (cdr result)))
+	   (let ((p (tramp-get-connection-process vec)))
+	     (tramp-set-connection-property
+	      p "scripts"
+	      (cons key (tramp-get-connection-property p "scripts")))))
+	  results)))))
 
 (defun tramp-wait-for-output (proc &optional timeout)
   "Wait for output from remote command."

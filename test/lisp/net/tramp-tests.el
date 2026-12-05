@@ -72,6 +72,7 @@
 (declare-function project-mode-line-format "project")
 (declare-function tramp-bundle-read-file-names "tramp-sh")
 (declare-function tramp-check-remote-uname "tramp-sh")
+(declare-function tramp-commands-for-script "tramp-sh")
 (declare-function tramp-file-name-with-sudo "tramp-cmds")
 (declare-function tramp-find-executable "tramp-sh")
 (declare-function tramp-get-remote-chmod-h "tramp-sh")
@@ -80,6 +81,8 @@
 (declare-function tramp-get-remote-stat "tramp-sh")
 (declare-function tramp-list-tramp-buffers "tramp-cmds")
 (declare-function tramp-method-out-of-band-p "tramp-sh")
+(declare-function tramp-send-command "tramp-sh")
+(declare-function tramp-send-commands-batch "tramp-sh")
 (declare-function tramp-smb-get-localname "tramp-smb")
 (defvar ange-ftp-make-backup-files)
 (defvar auto-revert-remote-files)
@@ -6978,6 +6981,172 @@ INPUT, if non-nil, is a string sent to the process."
       (ignore-errors (delete-file tmp-name)))))
 
 (tramp--test-deftest-direct-async-process tramp-test35-exec-path)
+
+(ert-deftest tramp-test35-send-commands-batch ()
+  "Send independent commands in one batch on a shell connection."
+  (skip-unless (tramp--test-enabled))
+  (skip-unless (tramp--test-sh-p))
+  ;; We must refill the cache.  `file-truename' does it.
+  (file-truename ert-remote-temporary-file-directory)
+  ;; This tests the compound-command batch path, which is bypassed
+  ;; when remote echo is enabled.
+  (skip-unless
+   (not (tramp-get-connection-property
+	 (tramp-get-connection-process tramp-test-vec) "remote-echo")))
+  (should
+   (equal
+    (tramp-send-commands-batch
+     tramp-test-vec
+     '(:first "printf 'one\n'" :second "(exit 42)" :third "printf three"))
+    '(:first (0 . "one\n") :second (42 . "") :third (0 . "three")))))
+
+(ert-deftest tramp-test35-send-commands-batch-remote-echo ()
+  "Check status, output, and script failure when remote echo is enabled."
+  (skip-unless (tramp--test-enabled))
+  (skip-unless (tramp--test-sh-p))
+  (with-temp-buffer
+    (let ((buffer (current-buffer))
+	  (responses '("one\ntramp_exit_status 42\n" "tramp_exit_status 0\n"))
+	  (recorded nil)
+	  (sent nil))
+      (cl-letf (((symbol-function 'tramp-get-connection-buffer)
+		 (lambda (_vec) buffer))
+		((symbol-function 'tramp-get-connection-process)
+		 (lambda (_vec) 'mock-proc))
+		((symbol-function 'tramp-get-connection-property)
+		 (lambda (_proc property &optional _default)
+		   (cond ((equal property "remote-echo") t)
+			 ((equal property "scripts") recorded))))
+		((symbol-function 'tramp-set-connection-property)
+		 (lambda (_proc property value)
+		   (when (equal property "scripts")
+		     (setq recorded value))))
+		((symbol-function 'tramp-get-remote-null-device)
+		 (lambda (_vec) "/dev/null"))
+		((symbol-function 'tramp-send-command)
+		 (lambda (_vec command &optional _neveropen _nooutput)
+		   (push command sent)
+		   (should (string-suffix-p "echo tramp_exit_status $?" command))
+		   (with-current-buffer buffer
+		     (erase-buffer)
+		     (insert (pop responses))))))
+	(should (equal
+		 (tramp-send-commands-batch nil '(:first "one" :second ":") t)
+		 '(:first (42 . "one\n") :second (0 . ""))))
+	(should (string-empty-p (tramp-get-buffer-string buffer)))
+	(should-not responses)
+	;; A failing script definition stops before sending later commands.
+	(setq responses '("tramp_exit_status 0\n" "bad\ntramp_exit_status 29\n")
+	      sent nil)
+	(should (string-match-p
+		 "Script tramp_test_bad sending failed"
+		 (error-message-string
+		  (should-error
+		   (tramp-send-commands-batch
+		    nil
+		    '("tramp_test_ok" "ok"
+		      "tramp_test_bad" "bad"
+		      :after "should_not_run")
+		    t)
+		   :type 'remote-file-error))))
+	(should (equal recorded '("tramp_test_ok")))
+	(should (= (length sent) 2))
+	(should-not (seq-some (lambda (cmd) (string-search "should_not_run" cmd))
+			      sent))))))
+
+(ert-deftest tramp-test35-send-commands-batch-large-output ()
+  "Parse large output and separators crossing search limits."
+  (skip-unless (tramp--test-enabled))
+  (skip-unless (tramp--test-sh-p))
+  (with-temp-buffer
+    (let ((buffer (current-buffer))
+	  (large (make-string (* 128 1024) ?x)))
+      (cl-letf (((symbol-function 'tramp-get-connection-buffer)
+		 (lambda (_vec) buffer))
+		((symbol-function 'tramp-get-connection-property)
+		 (lambda (&rest _args) nil))
+		((symbol-function 'tramp-send-command)
+		 (lambda (_vec command &optional _neveropen _nooutput)
+		   (should (string-match (rx "tramp_batch_" (+ (any "-0-9")))
+					 command))
+		   (let ((separator (match-string 0 command)))
+		     (with-current-buffer buffer
+		       (erase-buffer)
+		       ;; This status line crosses the first search limit.
+		       ;; The large output contains no newlines.
+		       (insert (make-string 4094 ?x) "\r\n" separator " 127\r\n"
+			       separator " 0\n" "\n" separator " 0\n"
+			       large "\n" separator " 9\n"))))))
+	(should
+	 (equal (tramp-send-commands-batch
+		 nil '(:boundary ":" :empty-at-point ":" :empty ":" :large ":")
+		 t)
+		(list :boundary (cons 127 (make-string 4094 ?x))
+		      :empty-at-point '(0 . "") :empty '(0 . "")
+		      :large (cons 9 large))))))))
+
+(ert-deftest tramp-test35-commands-for-script ()
+  "Prepare scripts in order and stop on script definition failure."
+  (skip-unless (tramp--test-enabled))
+  (skip-unless (tramp--test-sh-p))
+  ;; We must refill the cache.  `file-truename' does it.
+  (file-truename ert-remote-temporary-file-directory)
+  (let* ((vec tramp-test-vec)
+	 (proc (tramp-get-connection-process vec))
+	 (script '("printf '%%s' hello" "tramp_test_hello"))
+	 (caller '("%k \"$1\"; tramp_test_hello" "tramp_test_caller")))
+    (unwind-protect
+	(with-tramp-saved-connection-property proc "scripts"
+	  ;; Drop `tramp_shell_print_quoted_string' from the saved list so
+	  ;; `%k' dependency collection is exercised without touching the host.
+	  (tramp-set-connection-property
+	   proc "scripts"
+	   (delete "tramp_shell_print_quoted_string"
+		   (copy-sequence (tramp-get-connection-property proc "scripts"))))
+	  (let ((commands (tramp-commands-for-script
+			   vec "tramp_test_caller hi" script caller script)))
+	    (should (equal (seq-take commands 2)
+			   '("tramp_test_hello"
+			     "tramp_test_hello () {\nprintf '%s' hello\n}")))
+	    (should (equal (nth 2 commands) "tramp_shell_print_quoted_string"))
+	    (should (equal (nth 4 commands) "tramp_test_caller"))
+	    (should (equal (nthcdr 6 commands)
+			   '(:command "tramp_test_caller hi")))
+	    (should-not (member "tramp_test_hello"
+				(tramp-get-connection-property proc "scripts")))
+	    (should-not (member "tramp_shell_print_quoted_string"
+				(tramp-get-connection-property proc "scripts")))
+	    ;; Failing script definition stops later commands and only caches
+	    ;; definitions that succeeded before the failure.
+	    (tramp-send-command vec "unset tramp_test_after")
+	    (should (string-match-p
+		     "Script tramp_test_failure sending failed"
+		     (error-message-string
+		      (should-error
+		       (tramp-send-commands-batch
+			vec '("tramp_test_ok" "tramp_test_ok () {\n:\n}"
+			      "tramp_test_failure" "(exit 29)"
+			      :after "tramp_test_after=ran"))
+		       :type 'remote-file-error))))
+	    (should (member "tramp_test_ok"
+			    (tramp-get-connection-property proc "scripts")))
+	    (should-not (member "tramp_test_failure"
+				(tramp-get-connection-property proc "scripts")))
+	    (should (equal (tramp-send-commands-batch
+			    vec '(:check "printf '%s' \"$tramp_test_after\""))
+			   '(:check (0 . ""))))
+	    ;; Successful batch defines all scripts and runs :command.
+	    (should (equal (plist-get (tramp-send-commands-batch vec commands)
+				      :command)
+			   '(0 . "\"hi\"hello")))
+	    (should (member "tramp_test_caller"
+			    (tramp-get-connection-property proc "scripts")))
+	    (should (member "tramp_shell_print_quoted_string"
+			    (tramp-get-connection-property proc "scripts")))
+	    (should-not (tramp-commands-for-script vec nil script caller))))
+      (tramp-send-command
+       vec
+       "unset -f tramp_test_ok tramp_test_hello tramp_test_caller; unset tramp_test_after"))))
 
 ;; This test is inspired by Bug#33781 and Bug#82027.
 (ert-deftest tramp-test35-remote-path ()
