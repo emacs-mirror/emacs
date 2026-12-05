@@ -2778,9 +2778,9 @@ and runs `compilation-filter-hook'."
               (unless comint-inhibit-carriage-motion
                 (comint-carriage-motion (process-mark proc) (point)))
               (set-marker (process-mark proc) (point))
+              (run-hooks 'compilation-filter-hook)
               ;; Update the number of errors in compilation-mode-line-errors
-              (compilation--ensure-parse (point))
-              (run-hooks 'compilation-filter-hook))
+              (compilation--ensure-parse (process-mark proc)))
 	  (goto-char pos)
           (narrow-to-region min max)
 	  (set-marker pos nil)
