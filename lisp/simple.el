@@ -11598,7 +11598,8 @@ killed."
       t)))
 
 (defsubst string-empty-p (string)
-  "Check whether STRING is empty."
+  "Check whether STRING is empty.
+A symbol is also allowed; its print name is used instead."
   (declare (pure t) (side-effect-free t))
   (string= string ""))
 
