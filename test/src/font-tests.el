@@ -183,5 +183,16 @@ expected font properties from parsing NAME.")
                   :family)
                  'name-with-lots-of-dashes)))
 
+(ert-deftest font-has-char-p ()
+  "Test the behavior of `font-has-char-p'."
+  (skip-unless (find-font (font-spec :script 'latin)))
+  (let* ((font-spec (font-spec :script 'latin))
+         (font-ent (find-font font-spec))
+         (font-obj (open-font font-ent)))
+    (should (font-has-char-p font-ent ?a))
+    (should (font-has-char-p font-obj ?a))
+    (should-error (font-has-char-p font-spec ?a)
+                  :type 'wrong-type-argument)))
+
 (provide 'font-tests)
 ;;; font-tests.el ends here.
