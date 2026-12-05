@@ -308,7 +308,10 @@ because calculating the exact number is very expensive.
 Whether the line is visible (if `selective-display' is t) has no effect;
 however, ^M is treated as end of line when `selective-display' is t.
 Text that has an invisible property is considered as having width 0, unless
-`buffer-invisibility-spec' specifies that it is replaced by an ellipsis.  */)
+`buffer-invisibility-spec' specifies that it is replaced by an ellipsis.
+The variable `column-ignore-props', which see, affects how columns are
+counted when text and overlay properties change the text appearance on
+display.  */)
   (void)
 {
   Lisp_Object temp;
@@ -1137,7 +1140,11 @@ middle of a tab character, either change it to spaces (when
 COLUMN (otherwise).  In addition, if FORCE is t, and the line is too short
 to reach COLUMN, add spaces/tabs to get there.
 
-The return value is the current column.  */)
+The return value is the current column.
+
+The variable `column-ignore-props', which see, affects how columns are
+counted when text and overlay properties change the text appearance on
+display.  */)
   (Lisp_Object column, Lisp_Object force)
 {
   ptrdiff_t pos, prev_pos, prev_bpos, prev_col;
