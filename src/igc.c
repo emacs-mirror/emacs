@@ -575,15 +575,10 @@ static const char *pvec_type_names[] = {
 #ifndef USE_EPHEMERON_POOL
   "PVEC_WEAK_HASH_TABLE",
 #endif
-#ifndef IN_MY_FORK
   "PVEC_OBARRAY",
-#endif
   "PVEC_TERMINAL",
   "PVEC_WINDOW_CONFIGURATION",
   "PVEC_SUBR",
-#ifdef IN_MY_FORK
-  "PVEC_PACKAGE",
-#endif
   "PVEC_OTHER",
   "PVEC_XWIDGET",
   "PVEC_XWIDGET_VIEW",
@@ -1578,11 +1573,7 @@ fix_symbol (mps_ss_t ss, struct Lisp_Symbol *sym)
     IGC_FIX12_OBJ (ss, &sym->u.s.name);
     IGC_FIX12_OBJ (ss, &sym->u.s.function);
     IGC_FIX12_OBJ (ss, &sym->u.s.plist);
-#ifdef IN_MY_FORK
-    IGC_FIX12_OBJ (ss, &sym->u.s.package);
-#else
     IGC_FIX12_HEADER (ss, &sym->u.s.next);
-#endif
     switch (sym->u.s.redirect)
       {
       case SYMBOL_PLAINVAL:
@@ -3332,7 +3323,6 @@ fix_global_ref (mps_ss_t ss, struct module_global_reference *r)
 }
 #endif
 
-#ifndef IN_MY_FORK
 static mps_res_t
 fix_obarray (mps_ss_t ss, struct Lisp_Obarray *o)
 {
@@ -3343,7 +3333,6 @@ fix_obarray (mps_ss_t ss, struct Lisp_Obarray *o)
   MPS_SCAN_END (ss);
   return MPS_RES_OK;
 }
-#endif
 
 #ifdef HAVE_TREE_SITTER
 static mps_res_t
@@ -3370,11 +3359,9 @@ fix_vector (mps_ss_t ss, struct Lisp_Vector *v)
   {
     switch (pseudo_vector_type (v))
       {
-#ifndef IN_MY_FORK
       case PVEC_OBARRAY:
 	IGC_FIX_CALL_FN (ss, v, fix_obarray);
 	break;
-#endif
 
       case PVEC_BUFFER:
 	IGC_FIX_CALL_FN (ss, v, fix_buffer);
@@ -3495,9 +3482,6 @@ fix_vector (mps_ss_t ss, struct Lisp_Vector *v)
       case PVEC_CLOSURE:
       case PVEC_RECORD:
       case PVEC_OTHER:
-#ifdef IN_MY_FORK
-      case PVEC_PACKAGE:
-#endif
 	IGC_FIX_CALL_FN (ss, v, fix_vectorlike);
 	break;
       }
@@ -4530,9 +4514,7 @@ finalize_vector (mps_addr_t v)
       finalize_finalizer (v);
       break;
 
-#ifndef IN_MY_FORK
     case PVEC_OBARRAY:
-#endif
     case PVEC_HASH_TABLE:
 #ifndef USE_EPHEMERON_POOL
     case PVEC_WEAK_HASH_TABLE:
@@ -4544,9 +4526,6 @@ finalize_vector (mps_addr_t v)
     case PVEC_SQLITE:
     case PVEC_TS_NODE:
     case PVEC_NORMAL_VECTOR:
-#ifdef IN_MY_FORK
-    case PVEC_PACKAGE:
-#endif
     case PVEC_WINDOW_CONFIGURATION:
     case PVEC_BUFFER:
     case PVEC_FRAME:
@@ -4643,9 +4622,7 @@ maybe_finalize (mps_addr_t ref, enum pvec_type tag)
       }
       break;
 
-#ifndef IN_MY_FORK
     case PVEC_OBARRAY:
-#endif
     case PVEC_HASH_TABLE:
 #ifndef USE_EPHEMERON_POOL
     case PVEC_WEAK_HASH_TABLE:
@@ -4672,9 +4649,6 @@ maybe_finalize (mps_addr_t ref, enum pvec_type tag)
     case PVEC_CHAR_TABLE:
     case PVEC_SUB_CHAR_TABLE:
     case PVEC_RECORD:
-#ifdef IN_MY_FORK
-    case PVEC_PACKAGE:
-#endif
     case PVEC_MODULE_GLOBAL_REFERENCE:
     case PVEC_BIGNUM:
       break;
