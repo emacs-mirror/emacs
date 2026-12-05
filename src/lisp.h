@@ -4234,9 +4234,6 @@ record_in_backtrace (Lisp_Object function, Lisp_Object *args, ptrdiff_t nargs)
    N next conditions.  */
 
 enum handlertype {
-#ifdef HAVE_MPS
-  HANDLER_FREE,			/* Used to mark popped handlers.  */
-#endif
   CATCHER,                      /* Entry for 'catch'.
                                    'tag_or_ch' holds the catch's tag.
                                    'val' holds the retval during longjmp.  */

@@ -50,7 +50,7 @@ void igc_destroy_global_ref (struct module_global_reference *ref);
 #endif
 
 struct Lisp_Buffer_Local_Value *igc_make_blv (void);
-struct handler *igc_make_handler (void);
+void *igc_alloc_handler (void);
 void *igc_xzalloc_ambig (size_t size, const char *label);
 void *igc_realloc_ambig (void *block, size_t size);
 #ifdef ENABLE_CHECKING

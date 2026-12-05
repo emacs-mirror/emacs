@@ -825,7 +825,7 @@ run_thread (void *state)
      which would otherwise leak every time we unwind back to top-level.   */
 #ifdef HAVE_MPS
   self->gc_info = igc_thread_add (self);
-  handlerlist_sentinel = igc_make_handler ();
+  handlerlist_sentinel = igc_alloc_handler ();
 #else
   handlerlist_sentinel = xzalloc (sizeof (struct handler));
 #endif
@@ -858,8 +858,8 @@ run_thread (void *state)
        c_next = c->nextfree;
 #ifndef HAVE_MPS
        xfree (c);
-#else
-       /* handlers are reclaimed by the GC  */
+#elif !(defined DARWIN_OS && defined __arm64__)
+       igc_xfree (c);
 #endif
      }
 

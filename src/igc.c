@@ -2246,12 +2246,6 @@ fix_handler (mps_ss_t ss, struct handler *h)
     IGC_FIX12_OBJ (ss, &h->val);
     IGC_FIX12_HEADER (ss, &h->next);
     IGC_FIX12_HEADER (ss, &h->nextfree);
-    /* We don't trace the jmp_buf h->jmp because we assume that it only
-       contains references to objects that are already pinned.
-       Specifically, we assume that the jmp_buf contains only the values
-       of callee-saved registers and that the values of the registers
-       are either still in registers or have been saved to the stack by
-       some callee.  */
   }
   MPS_SCAN_END (ss);
   return MPS_RES_OK;
@@ -5507,10 +5501,19 @@ igc_make_blv (void)
   return blv;
 }
 
-struct handler*
-igc_make_handler (void)
+void *
+igc_alloc_handler (void)
 {
+#if defined DARWIN_OS && defined __arm64__
+  /* This was changed to use malloc and a root for Windows 64-bit,
+     AFAIU.  I don't understand why it is necessary on macOS/arm64, it
+     produces ~700 roots, and I did not have a problem using MPS
+     memory from the beginning.  Don't rock the boat too much, so only
+     for the case I know. --gerd  */
   struct handler *h = alloc (sizeof *h, IGC_OBJ_HANDLER);
+#else
+  struct handler *h = igc_xzalloc_ambig (sizeof *h, "handler");
+#endif
   return h;
 }
 
