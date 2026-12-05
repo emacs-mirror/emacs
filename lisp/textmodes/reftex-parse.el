@@ -1116,13 +1116,12 @@ the value given to the title key in the optional argument."
    ;; No list, check if there is context in the optional argument.
    ;; Currently, only the `title' key of \Clause and \SubClause macros
    ;; from contract.sty is recognized.
-   ((and (member (reftex-match-string 3) '("Clause" "SubClause"))
-         (save-excursion
-           (goto-char (match-beginning 3))
-           (looking-at-p "\\(?:Sub\\)?Clause[ \t]*\\[[^]]*?title[ \t]*=[ \t{]*")))
+   ((save-excursion
+      (goto-char (match-beginning 0))
+      (looking-at-p "[ \t]*\\\\\\(?:Sub\\)?Clause[ \t]*\\[[^]]*?title[ \t]*=[ \t{]*"))
     (save-excursion
       (save-match-data
-        (re-search-backward "title[ \t]*=[ \t{]*" (match-beginning 3) t)
+        (re-search-backward "title[ \t]*=[ \t{]*" (match-beginning 0) t)
         (goto-char (match-end 0))
         (buffer-substring-no-properties
          (point)
