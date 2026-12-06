@@ -247,11 +247,33 @@ Type \\`?' to see the mode's help."
   (display-buffer "*igc*")
   (message "Type `?' in the *igc* buffer for help"))
 
-(defun igc--roots-diff (i1 i2)
-  (cl-loop for (l1 t1 n1 s1) in i1
-	   for (_l2 _t2 n2 s2) in i2
-	   when (and n1 n2 s1 s2 (/= n1 n2))
-	   collect (list l1 t1 (- n1 n2) (and s1 (- s1 s2)))))
+(defun igc--roots-diff (old new)
+  "Return the difference between root lists OLD and NEW."
+  (cl-labels
+      ((entry-diff (o n)
+         ;; O and N are entries or nil; at least one is non-nil.
+         ;; Returns a list of one result entry, or nil if unchanged.
+         (let* ((on (if o (nth 2 o) 0))
+                (nn (if n (nth 2 n) 0))
+                (ob (if o (nth 3 o) 0))
+                (nb (if n (nth 3 n) 0))
+                (dn (- nn on))
+                (db (and ob nb (- nb ob))))
+           (unless (and (zerop dn)
+                        (or (eql db 0) (and (null ob) (null nb))))
+             (list (list (car (or n o))
+                         (cadr (or n o))
+                         dn
+                         db)))))
+       (diff-new (n)
+         ;; Entry N from NEW, compared with its counterpart in OLD.
+         (entry-diff (assoc (car n) old) n))
+       (diff-old-only (o)
+         ;; Entry O from OLD, only if NEW has no entry for its label.
+         (unless (assoc (car o) new)
+           (entry-diff o nil))))
+    (append (mapcan #'diff-new new)
+            (mapcan #'diff-old-only old))))
 
 (defvar igc--roots-a nil
   "IGC roots snapshot A.  Used for debugging statistics.")
