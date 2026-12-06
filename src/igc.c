@@ -985,6 +985,7 @@ struct igc_thread
   mps_ap_t ephemeron_ap;
 #endif
   mps_ap_t immovable_ap;
+  mps_ap_t handler_ap;
 
   /* Quick access to the roots used for bytecode stack and control
      stack.  */
@@ -1050,6 +1051,8 @@ struct igc
 #endif
   mps_fmt_t immovable_fmt;
   mps_pool_t immovable_pool;
+  mps_fmt_t handler_fmt;
+  mps_pool_t handler_pool;
 
   /* Registered roots.  */
   struct igc_root_list *roots;
@@ -2246,6 +2249,12 @@ fix_handler (mps_ss_t ss, struct handler *h)
     IGC_FIX12_OBJ (ss, &h->val);
     IGC_FIX12_HEADER (ss, &h->next);
     IGC_FIX12_HEADER (ss, &h->nextfree);
+    /* We don't trace the jmp_buf h->jmp because we assume that it only
+       contains references to objects that are already pinned.
+       Specifically, we assume that the jmp_buf contains only the values
+       of callee-saved registers and that the values of the registers
+       are either still in registers or have been saved to the stack by
+       some callee.  */
   }
   MPS_SCAN_END (ss);
   return MPS_RES_OK;
@@ -3892,6 +3901,14 @@ create_thread_aps (struct igc_thread *t)
   res = create_ephemeron_ap (&t->ephemeron_ap, gc->ephemeron_pool);
   IGC_CHECK_RES (res);
 #endif
+  if (alignof (struct handler) != IGC_ALIGN)
+    {
+      res = mps_ap_create_k (&t->handler_ap, gc->handler_pool,
+			     mps_args_none);
+      IGC_CHECK_RES (res);
+    }
+  else
+    t->handler_ap = t->dflt_ap;
 }
 
 static struct igc_thread_list *
@@ -4965,13 +4982,15 @@ thread_ap (enum igc_obj_type type)
     case IGC_OBJ_FACE:
     case IGC_OBJ_FACE_CACHE:
     case IGC_OBJ_BLV:
-    case IGC_OBJ_HANDLER:
       return t->d.dflt_ap;
 
     case IGC_OBJ_STRING_DATA:
     case IGC_OBJ_FLOAT:
     case IGC_OBJ_BYTES:
       return t->d.leaf_ap;
+
+    case IGC_OBJ_HANDLER:
+      return t->d.handler_ap;
     }
   emacs_abort ();
 }
@@ -5501,19 +5520,12 @@ igc_make_blv (void)
   return blv;
 }
 
-void *
-igc_alloc_handler (void)
+struct handler*
+igc_make_handler (void)
 {
-#if defined DARWIN_OS && defined __arm64__
-  /* This was changed to use malloc and a root for Windows 64-bit,
-     AFAIU.  I don't understand why it is necessary on macOS/arm64, it
-     produces ~700 roots, and I did not have a problem using MPS
-     memory from the beginning.  Don't rock the boat too much, so only
-     for the case I know. --gerd  */
+  static_assert (sizeof (struct handler) % alignof (struct handler) == 0);
   struct handler *h = alloc (sizeof *h, IGC_OBJ_HANDLER);
-#else
-  struct handler *h = igc_xzalloc_ambig (sizeof *h, "handler");
-#endif
+  eassert (addr_is_aligned (h, alignof (struct handler)));
   return h;
 }
 
@@ -5969,13 +5981,13 @@ make_arena (struct igc *gc)
 }
 
 static mps_fmt_t
-make_dflt_fmt (struct igc *gc)
+make_dflt_fmt_2 (struct igc *gc, size_t align)
 {
   mps_res_t res;
   mps_fmt_t fmt;
   MPS_ARGS_BEGIN (args)
   {
-    MPS_ARGS_ADD (args, MPS_KEY_FMT_ALIGN, IGC_ALIGN);
+    MPS_ARGS_ADD (args, MPS_KEY_FMT_ALIGN, align);
     /* Don't use in-band headers.  I suspect they have problems,
        specifically amcSegScanNailedRange calls NailboardGet with a
        client address, which calls NailboardGet, and one can see that
@@ -5992,6 +6004,18 @@ make_dflt_fmt (struct igc *gc)
   MPS_ARGS_END (args);
   IGC_CHECK_RES (res);
   return fmt;
+}
+
+static mps_fmt_t
+make_dflt_fmt (struct igc *gc)
+{
+  return make_dflt_fmt_2 (gc, IGC_ALIGN);
+}
+
+static mps_fmt_t
+make_handler_fmt (struct igc *gc)
+{
+  return make_dflt_fmt_2 (gc, alignof (struct handler));
 }
 
 static mps_pool_t
@@ -6073,6 +6097,11 @@ make_igc (void)
 #endif
   gc->immovable_fmt = make_dflt_fmt (gc);
   gc->immovable_pool = make_pool_amc (gc, gc->immovable_fmt);
+  if (alignof (struct handler) != IGC_ALIGN)
+    {
+      gc->handler_fmt = make_handler_fmt (gc);
+      gc->handler_pool = make_pool_amc (gc, gc->handler_fmt);
+    }
 
   root_create_buffer (gc, &buffer_defaults);
   root_create_buffer (gc, &buffer_local_symbols);
