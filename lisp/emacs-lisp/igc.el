@@ -248,10 +248,10 @@ Type \\`?' to see the mode's help."
   (message "Type `?' in the *igc* buffer for help"))
 
 (defun igc--roots-diff (i1 i2)
-  (cl-loop for (t1 n1 s1) in i1
-	   for (_t2 n2 s2) in i2
+  (cl-loop for (l1 t1 n1 s1) in i1
+	   for (_l2 _t2 n2 s2) in i2
 	   when (and n1 n2 s1 s2 (/= n1 n2))
-	   collect (list t1 (- n1 n2) (and s1 (- s1 s2)))))
+	   collect (list l1 t1 (- n1 n2) (and s1 (- s1 s2)))))
 
 (defvar igc--roots-a nil
   "IGC roots snapshot A.  Used for debugging statistics.")
@@ -285,7 +285,7 @@ Type \\`?' to see the mode's help."
                  (puthash label
                           (list label type (1+ n)
                                 (and size
-                                     (+ size (- end start))) h)
+                                     (+ size (- end start))))
                           h)
                (puthash label
                         (list label type 1 (and end (- end start)))
@@ -302,7 +302,7 @@ Type \\`?' to see the mode's help."
 
 (defun igc--roots-info-to-display ()
   (cl-ecase igc--roots-display-mode
-    (diff (igc--roots-diff igc--b igc--a))
+    (diff (igc--roots-diff igc--roots-b igc--roots-a))
     (a igc--roots-a)
     (b igc--roots-b)))
 
