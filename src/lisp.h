@@ -5125,8 +5125,10 @@ void *hash_table_alloc_bytes (ptrdiff_t nbytes)
   ATTRIBUTE_MALLOC_SIZE ((1))
   ATTRIBUTE_DEALLOC (hash_table_free_bytes, 1) ATTRIBUTE_RETURNS_NONNULL;
 
-Lisp_KV_Vector hash_table_alloc_kv (void *h, ptrdiff_t nobjs);
 void hash_table_free_kv (void *h, Lisp_KV_Vector p, ptrdiff_t nobjs);
+Lisp_KV_Vector hash_table_alloc_kv (void *h, ptrdiff_t nobjs)
+  ATTRIBUTE_MALLOC
+  ATTRIBUTE_DEALLOC (hash_table_free_kv, 1) ATTRIBUTE_RETURNS_NONNULL;
 
 /* Defined in gmalloc.c.  */
 #ifdef GMALLOC_REL_ALLOC
