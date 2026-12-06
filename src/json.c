@@ -17,6 +17,12 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 
+/* Work around <https://gcc.gnu.org/bugzilla/show_bug.cgi?id=129344>.
+   This must come before even <config.h> to pacify GCC.  */
+#if 14 <= __GNUC__
+# pragma GCC diagnostic ignored "-Wanalyzer-infinite-loop"
+#endif
+
 #include <config.h>
 
 #include <errno.h>
