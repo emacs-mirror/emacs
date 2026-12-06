@@ -3044,7 +3044,7 @@ extern hash_hash_t weak_hash_from_key (struct Lisp_Weak_Hash_Table *h, Lisp_Obje
                    *dohash_##k##_##v##_end = dohash_##k##_##v##_k	\
                                              + HASH_TABLE_SIZE (h),	\
 		   *dohash_##k##_##v##_base = dohash_##k##_##v##_k,     \
-		   k, MAYBE_UNUSED v;					\
+		   k, v MAYBE_UNUSED;					\
        dohash_##k##_##v##_k < dohash_##k##_##v##_end			\
 	 && (k = dohash_##k##_##v##_k[0],				\
 	     v = dohash_##k##_##v##_v[0],				\
@@ -3063,7 +3063,7 @@ extern hash_hash_t weak_hash_from_key (struct Lisp_Weak_Hash_Table *h, Lisp_Obje
 # define DOHASH(h, k, v)                                            \
   for (Lisp_Object _dohash_i = make_fixnum (0),                     \
 		   _dohash_end = make_fixnum (HASH_TABLE_SIZE (h)), \
-		   k, MAYBE_UNUSED v;				    \
+		   k, v MAYBE_UNUSED;				    \
        XFIXNUM (_dohash_i) < XFIXNUM (_dohash_end)                  \
        && (k = HASH_KEY (h, XFIXNUM (_dohash_i)),                   \
 	  v = HASH_VALUE (h, XFIXNUM (_dohash_i)), true);           \
@@ -3079,7 +3079,7 @@ extern hash_hash_t weak_hash_from_key (struct Lisp_Weak_Hash_Table *h, Lisp_Obje
                    *dohash_##k##_##v##_end = dohash_##k##_##v##_kv	\
                                              + 2 * HASH_TABLE_SIZE (h),	\
 	           *dohash_##k##_##v##_base = dohash_##k##_##v##_kv,	\
-		   k, MAYBE_UNUSED v;					\
+		   k, v MAYBE_UNUSED;					\
        dohash_##k##_##v##_kv < dohash_##k##_##v##_end			\
        && (k = dohash_##k##_##v##_kv[0],				\
            v = dohash_##k##_##v##_kv[1],				\
