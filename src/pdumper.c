@@ -2903,7 +2903,7 @@ dump_hash_table_kv_part (struct dump_context *ctx,
 static dump_off
 dump_hash_table (struct dump_context *ctx, Lisp_Object object)
 {
-#if CHECK_STRUCTS && !defined HASH_Lisp_Hash_Table_6E179645B8
+#if CHECK_STRUCTS && !defined HASH_Lisp_Hash_Table_A3CED61F36
 # error "Lisp_Hash_Table changed. See CHECK_STRUCTS comment in config.h."
 #endif
   const struct Lisp_Hash_Table *hash_in = XHASH_TABLE (object);
@@ -2927,7 +2927,9 @@ dump_hash_table (struct dump_context *ctx, Lisp_Object object)
   DUMP_FIELD_COPY (out, hash, mutable);
   DUMP_FIELD_COPY (out, hash, frozen_test);
   dump_field_fixup_later (ctx, out, hash, &hash->kv);
+#ifndef HAVE_MPS
   eassert (hash->next_weak == NULL);
+#endif
   dump_off offset = finish_dump_pvec (ctx, &out->header);
   dump_hash_table_kv_part (ctx, offset, hash);
   return offset;

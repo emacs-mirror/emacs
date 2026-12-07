@@ -2871,10 +2871,12 @@ struct Lisp_Hash_Table
      for recursive attempts to mutate it.  */
   bool_bf mutable : 1;
 
+#ifndef HAVE_MPS
   /* Next weak hash table if this is a weak hash table.  The head of
      the list is in weak_hash_tables.  Used only during garbage
      collection --- at other times, it is NULL.  */
   struct Lisp_Hash_Table *next_weak;
+#endif
 } GCALIGNED_STRUCT;
 
 #if defined HAVE_MPS && !defined USE_EPHEMERON_POOL

@@ -5015,7 +5015,9 @@ make_hash_table (const struct hash_table_test *test, EMACS_INT size,
       h->next_free = 0;
     }
 
+#ifndef HAVE_MPS
   h->next_weak = NULL;
+#endif
   h->mutable = true;
   return make_lisp_hash_table (h);
 }
