@@ -43,6 +43,7 @@
 ;;   005   Non-zero `visual-wrap-extra-indent'.
 ;;   006   markdown-ts-mode + `markdown-ts-hide-markup' (real-world repro).
 ;;   007   org-table-style `|' prefix (regression check for bug#73882).
+;;   008   Buffer narrowing (bug#82120).
 
 ;;; Code:
 
@@ -415,6 +416,25 @@ Sample table:
 | banana |   |   |   |   |
 "))
     (visual-wrap-test--show buf)))
+
+(defun visual-wrap-test-008 ()
+  "Test buffer narrowing.  See banner in the test buffer."
+  (interactive)
+  (let ((buf (visual-wrap-test--prepare "*visual-wrap-test-008*")))
+    (with-current-buffer buf
+      (insert (propertize "actual text" 'display "\
+visual-wrap-test-008 — buffer narrowing (bug#82120).
+========================================================================
+
+This buffer has been narrowed so that it's restricted to some text with
+a `display' property that continues before and after the narrowed
+region.  Prior to the fix for bug#82120, this caused a hang when
+`visual-wrap-prefix-mode' was enabled."))
+      (narrow-to-region 2 4))
+    (switch-to-buffer buf)
+    (redisplay t)
+    (visual-wrap-prefix-mode 1)
+    (insert "\n\nIf you can see this text, then the hang didn't occur.")))
 
 (provide 'visual-wrap-test)
 

@@ -262,8 +262,9 @@ by `visual-wrap-extra-indent'."
       ;; logic `handle_single_display_spec' in xdisp.c uses for
       ;; determining what text to replace.  See bug#73600.
       (goto-char (next-single-char-property-change (pos-eol) 'display))
-      (while (not (visual-wrap--display-property-safe-p
-                   (get-char-property (point) 'display)))
+      (while (not (or (eobp)
+                      (visual-wrap--display-property-safe-p
+                       (get-char-property (point) 'display))))
         (goto-char (next-single-char-property-change (point) 'display)))
       (unless (bolp) (forward-line 1))))
   `(jit-lock-bounds ,beg . ,end))
