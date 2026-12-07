@@ -1535,16 +1535,35 @@ composition_update_it (struct composition_it *cmp_it, ptrdiff_t charpos, ptrdiff
       glyph = LGSTRING_GLYPH (gstring, cmp_it->from);
       cmp_it->nchars = LGLYPH_TO (glyph) + 1 - from;
       cmp_it->nbytes = 0;
-      int column_width = 1;
+      int column_width = 1;  /* for TTY frames */
       /* Compute column width for GUI frames.  */
       if (FONT_OBJECT_P (LGSTRING_FONT (gstring))
 	  && cmp_it->parent_it
 	  && cmp_it->parent_it->f)
-	column_width = FRAME_COLUMN_WIDTH (cmp_it->parent_it->f);
+	{
+	  struct font *gstring_font = XFONT_OBJECT (LGSTRING_FONT (gstring));
+	  column_width = 0;
+	  /* Use the width of GSTRING's font, if possible. */
+	  if (gstring_font)
+	    {
+	      column_width = gstring_font->average_width;
+	      if (column_width <= 0)
+		column_width = gstring_font->space_width;
+	    }
+	  /* Fall back to the frame's default font width.  */
+	  if (column_width <= 0)
+	    column_width = FRAME_COLUMN_WIDTH (cmp_it->parent_it->f);
+	}
       cmp_it->width = composition_gstring_width (gstring, cmp_it->from,
 						 cmp_it->to, NULL);
       /* We need width in column units!  */
-      cmp_it->width /= column_width;
+      if (column_width > 1 && cmp_it->width > 0)
+	{
+	  /* Round to the nearest integer.  */
+	  cmp_it->width = (double)cmp_it->width / column_width + 0.5;
+	  /* Non-zero glyph width should yield at least 1 column.  */
+	  cmp_it->width = max (1, cmp_it->width);
+	}
 
       for (i = cmp_it->nchars - 1; i >= 0; i--)
 	{
