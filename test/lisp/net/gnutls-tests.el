@@ -305,5 +305,16 @@
                   (should-not (gnutls-tests-hexstring-equal data reverse))
                   (should (gnutls-tests-hexstring-equal input reverse)))))))))))
 
+(ert-deftest gnutls-tests-bye-invalid-session ()
+  "Calling `gnutls-bye' on a non-TLS process must not crash."
+  (skip-unless (gnutls-available-p))
+  (let ((proc (make-pipe-process :name "gnutls-bye-test" :buffer nil)))
+    (unwind-protect
+        (progn
+          (should (eq (gnutls-bye proc nil) 'gnutls-e-invalid-session))
+          (should (eq (gnutls-bye proc t) 'gnutls-e-invalid-session)))
+      (delete-process proc))))
+
+
 (provide 'gnutls-tests)
 ;;; gnutls-tests.el ends here
