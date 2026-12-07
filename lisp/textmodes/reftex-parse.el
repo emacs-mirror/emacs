@@ -508,7 +508,18 @@ place!"
                     (reftex-context-substring prefix))))
          (literal (buffer-substring-no-properties
                    (1- (match-beginning 3))
-                   (min (point-max) (+ (match-end 0) (length text1) 1))))
+                   (if (member (reftex-match-string 3) '("Clause" "SubClause"))
+                       ;; Return macro incl. the opt. arg, if available:
+                       (save-excursion
+                         (goto-char (match-beginning 3))
+                         (skip-chars-forward "a-zA-Z")
+                         (when (= (following-char) ?\[)
+                           (condition-case nil
+                               (let ((forward-sexp-function nil))
+                                 (forward-sexp))
+                             (error nil)))
+                         (point))
+                     (min (point-max) (+ (match-end 0) (length text1) 1)))))
          ;; Literal can be too short since text1 too short. No big problem.
          (text (reftex-nicify-text text1)))
 
