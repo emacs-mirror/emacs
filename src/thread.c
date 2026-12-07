@@ -20,7 +20,6 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include <config.h>
 #include <setjmp.h>
 #include "lisp.h"
-#include "igc.h"
 #include "character.h"
 #include "buffer.h"
 #include "process.h"
@@ -28,6 +27,10 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "syssignal.h"
 #include "pdumper.h"
 #include "keyboard.h"
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 #ifdef HAVE_NS
 #include "nsterm.h"

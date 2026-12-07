@@ -34,7 +34,10 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "lisp.h"
 #include "buffer.h"
 #include "coding.h"
-#include "igc.h"
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 enum json_object_type
   {

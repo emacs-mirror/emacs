@@ -23,7 +23,10 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "sysstdio.h"
 #include "buffer.h"
 #include "window.h"
-#include "igc.h"
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 /* Define BYTE_CODE_SAFE true to enable some minor sanity checking,
    useful for debugging the byte compiler.  It defaults to false.  */

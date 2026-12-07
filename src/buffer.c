@@ -43,7 +43,10 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "xwidget.h"
 #include "itree.h"
 #include "pdumper.h"
-#include "igc.h"
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 #ifdef WINDOWSNT
 #include "w32heap.h"		/* for mmap_* */

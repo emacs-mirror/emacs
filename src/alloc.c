@@ -39,7 +39,6 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #endif
 
 #include "lisp.h"
-#include "igc.h"
 #include "bignum.h"
 #include "dispextern.h"
 #include "intervals.h"
@@ -55,6 +54,11 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "process.h"
 #include "termhooks.h"		/* For struct terminal.  */
 #include "itree.h"
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
+
 #ifdef HAVE_WINDOW_SYSTEM
 #include TERM_HEADER
 #endif /* HAVE_WINDOW_SYSTEM */

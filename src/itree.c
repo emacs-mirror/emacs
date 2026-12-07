@@ -19,9 +19,12 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 
 #include <config.h>
 #include <math.h>
-#include "igc.h"
 
 #include "itree.h"
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 /*
    Intervals of the form [BEGIN, END), are stored as nodes inside a RB

@@ -52,8 +52,11 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "termhooks.h"
 #include "font.h"
 #include "pdumper.h"
-#include "igc.h"
 #include "gc-handles.h"
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 #ifdef HAVE_SYS_STAT_H
 #include <sys/stat.h>

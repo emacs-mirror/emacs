@@ -47,7 +47,10 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "window.h"
 #include "keyboard.h"
 #include "menu.h"	/* for w32_menu_show */
-#include "igc.h"
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 #ifdef WINDOWSNT
 #include "w32.h"	/* for filename_from_utf16, filename_from_ansi */

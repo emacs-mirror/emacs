@@ -24,7 +24,6 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include <unistd.h>
 
 #include "lisp.h"
-#include "igc.h"
 #include "character.h"
 #include "xterm.h"
 #include "frame.h"
@@ -37,6 +36,10 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "coding.h"
 #include "termhooks.h"
 #include "font.h"
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 #ifdef HAVE_X_I18N
 #include "textconv.h"

@@ -20,9 +20,11 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #ifndef EMACS_IGC_H
 #define EMACS_IGC_H
 
-#include "lisp.h"
+#ifndef HAVE_MPS
+#error "HAVE_MPS not defined"
+#endif
 
-#ifdef HAVE_MPS
+#include "lisp.h"
 
 void igc_break (void);
 void init_igc (void);
@@ -174,11 +176,5 @@ void igc_init_header_bytes (union igc_header *,
 			    enum igc_obj_type type, size_t bytes);
 
 extern void igc_scan_for_untraced_objects (void *start, void *end) EXTERNALLY_VISIBLE;
-
-# define eassert_not_mps() eassert (false)
-#else
-# define igc_break() (void) 0
-# define eassert_not_mps() (void) 0
-#endif 	/* HAVE_MPS */
 
 #endif	/* EMACS_IGC_H */

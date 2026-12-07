@@ -32,7 +32,6 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include <math.h>
 #include <stat-time.h>
 #include "lisp.h"
-#include "igc.h"
 #include "dispextern.h"
 #include "intervals.h"
 #include "character.h"
@@ -46,6 +45,10 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "blockinput.h"
 #include "pdumper.h"
 #include <c-ctype.h>
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 #ifdef MSDOS
 #include "msdos.h"

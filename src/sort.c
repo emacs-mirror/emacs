@@ -32,8 +32,10 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 
 #include <config.h>
 #include "lisp.h"
-#include "igc.h"
 
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 /* Reverse a slice of a vector in place, from lo up to (exclusive) hi. */
 static void

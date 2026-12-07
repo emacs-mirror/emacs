@@ -224,9 +224,12 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include <math.h>
 
 #include "lisp.h"
-#include "igc.h"
 #include "character.h"
 #include "frame.h"
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 #ifdef USE_MOTIF
 #include <Xm/Xm.h>

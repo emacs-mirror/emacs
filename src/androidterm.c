@@ -35,7 +35,9 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "pdumper.h"
 #include "keymap.h"
 
-#include "igc.h"
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 /* This is a chain of structures for all the X displays currently in
    use.  */

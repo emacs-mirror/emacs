@@ -29,8 +29,11 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "character.h"
 #include "buffer.h"
 #include "window.h"
-#include "igc.h"
 #include "pdumper.h"
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 /* Record one cached position found recently by
    buf_charpos_to_bytepos or buf_bytepos_to_charpos.  */

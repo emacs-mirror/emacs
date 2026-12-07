@@ -22,9 +22,12 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 
 #include "lisp.h"
 #include "macros.h"
-#include "igc.h"
 #include "window.h"
 #include "keyboard.h"
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 /* Number of successful iterations so far
    for innermost keyboard macro.

@@ -28,7 +28,6 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include <unistd.h>
 
 #include "lisp.h"
-#include "igc.h"
 #include "termchar.h"
 #include "tparam.h"
 #include "character.h"
@@ -61,6 +60,10 @@ static int been_here = -1;
 /* The name of the default console device.  */
 #ifdef WINDOWSNT
 #include "w32term.h"
+#endif
+
+#ifdef HAVE_MPS
+# include "igc.h"
 #endif
 
 #ifndef HAVE_ANDROID

@@ -40,7 +40,9 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "buffer.h"
 #include "sysstdio.h"
 #include "pdumper.h"
-#include "igc.h"
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 /*** GENERAL NOTES on CODED CHARACTER SETS (CHARSETS) ***
 

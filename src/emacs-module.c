@@ -76,7 +76,6 @@ To add a new module function, proceed as follows:
 #include <config.h>
 
 #include "lisp.h"
-#include "igc.h"
 #include "emacs-module.h"
 
 #include <stdarg.h>
@@ -93,8 +92,11 @@ To add a new module function, proceed as follows:
 #include "syssignal.h"
 #include "sysstdio.h"
 #include "thread.h"
-
 #include <intprops.h>
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 /* We use different strategies for allocating the user-visible objects
    (struct emacs_runtime, emacs_env, emacs_value), depending on

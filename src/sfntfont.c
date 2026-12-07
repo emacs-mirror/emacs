@@ -41,7 +41,9 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 /* For FRAME_FONT.  */
 #include TERM_HEADER
 
-#include "igc.h"
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 /* Generic font driver for sfnt-based fonts (currently TrueType, but
    it would be easy to add CFF support in the future with a PostScript
