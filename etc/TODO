@@ -540,13 +540,6 @@ implemented in the display engine.
 See the indent-bars package, which implements this in Emacs Lisp:
 https://github.com/jdtsmith/indent-bars
 
-** FFI (foreign function interface)
-See e.g. https://lists.gnu.org/r/emacs-devel/2013-10/msg00246.html
-
-One way of doing this is to start with fx's dynamic loading, and use it
-to implement things like auto-loaded buffer parsers and database
-access in cases which need more than Lisp.
-
 ** In Info, support image files generated from @math expressions
 See this discussion on the Texinfo mailing list for the details:
 
