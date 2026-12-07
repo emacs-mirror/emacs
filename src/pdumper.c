@@ -2221,7 +2221,8 @@ dump_interval_tree (struct dump_context *ctx,
 #endif
   /* TODO: output tree breadth-first?  */
   struct interval out;
-  dump_object_start (ctx, interval_gc_header (tree), &out, sizeof (out));
+  dump_object_start (ctx, interval_gc_header (tree), &out,
+		     sizeof (out));
   DUMP_FIELD_COPY (&out, tree, total_length);
   DUMP_FIELD_COPY (&out, tree, position);
   if (tree->left)
@@ -2276,7 +2277,8 @@ dump_string (struct dump_context *ctx, const struct Lisp_String *string)
      better by emitting a relocation instead of bothering to copy the
      string data.  */
   struct Lisp_String out;
-  dump_object_start (ctx, string_gc_header (string), &out, sizeof (out));
+  dump_object_start (ctx, string_gc_header (string), &out,
+		     sizeof (out));
   DUMP_FIELD_COPY (&out, string, u.s.size);
   DUMP_FIELD_COPY (&out, string, u.s.size_byte);
   if (string->u.s.intervals)
@@ -2340,7 +2342,8 @@ dump_interval_node (struct dump_context *ctx, struct itree_node *node)
 # error "itree_node changed. See CHECK_STRUCTS comment in config.h."
 #endif
   struct itree_node out;
-  dump_object_start (ctx, itree_node_gc_header (node), &out, sizeof (out));
+  dump_object_start (ctx, itree_node_gc_header (node), &out,
+		     sizeof (out));
   if (node->parent)
     dump_field_fixup_later (ctx, &out, node, &node->parent);
   if (node->left)
@@ -2501,7 +2504,8 @@ dump_float (struct dump_context *ctx, const struct Lisp_Float *lfloat)
 #endif
   eassert (ctx->header.cold_start);
   struct Lisp_Float out;
-  dump_object_start (ctx, float_gc_header (lfloat), &out, sizeof (out));
+  dump_object_start (ctx, float_gc_header (lfloat), &out,
+		     sizeof (out));
   DUMP_FIELD_COPY (&out, lfloat, u.data);
   return dump_object_finish (ctx, &out, sizeof (out));
 }
@@ -2643,7 +2647,8 @@ dump_symbol (struct dump_context *ctx, Lisp_Object object,
 
   struct Lisp_Symbol *symbol = XSYMBOL (object);
   struct Lisp_Symbol out;
-  dump_object_start (ctx, symbol_gc_header (symbol), &out, sizeof (out));
+  dump_object_start (ctx, symbol_gc_header (symbol), &out,
+		     sizeof (out));
 #ifndef HAVE_MPS
   eassert (symbol->u.s.gcmarkbit == 0);
 #endif
@@ -2753,7 +2758,9 @@ dump_vectorlike_generic (struct dump_context *ctx,
   else
     {
       struct vectorlike_header out;
-      prefix_start_offset = dump_object_start (ctx, pvec_gc_header (header), &out, sizeof (out));
+      prefix_start_offset
+	= dump_object_start (ctx, pvec_gc_header (header), &out,
+			     sizeof (out));
       DUMP_FIELD_COPY (&out, header, size);
       offset = dump_object_finish_1 (ctx, &out, sizeof (out));
       skip = 0;
@@ -2909,8 +2916,9 @@ dump_hash_table_kv (struct dump_context *ctx,
   dump_align_output (ctx, DUMP_ALIGNMENT);
   struct pair_vector out;
   size_t hdr_size = offsetof (struct pair_vector, pairs);
-  dump_off kv_start = dump_object_start (ctx, pair_vector_gc_header (kv),
-					 &out, hdr_size);
+  dump_off kv_start
+    = dump_object_start (ctx, pair_vector_gc_header (kv), &out,
+			 hdr_size);
   DUMP_FIELD_COPY (&out, kv, gc_header);
   eassert (NILP (kv->ndeleted));
   DUMP_FIELD_COPY (&out, kv, ndeleted);
@@ -3233,7 +3241,8 @@ dump_subr (struct dump_context *ctx, const struct Lisp_Subr *subr)
 # error "Lisp_Subr changed. See CHECK_STRUCTS comment in config.h."
 #endif
   struct Lisp_Subr out;
-  dump_object_start (ctx, pvec_gc_header (&subr->header), &out, sizeof (out));
+  dump_object_start (ctx, pvec_gc_header (&subr->header), &out,
+		     sizeof (out));
   DUMP_FIELD_COPY (&out, subr, header.size);
 #ifdef HAVE_NATIVE_COMP
   bool non_primitive = !NILP (subr->native_comp_u);
