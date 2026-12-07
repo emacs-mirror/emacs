@@ -770,6 +770,12 @@ Admittedly, this is not quite true.  We know of the following exceptions:
   optimizations: one brings the constant factor down significantly,
   the other makes the matching algorithm linear-time.  ]
 
+** 'length<', 'length=', and 'length>' now have well-defined behavior on
+dotted and cyclic lists.  They now treat dotted lists as having lengths
+equal to their number of conses, and treat cyclic lists as having
+infinite length.  Formerly they were inconsistent in this area, and
+sometimes signaled errors.
+
 +++
 ** Support for canvas image objects.
 Canvas images support efficient updating and refreshing.  An image

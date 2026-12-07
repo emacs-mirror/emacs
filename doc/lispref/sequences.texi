@@ -117,18 +117,19 @@ since @code{length} only counts the number of characters, but does not
 account for the display width of each character.
 
 @defun length< sequence length
-Return non-@code{nil} if @var{sequence} is shorter than @var{length}.
-This may be more efficient than computing the length of @var{sequence}
-if @var{sequence} is a long list.
-@end defun
-
-@defun length> sequence length
-Return non-@code{nil} if @var{sequence} is longer than @var{length}.
-@end defun
-
-@defun length= sequence length
-Return non-@code{nil} if the length of @var{sequence} is equal to
-@var{length}.
+@defunx length= sequence length
+@defunx length> sequence length
+Return non-@code{nil} if @var{sequence} is shorter than, equal in length to,
+or longer than @var{length}, respectively.
+Consider the length of a dotted list to be its number of conses,
+and the length of a cyclic list to be infinite,
+so that if @var{sequence} is a list and @var{length} is a nonnegative integer,
+taking the list's @code{cdr} @var{length} times yields a cons if and only if
+@code{(length> @var{sequence} @var{length})} is non-@code{nil}.
+Unlike comparing @code{(length @var{sequence})} to @var{length},
+these functions do not signal an error if @var{sequence} is a dotted or
+cyclic list, and they are faster if @var{sequence} is a very long list
+and @var{length} is small.
 @end defun
 
 @defun elt sequence index

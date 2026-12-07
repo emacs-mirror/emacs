@@ -1557,18 +1557,34 @@
   (should-not (length< (list 1 2 3) -1))
   (should-not (length< (list 1 2 3) 0))
   (should-not (length< (list 1 2 3) -10))
+  (should-not (length< (cons 1 2) 1))
+  (should (length< (cons 1 2) 2))
 
   (should (length> (list 1 2 3) -1))
   (should (length> (list 1 2 3) 0))
+  (should (length> (cons 1 2) 0))
+  (should-not (length> (cons 1 2) 1))
 
   (should-not (length= (list 1 2 3) -1))
   (should-not (length= (list 1 2 3) 0))
   (should-not (length= (list 1 2 3) 1))
+  (should-not (length= (cons 1 2) 0))
+  (should (length= (cons 1 2) 1))
+  (should-not (length= (cons 1 2) 2))
 
-  (should-error
-   (let ((list (list 1)))
-     (setcdr list list)
-     (length< list #x1fffe))))
+  (should-not (length= (list 1) -1))
+  (should-not (length= (list 1) 0))
+  (should (length= (list 1) 1))
+  (should-not (length= (list 1) 2))
+
+  (let ((cyclic (list 1)))
+    (setcdr cyclic cyclic)
+    (dolist (n (list (1- most-negative-fixnum) most-negative-fixnum
+                     -1 0 1 #x1fffe
+                     most-positive-fixnum (1+ most-positive-fixnum)))
+      (should (length> cyclic n))
+      (should-not (length= cyclic n))
+      (should-not (length< cyclic n)))))
 
 (defun approx-equal (list1 list2)
   (and (equal (length list1) (length list2))
