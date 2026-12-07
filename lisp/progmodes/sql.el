@@ -4010,7 +4010,7 @@ buffer is popped into a view window."
   (if (zerop (buffer-size outbuf))
       (kill-buffer outbuf)
     (let ((one-win (eq (selected-window)
-                       (get-lru-window))))
+                       (get-lru-window nil t))))
       (with-current-buffer outbuf
         (set-buffer-modified-p nil)
         (setq-local revert-buffer-function

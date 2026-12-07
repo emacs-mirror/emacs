@@ -486,7 +486,7 @@ See also `dabbrev-abbrev-char-regexp' and \\[dabbrev-completion]."
                     ;; If we invoked dabbrev-expand in the minibuffer,
                     ;; this is the buffer from which we entered the
                     ;; minibuffer.
-                    (window-buffer (get-mru-window)))
+                    (window-buffer (get-mru-window nil t)))
                    ;; Otherwise, if we found the expansion in another
                    ;; buffer and that buffer is still live, use that
                    ;; buffer for further expansions.

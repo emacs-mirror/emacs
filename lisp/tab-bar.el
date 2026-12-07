@@ -801,7 +801,7 @@ from all windows in the window configuration."
   ;; so get the most recently used non-minibuffer window.
   (buffer-name (window-buffer (or (minibuffer-selected-window)
                                   (and (window-minibuffer-p)
-                                       (get-mru-window))))))
+                                       (get-mru-window nil t))))))
 
 (defun tab-bar-tab-name-current-with-count ()
   "Generate tab name from the buffer of the selected window.
@@ -1770,7 +1770,7 @@ Negative TAB-NUMBER counts tabs from the end of the tab bar."
          (ws
           ;; `window-state-put' fails when called in the minibuffer
           (when (window-minibuffer-p)
-            (select-window (get-mru-window)))
+            (select-window (get-mru-window nil t)))
           (window-state-put ws nil 'safe)
 
           (when tab-bar-history-mode
@@ -1789,7 +1789,7 @@ Negative TAB-NUMBER counts tabs from the end of the tab bar."
         ;; such inconsistent state that the current buffer is the minibuffer,
         ;; but its window is not active.  So try to undo this mess.
         (when (and (window-minibuffer-p) (not (active-minibuffer-window)))
-          (select-window (get-mru-window)))
+          (select-window (get-mru-window nil t)))
 
         (when tab-bar-history-mode
           (setq tab-bar-history-omit t))
@@ -2090,7 +2090,7 @@ After the tab is created, the hooks in
     (when tab-bar-new-tab-choice
       ;; Handle the case when it's called in the active minibuffer.
       (when (window-minibuffer-p)
-        (select-window (get-mru-window)))
+        (select-window (get-mru-window nil t)))
 
       (let ((buffer
              (if (and (functionp tab-bar-new-tab-choice)
