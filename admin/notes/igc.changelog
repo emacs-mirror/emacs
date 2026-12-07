@@ -3,16 +3,16 @@
 	* src/nsterm.h (EmacsView): Make emacsframe a struct frame **.
 	(EmacsScroller): Remove frame and window members, add
 	m_lisp_window.
-	(lispWindow, lispFrame): Declare new accessor methods. All users
+	(lispWindow, lispFrame): Declare new accessor methods.  All users
 	of window and frame in all files changed.
 
 	* src/nsterm.m: The emacsframe member in EmacsView has been
-	changed in nsterm.h from struct frame * to struct frame **. All
+	changed in nsterm.h from struct frame * to struct frame **.  All
 	uses adapted.
 	(EV_TRAILER): Add a frame parameter, all call sites changed.
 	(hold_event): Use igc_realloc_ambig if HAVE_MPS.
-	(ns_term_init)[HAVE_MPS]: Use igc_xzalloc_ambig.
-	([EmacsView dealloc]):  Free emacsframe.
+	(ns_term_init) [HAVE_MPS]: Use igc_xzalloc_ambig.
+	([EmacsView dealloc]): xFree emacsframe.
 	([EmacsView initFrameFromEmacs:]): Allocate emacsframe.
 	([EmacsScroller lispWindow]): New method.
 	([EmacsScroller lispFrame]): New method.
@@ -23,7 +23,7 @@
 	* src/nsfns.m (Fns_frame_list_z_order): emacsframe is now struct
 	frame **.
 
-	* src/nsmenu.m (ns_menu_show)[HAVE_MPS]: Don't inhibit GC.
+	* src/nsmenu.m (ns_menu_show) [HAVE_MPS]: Don't inhibit GC.
 
 	* src/dispextern.h (struct face, struct face_cache, struct image)
 	(struct image_cache): Use GC_HEADER.
@@ -375,7 +375,8 @@
 	(hash_table_kv_key, hash_table_kv_value, hash_table_kv_set_key)
 	(hash_table_kv_set_value, hash_table_kv_null): New functions.
 	(struct Lisp_Hash_Table): Change representation of keys+values.
-	Use hash_table_kv.  Enlarge bitfield for weakness.
+	Use hash_table_kv.  Enlarge bitfield for weakness.  Don't define
+	next_weak if HAVE_MPS.
 	(struct Lisp_Weak_Hash_Table_Strong_Part)
 	[HAVE_MPS && !USE_EPHEMERON_POOL]: New struct.
 	(XHASH_TABLE): Add call to igc_check_fwd.
@@ -390,6 +391,7 @@
 	(DOHASH, DOHASH_WEAK, DOHASH_WEAK_SAFE): New implementations
 	depending on USE_EPHEMERON_POOL.
 	(struct Lisp_Marker) [HAVE_MPS]: New members slot and undo_id.
+	Don't define next slot.
 	(make_mint_ptr) [HAVE_MPS]: Add assertion.
 	(unchain_finalizer): Declare.
 	(XMARKER, XOVERLAY, XFLOAT): Add call to igc_check_fwd.
@@ -401,6 +403,7 @@
 	definition.
 	(SPECPDL_FREE) [HAVE_MPS]: New enumerator.
 	(SPECPDL_INDEX_PREV): New function.
+	(enum handlertype.HANDLER_FREE) [HAVE_MPS]: New enumerator.
 	(struct handler): Use GC_HEADER.
 	(set_hash_key_slot, set_hash_value_slot) [USE_EPHEMERON_POOL]:
 	Use different implementation.
@@ -419,11 +422,11 @@
 	(enum read_entry_type, struct read_stack_entry, struct
 	read_stack): Moved here from lread.c.
 	(unbind_discard_to). Declare new function.
-	(XMODULE_FUNCTION): Add call to igc_check_fwd..
+	(XMODULE_FUNCTION): Add call to igc_check_fwd.
 	(bc_next_frame) [HAVE_MPS]: Declare.
 	(get_act_rec, set_act_rec): Adapt to changes in struct thread_state.
 	(scrub_undo_lists) [HAVE_MPS]: Declare.
-	Uread_commit_limit): Declare.
+	(read_commit_limit): Declare.
 	(xpalloc_nbytes): Declare.
 	(igc_record_xmalloc_ambig, igc_record_xnmalloc_ambig, igc_xfree)
 	[HAVE_MPS]: Declare.
@@ -450,8 +453,8 @@
 	(store_kbd_macro_char) [HAVE_MPS]: Ditto.
 
 	* src/macfont.m (macfont_get_open_type_spec) [HAVE_MPS]: Alloc
-	OpenTypeSpec with igc_xzalloc_ambig. Do not return NULL if
-	allocation returned NULL. Use igc_xfree.
+	OpenTypeSpec with igc_xzalloc_ambig.  Do not return NULL if
+	allocation returned NULL.  Use igc_xfree.
 	(macfont_create_attributes_with_spec) [HAVE_MPS]: Use igc_xfree to
 	free OpenTypeSpec.
 
@@ -462,7 +465,7 @@
 	(read_entry_type, read_stack_entry, read_stack): Moved to lisp.h.
 	(mark_lread) [HAVE_MPS]: Don't define.
 	(read_stack_pop): Return stack entry by value, use
-	read_stack_top. All callers adapted.
+	read_stack_top.  All callers adapted.
 	(read_stack_pop) [HAVE_MPS]: Set free entry to RE_free.
 	(grow_read_stack) [HAVE_MPS]: Use igc_xpalloc.
 	(read0) [HAVE_MPS]: Add case for RE_free.
@@ -480,9 +483,8 @@
 	(free_menubar_widget_value_tree): Free_gc_handle help.
 	(free_menubar_widget_value_tree) [HAVE_MPS]: igc_xfree widget
 	value.
-	(digest_single_submenu) [HAVE_MPS]: free_gc_handle and igc_xfree
-	widget value. !! Is this right? Shouldn't free_gc_handle be called
-	also for !HAVE_MPS?
+	(digest_single_submenu): free_gc_handle
+	(digest_single_submenu) [HAVE_MPS]: igc_xfree widget value.
 
 	* src/marker.c (buf_charpos_to_bytepos): Use DO_MARKERS.
 	(buf_bytepos_to_charpos): Ditto.
@@ -674,10 +676,8 @@
 	(pdumper_load) [HAVE_MPS] && !USE_EPHEMERON_POOL: Call
 	weak_hash_table_thaw.
 
-	* src/pdumper.h (dump_loaded_p): Declare function.
-	(struct pdumper_object_it) [HAVE_MPS]: New struct.
-	(*pdumper_next_object) [HAVE_MPS]: Declare.
-	(dump_discard_mem): Declare.
+	* src/pdumper.h (struct pdumper_object_it) [HAVE_MPS]: New struct.
+	(pdumper_next_object) [HAVE_MPS]: Declare.
 
 	* src/xfaces.c (Finternal_make_lisp_face) [HAVE_MPS]: grow
 	lface_id_to_name using igc_xpalloc_ambig.
