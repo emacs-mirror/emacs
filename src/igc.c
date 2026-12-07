@@ -674,10 +674,9 @@ header_exthdr (const union igc_header *h)
 
 unsigned igc_header_hash (union igc_header *h);
 size_t igc_header_nwords (const union igc_header *h);
-enum igc_obj_type igc_header_type (union igc_header *h);
 
 enum igc_obj_type
-igc_header_type (union igc_header *h)
+igc_header_type (const union igc_header *h)
 {
   if (header_tag (h) == IGC_TAG_EXTHDR)
     return header_exthdr (h)->obj_type;
