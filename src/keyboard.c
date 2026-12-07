@@ -1760,8 +1760,8 @@ adjust_point_for_property (ptrdiff_t last_pt, bool modified)
 	  SET_PT (PT < last_pt
 		  ? (STRINGP (val) && SCHARS (val) == 0
 		     ? max (beg - 1, BEGV)
-		     : beg)
-		  : end);
+		     : max (beg, BEGV))
+		  : min (end, ZV));
 	  check_composition = check_invisible = true;
 	}
       check_display = false;
@@ -2287,7 +2287,8 @@ show_help_echo (Lisp_Object help, Lisp_Object window, Lisp_Object object,
   if (STRINGP (help) || NILP (help))
     {
       if (!NILP (Vshow_help_function))
-	calln (Vshow_help_function, help_echo_substitute_command_keys (help));
+	safe_calln (Vshow_help_function,
+		    help_echo_substitute_command_keys (help));
       help_echo_showing_p = STRINGP (help);
     }
 }
@@ -2298,6 +2299,7 @@ show_help_echo (Lisp_Object help, Lisp_Object window, Lisp_Object object,
 
 static Lisp_Object kbd_buffer_get_event (KBOARD **kbp, bool *used_mouse_menu,
 					 struct frame **event_frame,
+					 enum event_kind *event_kind,
 					 struct timespec *end_time);
 static void record_char (Lisp_Object c);
 
@@ -2322,7 +2324,8 @@ do { if (polling_stopped_here) start_polling ();	\
 static Lisp_Object
 read_event_from_main_queue (struct timespec *end_time,
                             sys_jmp_buf local_getcjmp,
-                            bool *used_mouse_menu)
+                            bool *used_mouse_menu,
+                            enum event_kind *event_kind)
 {
   Lisp_Object c = Qnil;
   sys_jmp_buf save_jump;
@@ -2344,7 +2347,8 @@ read_event_from_main_queue (struct timespec *end_time,
   if (!end_time)
     timer_start_idle ();
   struct frame *frame;
-  c = kbd_buffer_get_event (&kb, used_mouse_menu, &frame, end_time);
+  c = kbd_buffer_get_event (&kb, used_mouse_menu, &frame, event_kind,
+			    end_time);
   unbind_to (count, Qnil);
 
   if (! NILP (c) && (kb != current_kboard))
@@ -2424,9 +2428,10 @@ read_decoded_event_from_main_queue (struct timespec *end_time,
 #endif
   while (true)
     {
+      enum event_kind event_kind;
       Lisp_Object nextevt
         = read_event_from_main_queue (end_time, local_getcjmp,
-                                      used_mouse_menu);
+                                      used_mouse_menu, &event_kind);
 #ifdef WINDOWSNT
       /* w32_console already returns decoded events.  It either reads
 	 Unicode characters from the Windows keyboard input, or
@@ -2438,9 +2443,9 @@ read_decoded_event_from_main_queue (struct timespec *end_time,
       struct terminal *terminal = frame->terminal;
       if (!(is_tty_frame (frame)
             /* Don't apply decoding if we're just reading a raw event
-               (e.g. reading bytes sent by the xterm to specify the position
-               of a mouse click).  */
-            && (!EQ (prev_event, Qt))
+               (e.g. reading bytes sent by the xterm to specify the
+               position of a mouse click).  */
+	    && (!EQ (prev_event, Qt))
 	    && (TERMINAL_KEYBOARD_CODING (terminal)->common_flags
 		& CODING_REQUIRE_DECODING_MASK)))
 	return nextevt;		/* No decoding needed.  */
@@ -2450,7 +2455,14 @@ read_decoded_event_from_main_queue (struct timespec *end_time,
 	  eassert (n < MAX_ENCODED_BYTES);
 	  events[n++] = nextevt;
 	  if (FIXNATP (nextevt)
-	      && XFIXNUM (nextevt) < (meta_key == 1 ? 0x80 : 0x100))
+	      && XFIXNUM (nextevt) < (meta_key == 1 ? 0x80 : 0x100)
+              /* Similarly to w32_console, kitty_kbd_proto_consume
+		 stores decoded events.  But dissimilarly, we can't just
+		 return `nextevt' immediately because sometimes we still
+		 need to decode: using an IME together with the Kitty
+		 Keyboard Protocol results in raw UTF-8 (bug#82195);
+		 this contradicts the protocol's specification.  */
+	      && event_kind != MULTIBYTE_CHAR_KEYSTROKE_EVENT)
 	    { /* An encoded byte sequence, let's try to decode it.  */
 	      struct coding_system *coding
 		= TERMINAL_KEYBOARD_CODING (terminal);
@@ -2909,8 +2921,12 @@ read_char (int commandflag, Lisp_Object map,
      because the recursive call of read_char in read_char_minibuf_menu_prompt
      does not pass on any keymaps.  */
 
+  /* FIXME: If the keymap is *not* a menu, this fails miserably,
+     signaling (error "Empty menu") instead!  */
   if (KEYMAPP (map) && INTERACTIVE
       && !NILP (prev_event)
+      /* FIXME: These conditions are re-tested redundantly inside
+         read_char_x_menu_prompt!  */
       && EVENT_HAS_PARAMETERS (prev_event)
       && !EQ (XCAR (prev_event), Qmenu_bar)
       && !EQ (XCAR (prev_event), Qtab_bar)
@@ -2919,6 +2935,9 @@ read_char (int commandflag, Lisp_Object map,
       && !CONSP (Vunread_command_events))
     {
       c = read_char_x_menu_prompt (map, prev_event, used_mouse_menu);
+      /* FIXME: read_char_x_menu_prompt can sometimes do nothing and just
+         return nil, should we really stop the idle timer and jump to `exit`
+         in that case?  */
 
       /* Now that we have read an event, Emacs is not idle.  */
       if (!end_time)
@@ -3103,7 +3122,7 @@ read_char (int commandflag, Lisp_Object map,
      and loop around to read another event.  */
   save = Vquit_flag;
   Vquit_flag = Qnil;
-  tem = access_keymap (get_keymap (Vspecial_event_map, 0, 1), c, 0, 0, 1);
+  tem = access_keymap (get_keymap (Vspecial_event_map, 0, 1), c, 0, 0);
   Vquit_flag = save;
 
   if (!NILP (tem))
@@ -3873,8 +3892,8 @@ kbd_buffer_store_buffered_event (union buffered_input_event *event,
 
 /* Limit help event positions to this range, to avoid overflow problems.  */
 #define INPUT_EVENT_POS_MAX \
-  ((ptrdiff_t) min (PTRDIFF_MAX, min (TYPE_MAXIMUM (Time) / 2, \
-				      MOST_POSITIVE_FIXNUM)))
+  ((ptrdiff_t) {min (PTRDIFF_MAX, min (TYPE_MAXIMUM (Time) / 2, \
+				       MOST_POSITIVE_FIXNUM))})
 #define INPUT_EVENT_POS_MIN (PTRDIFF_MIN < -INPUT_EVENT_POS_MAX \
 			     ? -1 - INPUT_EVENT_POS_MAX : PTRDIFF_MIN)
 
@@ -4025,21 +4044,19 @@ static Lisp_Object
 kbd_buffer_get_event (KBOARD **kbp,
                       bool *used_mouse_menu,
                       struct frame **event_frame,
+                      enum event_kind *event_kind,
                       struct timespec *end_time)
 {
   Lisp_Object obj, str;
 #ifdef HAVE_X_WINDOWS
-  bool had_pending_selection_requests;
-
-  had_pending_selection_requests = false;
+  bool had_pending_selection_requests = false;
 #endif
 #ifdef HAVE_TEXT_CONVERSION
-  bool had_pending_conversion_events;
-
-  had_pending_conversion_events = false;
+  bool had_pending_conversion_events = false;
 #endif
 
   *event_frame = NULL;
+  *event_kind = NO_EVENT;
 
 #ifdef subprocesses
   if (kbd_on_hold_p () && kbd_buffer_nr_stored () < KBD_BUFFER_SIZE / 4)
@@ -4149,6 +4166,15 @@ kbd_buffer_get_event (KBOARD **kbp,
 	  wait_reading_process_output (0, 0, -1, do_display, Qnil, NULL, 0);
 	}
 
+      /* If someone changed keyboards behind our back (e.g., if the TTY
+         terminal whose frame was selected on entry was deleted), report
+         "wrong kboard" to the caller.  */
+      if (*kbp != current_kboard)
+	{
+	  *kbp = current_kboard;
+	  return make_fixnum (-2);
+	}
+
       if (!interrupt_input && kbd_fetch_ptr == kbd_store_ptr)
 	gobble_input ();
     }
@@ -4196,6 +4222,7 @@ kbd_buffer_get_event (KBOARD **kbp,
   if (kbd_fetch_ptr != kbd_store_ptr)
     {
       union buffered_input_event *event = kbd_fetch_ptr;
+      *event_kind = event->kind;
 
       *kbp = event_to_kboard (&event->ie);
       if (*kbp == 0)
@@ -8157,6 +8184,542 @@ gobble_input (void)
   return nread;
 }
 
+/* Finish populating an input_event and store it.
+   Return whether this was a C-g, which breaks the outer loop in
+   tty_read_avail_input.  */
+
+static bool
+tty_store_input_event (struct input_event *buf,
+		       const struct tty_display_info *tty)
+{
+  /* Set the frame corresponding to the active tty.  Note that the value
+     of selected_frame is not reliable here, redisplay tends to
+     temporarily change it.  However, if the selected frame is a child
+     frame, don't do that since it will cause switch frame events to
+     switch to the root frame instead.  If the tty's top frame has not
+     been set up yet, always use the selected frame (bug#78966).  */
+  if (!FRAMEP (tty->top_frame)
+      || (FRAME_PARENT_FRAME (XFRAME (selected_frame))
+	  && (root_frame (XFRAME (selected_frame))
+	      == XFRAME (tty->top_frame))))
+    buf->frame_or_window = selected_frame;
+  else
+    buf->frame_or_window = tty->top_frame;
+
+  /* If neither the selected frame nor the top frame were set,
+     something must have gone really wrong.  */
+  eassert (FRAMEP (buf->frame_or_window));
+
+  buf->arg = Qnil;
+
+  kbd_buffer_store_event (buf);
+  /* Don't look at input that follows a C-g too closely.
+     This reduces lossage due to autorepeat on C-g.  */
+  return buf->kind == ASCII_KEYSTROKE_EVENT && buf->code == quit_char;
+}
+
+/* Given a bitmask of Kitty Keyboard Protocol modifiers, return the
+   equivalent Emacs bitmask.  Ignore the caps_lock and num_lock bits.
+   Treat 0x02 as meta, not alt, so that ordinary Emacs usage works.
+   Given that, treat 0x20 as alt in order to make it possible to
+   distinguish the two.  */
+
+static unsigned
+kitty_kbd_proto_mods_to_emacs_mods (unsigned kitty_mods)
+{
+  unsigned ret = 0;
+  if (kitty_mods & 0x01) ret |= shift_modifier;
+  if (kitty_mods & 0x02) ret |= meta_modifier;
+  if (kitty_mods & 0x04) ret |= ctrl_modifier;
+  if (kitty_mods & 0x08) ret |= super_modifier;
+  if (kitty_mods & 0x10) ret |= hyper_modifier;
+  if (kitty_mods & 0x20) ret |= alt_modifier;
+  return ret;
+}
+
+/* Populate `buf->kind' according to `buf->code', assumed to be a
+   self-inserting character, and fold ASCII control modifiers so that
+   quit_char is still detectable in the usual way.  */
+
+static void
+kitty_kbd_proto_type_and_fold (struct input_event *buf)
+{
+  if (buf->code < 128)
+    {
+      buf->kind = ASCII_KEYSTROKE_EVENT;
+      if ((buf->modifiers & ctrl_modifier)
+	  && !(buf->modifiers & shift_modifier))
+	{
+	  int ctrl_char = make_ctrl_char (buf->code);
+	  if (ctrl_char < 128)
+	    {
+	      buf->code = ctrl_char;
+	      buf->modifiers &= ~ctrl_modifier;
+	    }
+	}
+    }
+  else
+    buf->kind = MULTIBYTE_CHAR_KEYSTROKE_EVENT;
+}
+
+/* If there is a Kitty Keyboard Protocol escape sequence at the
+   beginning of `cbuf', store it in the keyboard buffer and return the
+   number of bytes of `cbuf' consumed.  Set `saw_quit' to true if the
+   Kitty Keyboard Protocol input read contains a quit character.
+   If `cbuf' is entirely bytes that are possibly an incomplete Kitty
+   Keyboard Protocol escape sequence, return zero and set `carryover'
+   to true.  Caller must initialize `saw_quit' and `carryover'.  */
+
+static int
+kitty_kbd_proto_consume (const unsigned char *cbuf, int cbuf_len,
+			 struct tty_display_info *tty, bool *saw_quit,
+			 bool *carryover)
+{
+  /* Look for: CSI <code points> [; <modifiers> [; <text>]] <final>
+     where <code points> is up to three colon-separated integers
+     and <text> is arbitrarily many colon-separated integers.  */
+  if (cbuf_len < 2 || !(cbuf[0] == '\033' && cbuf[1] == '['))
+    {
+      if (cbuf_len == 1 && cbuf[0] == '\033')
+	  *carryover = true;
+	return 0;
+    }
+  unsigned code1 = 0, code2 = 0, code3 = 0, mods = 0, final = 0,
+    text = 0, i, cbuf_text_len = 0;
+  unsigned *next = &code1;
+  const unsigned char *cbuf_text = NULL;
+  for (i = 2; i < cbuf_len; i++)
+    {
+      if (cbuf[i] >= '0' && cbuf[i] <= '9')
+	{
+	  *next = *next * 10 + cbuf[i] - '0';
+	  if (*next > MAX_UNICODE_CHAR)
+	    return 0;
+	}
+      else if (cbuf[i] == ':')
+	{
+	  if (next == &code1)
+	    next = &code2;
+	  else if (next == &code2)
+	    next = &code3;
+	  else
+	    return 0;
+	}
+      else if (cbuf[i] == ';')
+	break;
+      else
+	{
+	  final = cbuf[i];
+	  break;
+	}
+    }
+  if (i == cbuf_len)
+    {
+      *carryover = true;
+      return 0;
+    }
+  /* Catch special case of just "CSI <final>" which should be handled
+     like "CSI 1 <final>".  */
+  else if (i == 2 && final)
+    code1 = 1;
+  else if (!final)
+    for (i++; i < cbuf_len; i++)
+      {
+	if (cbuf[i] >= '0' && cbuf[i] <= '9')
+	  {
+	    mods = mods * 10 + cbuf[i] - '0';
+	    if (mods > 256)
+	      return 0;
+	  }
+	else if (cbuf[i] == ';')
+	  break;
+	else
+	  {
+	    final = cbuf[i];
+	    break;
+	  }
+      }
+  if (!final)
+    {
+      if (i < cbuf_len)
+	{
+	  cbuf_text = cbuf + i + 1;
+	  cbuf_text_len = cbuf_len - i - 1;
+	}
+      for (i++; i < cbuf_len; i++)
+	{
+	  if (cbuf[i] >= '0' && cbuf[i] <= '9')
+	    {
+	      text = text * 10 + cbuf[i] - '0';
+	      if (text > MAX_UNICODE_CHAR)
+		return 0;
+	    }
+	  else if (cbuf[i] == ':')
+	    text = 0;
+	  else
+	    {
+	      final = cbuf[i];
+	      break;
+	    }
+	}
+      }
+  if (!final)
+    {
+      *carryover = true;
+      return 0;
+    }
+  else if (!text && (!code1 || cbuf_text))
+    return 0;
+  int consumed = i + 1;
+
+  struct input_event buf;
+  EVENT_INIT (buf);
+
+  /* If there were modifiers, convert them now so that we can refer to
+     them in the branch that decodes an arbitrary Unicode code point.
+     Spec says that if <modifiers> is present, subtract 1 and then look
+     at bits.  */
+  if (mods)
+    buf.modifiers = kitty_kbd_proto_mods_to_emacs_mods (mods - 1);
+
+  /* Now see if we got a sequence we understand.
+     For all the special cases, these come from the
+     "Functional key definitions" table in the specification:
+     <https://sw.kovidgoyal.net/kitty/keyboard-protocol/#functional-key-definitions>.
+     We should handle everything in that table except for modifier
+     keys, which aren't sent at the base progressive enhancement level.  */
+  if (code1 == 1)
+    {
+      /* These are the ten special cases that use arg1==1, with the
+	 final letter indicating which key it is.  */
+      switch (final)
+	{
+	case 'A':
+	  buf.code = 0xff52;	/* XK_Up */
+	  break;
+	case 'B':
+	  buf.code = 0xff54;	/* XK_Down */
+	  break;
+	case 'C':
+	  buf.code = 0xff53;	/* XK_Right */
+	  break;
+	case 'D':
+	  buf.code = 0xff51;	/* XK_Left */
+	  break;
+	case 'E':
+	  buf.code = 0xff58;	/* XK_Begin */
+	  break;
+	case 'F':
+	  buf.code = 0xff57;	/* XK_End */
+	  break;
+	case 'H':
+	  buf.code = 0xff50;	/* XK_Home */
+	  break;
+	case 'P':
+	  buf.code = 0xffbe;	/* XK_F1 */
+	  break;
+	case 'Q':
+	  buf.code = 0xffbf;	/* XK_F2 */
+	  break;
+	case 'S':
+	  buf.code = 0xffc1;	/* XK_F4 */
+	  break;
+	default:
+	  return 0;
+	}
+      buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+    }
+  else if (final == '~')
+    {
+      /* And these are the twenty special cases that use final=='~',
+	 with the first parameter indicating which key it is.  */
+      switch (code1)
+	{
+	case 2:
+	  buf.code = 0xff63;	/* XK_Insert */
+	  break;
+	case 3:
+	  buf.code = 0xffff;	/* XK_Delete */
+	  break;
+	case 5:
+	  buf.code = 0xff55;	/* XK_Prior */
+	  break;
+	case 6:
+	  buf.code = 0xff56;	/* XK_Next */
+	  break;
+	case 7:
+	  buf.code = 0xff50;	/* XK_Home */
+	  break;
+	case 8:
+	  buf.code = 0xff57;	/* XK_End */
+	  break;
+	case 11:
+	  buf.code = 0xffbe;	/* XK_F1 */
+	  break;
+	case 12:
+	  buf.code = 0xffbf;	/* XK_F2 */
+	  break;
+	case 13:
+	  buf.code = 0xffc0;	/* XK_F3 */
+	  break;
+	case 14:
+	  buf.code = 0xffc1;	/* XK_F4 */
+	  break;
+	case 15:
+	  buf.code = 0xffc2;	/* XK_F5 */
+	  break;
+	case 17:
+	  buf.code = 0xffc3;	/* XK_F6 */
+	  break;
+	case 18:
+	  buf.code = 0xffc4;	/* XK_F7 */
+	  break;
+	case 19:
+	  buf.code = 0xffc5;	/* XK_F8 */
+	  break;
+	case 20:
+	  buf.code = 0xffc6;	/* XK_F9 */
+	  break;
+	case 21:
+	  buf.code = 0xffc7;	/* XK_F10 */
+	  break;
+	case 23:
+	  buf.code = 0xffc8;	/* XK_F11 */
+	  break;
+	case 24:
+	  buf.code = 0xffc9;	/* XK_F12 */
+	  break;
+	case 29:
+	  buf.code = 0xff67;	/* XK_Menu */
+	  break;
+	case 57427:
+	  buf.code = 0xff9d;	/* XK_KP_Begin */
+	  break;
+	default:
+	  return 0;
+	}
+      buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+    }
+  else if (final == 'u')
+    {
+      /* Finally, there are some remaining special cases that use
+	 final=='u', and then everything else is just a Unicode code
+	 point, yay.  */
+      if (code1 >= 57376 && code1 <= 57398)
+	{
+	  buf.code = code1 - 57376 + 0xffca; /* XK_F13--XK_F35 */
+	  buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	}
+      else if (code1 >= 57399 && code1 <= 57408)
+	{
+	  buf.code = code1 - 57399 + 0xffb0; /* XK_KP_0--XK_KP_9 */
+	  buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	}
+      else if (code1 >= 57441 && code1 <= 57454)
+	/* Presses of modifier keys alone.  Discard.  */
+	return consumed;
+      else
+	switch (code1)
+	  {
+	  case 9:
+	    buf.code = 0xff09;	/* XK_Tab */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 13:
+	    buf.code = 0xff0d;	/* XK_Return */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 27:
+	    buf.code = 0xff1b;	/* XK_Escape */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 127:
+	    buf.code = 0xff08;	/* XK_BackSpace */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57358:
+	    buf.code = 0xffe5; /* XK_Caps_Lock */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57359:
+	    buf.code = 0xff14;	/* XK_Scroll_Lock */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57360:
+	    buf.code = 0xff7f; /* XK_Num_Lock */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57361:
+	    buf.code = 0xff61;	/* XK_Print */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57362:
+	    buf.code = 0xff13;	/* XK_Pause */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57363:
+	    buf.code = 0xff67;	/* XK_Menu */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57409:
+	    buf.code = 0xffae; /* XK_KP_Decimal */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57410:
+	    buf.code = 0xffaf;	/* XK_KP_Divide */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57411:
+	    buf.code = 0xffaa;	/* XK_KP_Multiply */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57412:
+	    buf.code = 0xffad;	/* XK_KP_Subtract */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57413:
+	    buf.code = 0xffab;	/* XK_KP_Add */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57414:
+	    buf.code = 0xff8d;	/* XK_KP_Enter */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57415:
+	    buf.code = 0xffbd;	/* XK_KP_Equal */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57416:
+	    buf.code = 0xffac;	/* XK_KP_Separator */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57417:
+	    buf.code = 0xff96;	/* XK_KP_Left */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57418:
+	    buf.code = 0xff98;	/* XK_KP_Right */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57419:
+	    buf.code = 0xff97;	/* XK_KP_Up */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57420:
+	    buf.code = 0xff99;	/* XK_KP_Down */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57421:
+	    buf.code = 0xff9a;	/* XK_KP_Prior */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57422:
+	    buf.code = 0xff9b;	/* XK_KP_Next */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57423:
+	    buf.code = 0xff95;	/* XK_KP_Home */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57424:
+	    buf.code = 0xff9c;	/* XK_KP_End */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57425:
+	    buf.code = 0xff9e;	/* XK_KP_Insert */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57426:
+	    buf.code = 0xff9f;	/* XK_KP_Delete */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57428:
+	    buf.code = 0x1008ff14; /* XF86XK_AudioPlay */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57429:
+	    buf.code = 0x1008ff31; /* XF86XK_AudioPause */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57430:
+	    /* Kitty calls this MEDIA_PLAY_PAUSE,
+	       but there's no XF86 keysym that corresponds.  */
+	    return consumed;
+	  case 57431:
+	    /* Kitty calls this MEDIA_REVERSE,
+	       but there's no XF86 keysym that corresponds.  */
+	    return consumed;
+	  case 57432:
+	    buf.code = 0x1008ff15; /* XF86XK_AudioStop */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57433:
+	    buf.code = 0x1008ff97; /* XF86XK_AudioForward */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57434:
+	    buf.code = 0x1008ff3e; /* XF86XK_AudioRewind */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57435:
+	    buf.code = 0x1008ff17; /* XF86XK_AudioNext */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57436:
+	    buf.code = 0x1008ff16; /* XF86XK_AudioPrev */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57437:
+	    buf.code = 0x1008ff1c; /* XF86XK_AudioRecord */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57438:
+	    buf.code = 0x1008ff11; /* XF86XK_AudioLowerVolume */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57439:
+	    buf.code = 0x1008ff13; /* XF86XK_AudioRaiseVolume */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  case 57440:
+	    buf.code = 0x1008ff12; /* XF86XK_AudioMute */
+	    buf.kind = NON_ASCII_KEYSTROKE_EVENT;
+	    break;
+	  default:
+	    if (cbuf_text)
+	      {
+		for (buf.code = 0, i = 0; i < cbuf_text_len; i++)
+		  {
+		    if (cbuf_text[i] >= '0' && cbuf_text[i] <= '9')
+		      buf.code = buf.code * 10 + cbuf_text[i] - '0';
+		    else
+		      {
+			kitty_kbd_proto_type_and_fold (&buf);
+			*saw_quit |= tty_store_input_event (&buf, tty);
+			if (*saw_quit || cbuf_text[i] != ':')
+			  break;
+			else
+			  buf.code = 0;
+		      }
+		  }
+		return consumed;
+	      }
+	    else
+	      {
+		buf.code = code2 && (buf.modifiers & shift_modifier)
+		  ? code2
+		  : code1;
+		kitty_kbd_proto_type_and_fold (&buf);
+	      }
+	  }
+    }
+  else
+    return 0;
+
+  *saw_quit |= tty_store_input_event (&buf, tty);
+  return consumed;
+}
+
 /* This is the tty way of reading available input.
 
    Note that each terminal device has its own `struct terminal' object,
@@ -8179,6 +8742,13 @@ tty_read_avail_input (struct terminal *terminal,
   int nread = 0;
 #ifdef subprocesses
   int buffer_free = KBD_BUFFER_SIZE - kbd_buffer_nr_stored () - 1;
+  /* If tty->carryover turns out not to be the start of a valid Kitty
+     Keyboard Protocol sequence, then we treat it as tty->carryover_len
+     single-byte input events.
+     Therefore tty->carryover_len is an upper bound on how many events
+     we need to store in order to handle tty->carryover, and we'd better
+     not read anything more if we don't have space for even that.  */
+  buffer_free -= tty->carryover_len;
 
   if (kbd_on_hold_p () || buffer_free <= 0)
     return 0;
@@ -8248,25 +8818,40 @@ tty_read_avail_input (struct terminal *terminal,
     }
   if (n_to_read == 0)
     return 0;
-  if (n_to_read > sizeof cbuf)
-    n_to_read = sizeof cbuf;
+  if (n_to_read > sizeof cbuf - tty->carryover_len)
+    n_to_read = sizeof cbuf - tty->carryover_len;
 #elif defined USG || defined CYGWIN
   /* Read some input if available, but don't wait.  */
-  n_to_read = sizeof cbuf;
+  n_to_read = sizeof cbuf - tty->carryover_len;
   fcntl (fileno (tty->input), F_SETFL, O_NONBLOCK);
 #else
 # error "Cannot read without possibly delaying"
 #endif
 
+  unsigned char *cbuf_read_into = cbuf;
 #ifdef subprocesses
   /* Don't read more than we can store.  */
   if (n_to_read > buffer_free)
     n_to_read = buffer_free;
+
+  if (tty->carryover_len)
+    {
+      memcpy (cbuf, tty->carryover, tty->carryover_len);
+      cbuf_read_into += tty->carryover_len;
+    }
 #endif	/* subprocesses */
 
   /* Now read; for one reason or another, this will not block.
      NREAD is set to the number of chars read.  */
-  nread = emacs_read (fileno (tty->input), (char *) cbuf, n_to_read);
+  nread = emacs_read (fileno (tty->input), cbuf_read_into, n_to_read);
+#ifdef subprocesses
+  if (nread > 0)
+    {
+      nread += tty->carryover_len;
+      tty->carryover_len = 0;
+    }
+#endif
+
   /* POSIX infers that processes which are not in the session leader's
      process group won't get SIGHUPs at logout time.  BSDI adheres to
      this part standard and returns -1 from read (0) with errno==EIO
@@ -8295,45 +8880,49 @@ tty_read_avail_input (struct terminal *terminal,
 #endif /* not MSDOS */
 #endif /* not WINDOWSNT */
 
+  /* Do we expect this terminal emulator to send us Kitty Keyboard
+     Protocol escape codes?
+     (Lisp is responsible for enabling use of the protocol.)  */
+  Lisp_Object kitty_kbd_proto_p
+    = CDR_SAFE (assq_no_quit (Qtty_kitty_kbd_proto, terminal->param_alist));
+
   for (i = 0; i < nread; i++)
     {
-      struct input_event buf;
-      EVENT_INIT (buf);
-      buf.kind = ASCII_KEYSTROKE_EVENT;
-      buf.modifiers = 0;
-      if (tty->meta_key == 1 && (cbuf[i] & 0x80))
-        buf.modifiers = meta_modifier;
-      if (tty->meta_key < 2)
-        cbuf[i] &= ~0x80;
-
-      buf.code = cbuf[i];
-      /* Set the frame corresponding to the active tty.  Note that the
-         value of selected_frame is not reliable here, redisplay tends
-         to temporarily change it.  However, if the selected frame is a
-         child frame, don't do that since it will cause switch frame
-         events to switch to the root frame instead.  If the tty's top
-         frame has not been set up yet, always use the selected frame
-         (Bug#78966).  */
-      if (!FRAMEP (tty->top_frame)
-	  || (FRAME_PARENT_FRAME (XFRAME (selected_frame))
-	      && (root_frame (XFRAME (selected_frame))
-		  == XFRAME (tty->top_frame))))
-	buf.frame_or_window = selected_frame;
+      int kitty_kbd_proto_consumed = 0;
+      bool kitty_kbd_proto_saw_quit = false;
+      bool kitty_kbd_proto_carryover = false;
+      if (!NILP (kitty_kbd_proto_p) && cbuf[i] == '\033')
+	 kitty_kbd_proto_consumed
+	   = kitty_kbd_proto_consume (cbuf + i, nread - i, tty,
+				      &kitty_kbd_proto_saw_quit,
+				      &kitty_kbd_proto_carryover);
+      if (kitty_kbd_proto_saw_quit)
+	break;
+      else if (kitty_kbd_proto_consumed)
+	i += kitty_kbd_proto_consumed - 1;
+      else if (kitty_kbd_proto_carryover
+	       && nread - i < TTY_CARRYOVER_SIZE)
+	{
+	  memcpy (tty->carryover, cbuf + i, nread - i);
+	  tty->carryover_len = nread - i;
+	  break;
+	}
       else
-	buf.frame_or_window = tty->top_frame;
+	{
+	  struct input_event buf;
+	  EVENT_INIT (buf);
+	  buf.kind = ASCII_KEYSTROKE_EVENT;
+	  buf.modifiers = 0;
+	  if (tty->meta_key == 1 && (cbuf[i] & 0x80))
+	    buf.modifiers = meta_modifier;
+	  if (tty->meta_key < 2)
+	    cbuf[i] &= ~0x80;
 
-      /* If neither the selected frame nor the top frame were set,
-	 something must have gone really wrong.  */
-      eassert (FRAMEP (buf.frame_or_window));
+	  buf.code = cbuf[i];
 
-      buf.arg = Qnil;
-
-      kbd_buffer_store_event (&buf);
-      /* Don't look at input that follows a C-g too closely.
-         This reduces lossage due to autorepeat on C-g.  */
-      if (buf.kind == ASCII_KEYSTROKE_EVENT
-          && buf.code == quit_char)
-        break;
+	  if (tty_store_input_event (&buf, tty))
+	    break;
+	}
     }
 
   return nread;
@@ -8718,7 +9307,7 @@ menu_bar_items (Lisp_Object old)
   for (mapno = nmaps - 1; mapno >= 0; mapno--)
     if (!NILP (maps[mapno]))
       {
-	def = get_keymap (access_keymap (maps[mapno], Qmenu_bar, 1, 0, 1),
+	def = get_keymap (access_keymap (maps[mapno], Qmenu_bar, 1, 0),
 			  0, 1);
 	if (CONSP (def))
 	  {
@@ -9276,7 +9865,7 @@ tab_bar_items (Lisp_Object reuse, int *nitems)
       {
 	Lisp_Object keymap;
 
-	keymap = get_keymap (access_keymap (maps[i], Qtab_bar, 1, 0, 1), 0, 1);
+	keymap = get_keymap (access_keymap (maps[i], Qtab_bar, 1, 0), 0, 1);
 	if (CONSP (keymap))
 	  map_keymap (keymap, process_tab_bar_item, Qnil, NULL, 1);
       }
@@ -9660,7 +10249,7 @@ tool_bar_items (Lisp_Object reuse, int *nitems)
       {
 	Lisp_Object keymap;
 
-	keymap = get_keymap (access_keymap (maps[i], Qtool_bar, 1, 0, 1), 0, 1);
+	keymap = get_keymap (access_keymap (maps[i], Qtool_bar, 1, 0), 0, 1);
 	if (CONSP (keymap))
 	  map_keymap (keymap, process_tool_bar_item, Qnil, NULL, 1);
       }
@@ -10155,7 +10744,7 @@ static Lisp_Object
 follow_key (Lisp_Object keymap, Lisp_Object key)
 {
   return access_keymap (get_keymap (keymap, 0, 1),
-			key, 1, 0, 1);
+			key, 1, 0);
 }
 
 static Lisp_Object
@@ -10435,7 +11024,7 @@ access_keymap_keyremap (Lisp_Object map, Lisp_Object key, Lisp_Object prompt,
   Lisp_Object next;
   specpdl_ref count;
 
-  next = access_keymap (map, key, 1, 0, 1);
+  next = access_keymap (map, key, 1, 0);
 
   /* Handle a symbol whose function definition is a keymap
      or an array.  */
@@ -12098,10 +12687,6 @@ Only 'input_event' slots KIND and ARG are set.  */)
 {
   /* Check, that it is a special event.  */
   CHECK_CONS (event);
-  if (NILP (access_keymap
-	    (get_keymap (Vspecial_event_map, 0, 1), event, 0, 0, 1)))
-    signal_error ("Invalid event kind", XCAR (event));
-
   /* Construct an input event.  */
   struct input_event ie;
   EVENT_INIT (ie);
@@ -12137,7 +12722,7 @@ Only 'input_event' slots KIND and ARG are set.  */)
      : EQ (XCAR (event), Qfocus_out) ? FOCUS_OUT_EVENT
      : EQ (XCAR (event), Qmove_frame) ? MOVE_FRAME_EVENT
      : EQ (XCAR (event), Qsleep_event) ? SLEEP_EVENT
-     : NO_EVENT);
+     : (signal_error ("Invalid special event kind", XCAR (event)), NO_EVENT));
   ie.frame_or_window = Qnil;
   ie.arg = CDR (event);
 
@@ -13097,6 +13682,29 @@ The `posn-' functions access elements of such lists.  */)
   return tem;
 }
 
+DEFUN ("posn-point", Fposn_point, Sposn_point, 1, 1, 0,
+       doc: /* Return the buffer location in POSITION.
+POSITION should be a list of the form returned by the `event-start'
+and `event-end' functions.
+Return nil if POSITION does not correspond to any buffer location (e.g.,
+a click on a scroll bar).  */)
+  (Lisp_Object position)
+{
+  Lisp_Object posn = POSN_BUFFER_POSN (position);
+  if (!NILP (posn))
+    return posn;
+  /* POSITION is a short position list (such as returned by
+     `event--posn-at-point') without a POSN_BUFFER_POSN; fall back to
+     the location in POSN_POSN.  */
+  posn = POSN_POSN (position);
+  if (CONSP (posn))
+    return XCAR (posn);
+  /* Apparently, POSN can also be `vertical-scroll-bar' (bug#13979).  */
+  if (FIXNUMP (posn))
+    return posn;
+  return Qnil;
+}
+
 /* Set up a new kboard object with reasonable initial values.
    TYPE is a window system for which this keyboard is used.  */
 
@@ -13732,6 +14340,7 @@ This is effective only in `noninteractive' sessions.  */);
   defsubr (&Scurrent_input_mode);
   defsubr (&Sposn_at_point);
   defsubr (&Sposn_at_x_y);
+  defsubr (&Sposn_point);
 
   defsubr (&Sread_char);
   defsubr (&Sread_char_exclusive);

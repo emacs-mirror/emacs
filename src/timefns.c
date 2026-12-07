@@ -41,6 +41,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include <stdlib.h>
 
 #ifdef WINDOWSNT
+# include <tzsanitize.h>
 extern clock_t sys_clock (void);
 #endif
 
@@ -66,11 +67,9 @@ enum { TM_YEAR_BASE = 1900 };
 # define FASTER_TIMEFNS 1
 #endif
 
-/* current-time-list defaults to t, typically generating (HI LO US PS)
-   timestamps.  To change the default to nil, generating (TICKS . HZ)
-   timestamps, compile with -DCURRENT_TIME_LIST=0.  */
+/* current-time-list defaults to nil, generating (TICKS . HZ) timestamps.  */
 #ifndef CURRENT_TIME_LIST
-enum { CURRENT_TIME_LIST = true };
+enum { CURRENT_TIME_LIST = false };
 #endif
 
 #if FASTER_TIMEFNS && !FIXNUM_OVERFLOW_P (1000000000)
@@ -202,6 +201,7 @@ static struct tm *
 emacs_localtime_rz (timezone_t tz, time_t const *t, struct tm *tm)
 {
 #ifdef WINDOWSNT
+  tzsanitize ();
   /* The Windows CRT functions are "optimized for speed", so they don't
      check for timezone and DST changes if they were last called less
      than 1 minute ago (see http://support.microsoft.com/kb/821231).
@@ -326,8 +326,11 @@ tzlookup (Lisp_Object zone, bool settz)
     {
       block_input ();
       emacs_setenv_TZ (zone_string);
+#ifndef WINDOWSNT
       tzset ();
-#ifdef WINDOWSNT
+#else	/* WINDOWSNT */
+      tzsanitize ();
+      tzset ();
       w32_fix_tzset ();
 #endif
       timezone_t old_tz = local_tz;
@@ -402,6 +405,18 @@ enum { flt_radix_power_size = DBL_MANT_DIG - DBL_MIN_EXP + 1 };
    equals FLT_RADIX**P.  */
 static Lisp_Object flt_radix_power;
 
+/* Return the number of floating-point digits in Z.
+   Normally this is mpz_bit_width (Z), but with IBM floating point
+   it could be that divided by 4, rounded up.
+   Return EMACS_INT, as all the bignums given to this function
+   are small enough for that to fit.  */
+static EMACS_INT
+mpz_flt_digits (mpz_t const z)
+{
+  EMACS_UINT w = mpz_bit_width (z);
+  return w / LOG2_FLT_RADIX + !!(w % LOG2_FLT_RADIX);
+}
+
 /* Return NUMERATOR / DENOMINATOR, rounded to the nearest double.
    Arguments must be Lisp integers, and DENOMINATOR must be positive.  */
 static double
@@ -417,18 +432,18 @@ frac_to_double (Lisp_Object numerator, Lisp_Object denominator)
   /* Compute number of base-FLT_RADIX digits in numerator and denominator.  */
   mpz_t const *n = bignum_integer (&mpz[0], numerator);
   mpz_t const *d = bignum_integer (&mpz[1], denominator);
-  ptrdiff_t ndig = mpz_sizeinbase (*n, FLT_RADIX);
-  ptrdiff_t ddig = mpz_sizeinbase (*d, FLT_RADIX);
+  EMACS_INT ndig = mpz_flt_digits (*n);
+  EMACS_INT ddig = mpz_flt_digits (*d);
 
   /* Scale with SCALE when doing integer division.  That is, compute
      (N * FLT_RADIX**SCALE) / D [or, if SCALE is negative, N / (D *
      FLT_RADIX**-SCALE)] as a bignum, convert the bignum to double,
      then divide the double by FLT_RADIX**SCALE.  First scale N
      (or scale D, if SCALE is negative) ...  */
-  ptrdiff_t scale = ddig - ndig + DBL_MANT_DIG;
+  EMACS_INT scale = ddig - ndig + DBL_MANT_DIG;
   if (scale < 0)
     {
-      mpz_mul_2exp (mpz[1], *d, - (scale * LOG2_FLT_RADIX));
+      emacs_mpz_mul_2exp (mpz[1], *d, - (scale * LOG2_FLT_RADIX));
       d = &mpz[1];
     }
   else
@@ -436,7 +451,7 @@ frac_to_double (Lisp_Object numerator, Lisp_Object denominator)
       /* min so we don't scale tiny numbers as if they were normalized.  */
       scale = min (scale, flt_radix_power_size - 1);
 
-      mpz_mul_2exp (mpz[0], *n, scale * LOG2_FLT_RADIX);
+      emacs_mpz_mul_2exp (mpz[0], *n, scale * LOG2_FLT_RADIX);
       n = &mpz[0];
     }
   /* ... and then divide, with quotient Q and remainder R.  */
@@ -453,7 +468,7 @@ frac_to_double (Lisp_Object numerator, Lisp_Object denominator)
      round to the nearest integer; otherwise, it is less than
      FLT_RADIX ** (DBL_MANT_DIG + 1) and round it to the nearest
      multiple of FLT_RADIX.  Break ties to even.  */
-  if (mpz_sizeinbase (*q, FLT_RADIX) <= DBL_MANT_DIG)
+  if (mpz_flt_digits (*q) <= DBL_MANT_DIG)
     {
       /* Converting to double will use the whole quotient so add 1 to
 	 its absolute value as per round-to-even; i.e., if the doubled
@@ -2112,14 +2127,12 @@ syms_of_timefns (void)
   DEFVAR_BOOL ("current-time-list", current_time_list,
 	       doc: /* Whether `current-time' should return list or (TICKS . HZ) form.
 
-This boolean variable is a transition aid.  If t, `current-time' and
-related functions return timestamps in list form, typically
-\(HIGH LOW USEC PSEC); otherwise, they use (TICKS . HZ) form.
-Currently this variable defaults to t, for behavior compatible with
-previous Emacs versions.  Developers are encouraged to test
-timestamp-related code with this variable set to nil, as it will
-default to nil in a future Emacs version, and will be removed in some
-version after that.  */);
+This boolean variable is a transition aid.  If nil (the default),
+`current-time' and related functions return timestamps in (TICKS . HZ)
+form.  If t, these functions return in list form, typically (HIGH LOW
+USEC PSEC), for behavior compatible with previous Emacs versions.  As it
+is merely a transition aid, this variable is planned to be removed in
+some future Emacs version.  */);
   current_time_list = CURRENT_TIME_LIST;
 
   defsubr (&Scurrent_time);

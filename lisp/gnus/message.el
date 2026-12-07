@@ -2170,7 +2170,7 @@ is used by default."
 		((and (eq (char-after) ?\))
 		      (not quoted))
 		 (setq paren nil))))
-	(nreverse elems)))))
+	(mapcar #'string-trim (nreverse elems))))))
 
 (autoload 'nnheader-insert-file-contents "nnheader")
 
@@ -2217,6 +2217,8 @@ see `message-narrow-to-headers-or-head'."
   (beginning-of-line)
   (while (looking-at "[ \t]")
     (forward-line -1))
+  ;; `syntax-propertize' can't widen so make sure it won't need to (bug#81035).
+  (syntax-propertize (point))
   (narrow-to-region
    (point)
    (progn
@@ -8659,6 +8661,9 @@ From headers in the original article."
                   (save-excursion
                     (goto-char end-of-headers)
                     (insert-before-markers header))))))))
+      ;; `syntax-propertize' can't widen so make sure it won't need to
+      ;; (bug#81035).
+      (syntax-propertize end-of-headers)
       (narrow-to-region end-of-headers (point-max)))))
 
 (defun message-hide-header-p (regexps)
@@ -8998,9 +9003,14 @@ used to take the screenshot."
 	    pairs (cdr pairs))
       (if (not (string-match "=" cur))
 	  nil                           ; Grace
-	(setq key (downcase (gnus-url-unhex-string
-			     (substring cur 0 (match-beginning 0))))
-	      val (gnus-url-unhex-string (substring cur (match-end 0) nil) t))
+        ;; RFC 6068 mandates that mailto: URLs must be UTF-8 encoded.
+	(setq key (downcase
+                   (decode-coding-string
+                    (url-unhex-string (substring cur 0 (match-beginning 0)))
+                    'utf-8-unix))
+	      val (decode-coding-string
+                   (url-unhex-string (substring cur (match-end 0) nil) t)
+                   'utf-8))
 	(setq cur (assoc key retval))
 	(if cur
 	    (setcdr cur (cons val (cdr cur)))

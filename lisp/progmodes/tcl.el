@@ -528,30 +528,30 @@ Uses variables `tcl-proc-regexp' and `tcl-keyword-list'."
 	(list
 	 ;; Names of functions (and other "defining things").
 	 (list (concat tcl-proc-regexp "\\([^ \t\n]+\\)")
-	       2 'font-lock-function-name-face)
+	       2 ''font-lock-function-name-face)
 
 	 ;; Names of type-defining things.
 	 (list (concat "\\(\\s-\\|^\\)"
 		       (regexp-opt tcl-typeword-list t)
 		       "\\(\\s-\\|$\\)")
-	       2 'font-lock-type-face)
+	       2 ''font-lock-type-face)
 
          (list (concat "\\_<" (regexp-opt tcl-builtin-list t) "\\_>")
-	       1 'font-lock-builtin-face)
+	       1 ''font-lock-builtin-face)
 
          ;; When variable names are enclosed in {} braces, any
          ;; character can be used. Otherwise just letters, digits,
          ;; underscores.  Variable names can be prefixed with any
          ;; number of "namespace::" qualifiers.  A leading "::" refers
          ;; to the global namespace.
-         '("\\${\\([^}]+\\)}" 1 font-lock-variable-name-face)
+         '("\\${\\([^}]+\\)}" 1 'font-lock-variable-name-face)
          '("\\$\\(\\(?:::\\)?\\(?:[[:alnum:]_]+::\\)*[[:alnum:]_]+\\)"
-           1 font-lock-variable-name-face)
+           1 'font-lock-variable-name-face)
          '("\\(?:\\s-\\|^\\|\\[\\)set\\s-+{\\([^}]+\\)}"
-           1 font-lock-variable-name-face keep)
+           1 'font-lock-variable-name-face keep)
          '("\\(?:\\s-\\|^\\|\\[\\)set\\s-+\\(\\(?:::\\)?\
 \\(?:[[:alnum:]_]+::\\)*[[:alnum:]_]+\\)"
-           1 font-lock-variable-name-face keep)
+           1 'font-lock-variable-name-face keep)
 
          '("\\(^\\|[^\\]\\)\\(\\\\\\\\\\)*\\(\\\\\\)$" 3 'tcl-escaped-newline)
 
@@ -615,6 +615,8 @@ already exist."
     (setq-local paragraph-ignore-fill-prefix t))
 
   (setq-local indent-line-function #'tcl-indent-line)
+  (setq-local editorconfig-indent-size-vars
+              '(tcl-indent-level tcl-continued-indent-level))
   (setq-local comment-indent-function #'tcl-comment-indent)
   ;; Tcl doesn't require a final newline.
   ;; (setq-local require-final-newline t)

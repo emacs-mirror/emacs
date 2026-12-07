@@ -162,7 +162,6 @@ Using @value{tramp}
 * Remote processes::            Integration with other Emacs packages.
 * Cleanup remote connections::  Cleanup remote connections.
 * Renaming remote files::       Renaming remote files.
-* Archive file names::          Access to files in file archives.
 
 How file names, directories and localnames are mangled and managed
 
@@ -582,8 +581,6 @@ of the local file name is the share exported by the remote host,
 @cindex gvfs-based methods
 @cindex method @option{sftp}
 @cindex @option{sftp} method
-@cindex method @option{afp}
-@cindex @option{afp} method
 @cindex method @option{dav}
 @cindex method @option{davs}
 @cindex @option{dav} method
@@ -592,10 +589,9 @@ of the local file name is the share exported by the remote host,
 @cindex @option{mtp} method
 
 On systems which have @acronym{GVFS, the GNOME Virtual File System}
-installed, its offered methods can be used by @value{tramp}.
-Examples are @file{@trampfn{sftp,user@@host,/path/to/file}},
-@file{@trampfn{afp,user@@host,/path/to/file}} (accessing Apple's AFP
-file system), @file{@trampfn{dav,user@@host,/path/to/file}},
+installed, its offered methods can be used by @value{tramp}.  Examples
+are @file{@trampfn{sftp,user@@host,/path/to/file}},
+@file{@trampfn{dav,user@@host,/path/to/file}},
 @file{@trampfn{davs,user@@host,/path/to/file}} (for WebDAV shares) and
 @file{@trampfn{mtp,device,/path/to/file}} (for media devices).
 
@@ -603,21 +599,15 @@ file system), @file{@trampfn{dav,user@@host,/path/to/file}},
 @anchor{Quick Start Guide GNOME Online Accounts based methods}
 @section Using @acronym{GNOME} Online Accounts based methods
 @cindex @acronym{GNOME} Online Accounts
-@cindex method @option{gdrive}
-@cindex @option{gdrive} method
-@cindex google drive
 @cindex method @option{nextcloud}
 @cindex @option{nextcloud} method
 @cindex nextcloud
 
 @acronym{GVFS}-based methods also include @acronym{GNOME} Online
-Accounts, which support the @option{Files} service.  These are the
-Google Drive file system, and the OwnCloud/NextCloud file system.  The
-file name syntax here is always
-@file{@trampfn{gdrive,john.doe@@gmail.com,/path/to/file}}
-(@samp{john.doe@@gmail.com} stands here for your Google Drive
-account), or @file{@trampfn{nextcloud,user@@host#8081,/path/to/file}}
-(@samp{8081} stands for the port number) for OwnCloud/NextCloud files.
+Accounts, which support the @option{Files} service.  These are
+OwnCloud/NextCloud file system.  The file name syntax here is always
+@file{@trampfn{nextcloud,user@@host#8081,/path/to/file}} (@samp{8081}
+stands for the port number) for OwnCloud/NextCloud files.
 
 
 @anchor{Quick Start Guide FUSE-based methods}
@@ -681,7 +671,7 @@ installed and loaded:
 @lisp
 @group
 (require 'tramp)
-(customize-set-variable 'tramp-verbose 6 "Enable remote command traces")
+(setopt tramp-verbose 6)
 @end group
 @end lisp
 
@@ -1027,6 +1017,21 @@ if desired.
 If the @command{podman} program isn't found in your @env{PATH}
 environment variable, you can tell @value{tramp} its absolute path via
 the user option @code{tramp-podman-program}.
+
+@cindex method @option{wslc}
+@cindex @option{wslc} method
+@item @option{wslc}
+
+@c Command "wslc" exists since WSL 2.9.3.
+WSL container is the implementation on MS Windows.  @value{tramp} uses
+the method @option{wslc}.
+
+@vindex tramp-wslc-program
+If the @command{wslc} program isn't found in your @env{PATH}
+environment variable, you can tell @value{tramp} its absolute path via
+the user option @code{tramp-wslc-program}.
+
+This is an optional method, @pxref{Optional methods}.
 
 @cindex method @option{kubernetes}
 @cindex @option{kubernetes} method
@@ -1440,15 +1445,6 @@ The @code{tramp-gvfs-enabled} variable, being non-@code{nil}, signals
 that @value{tramp} can use @acronym{GVFS}-based methods.
 
 @table @asis
-@cindex method @option{afp}
-@cindex @option{afp} method
-@item @option{afp}
-
-This method is for connecting to remote hosts with the Apple Filing
-Protocol for accessing files on macOS volumes.  @value{tramp} access
-syntax requires a leading volume (share) name, for example:
-@file{@trampfn{afp,user@@host,/volume}}.
-
 @cindex WebDAV
 @cindex method @option{dav}
 @cindex @option{dav} method
@@ -1465,24 +1461,6 @@ Paths being part of the WebDAV volume to be mounted by @acronym{GVFS},
 as it is common for OwnCloud or NextCloud file names, are not
 supported by these methods.  See method @option{nextcloud} for
 handling them.
-
-@cindex @acronym{GNOME} Online Accounts
-@cindex method @option{gdrive}
-@cindex @option{gdrive} method
-@cindex google drive
-@item @option{gdrive}
-
-Via the @option{gdrive} method it is possible to access your Google
-Drive online storage.  User and host name of the remote file name are
-your email address of the Google Drive credentials, like
-@file{@trampfn{gdrive,john.doe@@gmail.com,/}}.  These credentials must
-be populated in your @command{Online Accounts} application outside Emacs.
-
-Since Google Drive uses cryptic blob file names internally,
-@value{tramp} works with the @code{display-name} of the files.  This
-could produce unexpected behavior in case two files in the same
-directory have the same @code{display-name}, such a situation must be
-avoided.
 
 @cindex method @option{mtp}
 @cindex @option{mtp} method
@@ -1509,10 +1487,9 @@ uses @file{@trampfn{mtp,,}} as the default name.
 @item @option{nextcloud}
 
 As the name indicates, the method @option{nextcloud} allows you to
-access OwnCloud or NextCloud hosted files and directories.  Like the
-@option{gdrive} method, your credentials must be populated in your
-@command{Online Accounts} application outside Emacs.  The method
-supports port numbers.
+access OwnCloud or NextCloud hosted files and directories.  Your
+credentials must be populated in your @command{Online Accounts}
+application outside Emacs.  The method supports port numbers.
 
 @cindex method @option{sftp}
 @cindex @option{sftp} method
@@ -1529,12 +1506,11 @@ do @emph{not} set the @option{RemoteCommand} option.
 
 @defopt tramp-gvfs-methods
 This user option is a list of external methods for @acronym{GVFS}@.
-By default, this list includes @option{afp}, @option{dav},
-@option{davs}, @option{gdrive}, @option{mtp}, @option{nextcloud} and
-@option{sftp}.  Other methods to include are @option{ftp},
-@option{http}, @option{https} and @option{smb}.  These methods are not
-intended to be used directly as @acronym{GVFS}-based method.  Instead,
-they are added here for the benefit of @ref{Archive file names}.
+By default, this list includes @option{dav}, @option{davs},
+@option{mtp}, @option{nextcloud} and @option{sftp}.  Other methods to
+include are @option{ftp}, @option{http}, @option{https} and
+@option{smb}.  These methods are not intended to be used directly as
+@acronym{GVFS}-based method.
 
 If you want to use @acronym{GVFS}-based @option{ftp} or @option{smb}
 methods, you must add them to @code{tramp-gvfs-methods}, and you must
@@ -1545,7 +1521,7 @@ respectively:
 @lisp
 @group
 (add-to-list 'tramp-gvfs-methods "ftp")
-(customize-set-variable 'tramp-ftp-method nil)
+(setopt tramp-ftp-method nil)
 @end group
 @end lisp
 @end defopt
@@ -1590,9 +1566,8 @@ needed in the remote file name.  If a user name is contained in the
 remote file name, it is ignored.
 
 Access via @option{rclone} is slow.  If you have an alternative method
-for accessing the system storage, you should use it.
-For example, see @ref{GVFS-based methods}, methods @option{gdrive} and
-@option{nextcloud}.
+for accessing the system storage, you should use it.  For example, see
+@ref{GVFS-based methods}, method @option{nextcloud}.
 
 @cindex method @option{sshfs}
 @cindex @option{sshfs} method
@@ -1610,10 +1585,7 @@ option @code{tramp-sshfs-program}.
 All remote files are available via the local mount point.
 @value{tramp} aids in mounting the file system if it isn't mounted
 yet.  The remote file name syntax is
-
-@example
-@trampfn{sshfs,user@@host#port,/path/to/file}
-@end example
+@trampfn{sshfs,user@@host#port,/path/to/file}.
 
 User name and port number are optional.  This method does not support
 password handling, the file system must either be mounted already, or
@@ -1639,7 +1611,7 @@ option to determine the default method for remote file names that do
 not have one specified.
 
 @lisp
-(customize-set-variable 'tramp-default-method "ssh")
+(setopt tramp-default-method "ssh")
 @end lisp
 @end defopt
 
@@ -1732,7 +1704,7 @@ this substitution can be overridden with @code{tramp-default-user}.
 For example:
 
 @lisp
-(customize-set-variable 'tramp-default-user "root")
+(setopt tramp-default-user "root")
 @end lisp
 @end defopt
 
@@ -1787,10 +1759,10 @@ follows:
 
 @lisp
 @group
-(custom-set-variables
- '(tramp-default-method "ssh")
- '(tramp-default-user "john")
- '(tramp-default-host "target"))
+(setopt
+ tramp-default-method "ssh"
+ tramp-default-user "john"
+ tramp-default-host "target")
 @end group
 @end lisp
 
@@ -1833,7 +1805,7 @@ and the target host matching @var{user}@@@var{host}.  @var{host} and
 @var{user} are regular expressions or @code{nil}, interpreted as a
 regular expression which always matches.
 
-@var{proxy} is a literal @value{tramp} file name whose local name part
+@var{proxy} is a literal @value{tramp} file name whose localname part
 is ignored, and the method and user name parts are optional.
 
 The method must be an inline method (@pxref{Inline methods}).  If
@@ -2000,6 +1972,14 @@ They can be installed with Emacs's Package Manager.  This includes
 
 @c @item ibuffer-tramp.el
 @c Contact Svend Sorensen <svend@@ciffer.net>
+
+@c @cindex method @option{container}
+@c @cindex @option{container} method
+@c @item apple-container-tramp
+@c Implementation of containers on macOS.  A container is accessed
+@c via @file{@trampfn{container,user@@container,/path/to/file}},
+@c @samp{user} and @samp{container} have the same meaning as with the
+@c @option{docker} method.
 
 @cindex method @option{incus}
 @cindex @option{incus} method
@@ -2250,7 +2230,7 @@ you want, for example, use your @file{~/.authinfo.gpg} authentication
 file, you must customize @code{ange-ftp-netrc-filename}:
 
 @lisp
-(customize-set-variable 'ange-ftp-netrc-filename "~/.authinfo.gpg")
+(setopt ange-ftp-netrc-filename "~/.authinfo.gpg")
 @end lisp
 
 In case you do not want to use an authentication file for
@@ -2399,6 +2379,17 @@ specifies, which shell argument triggers a login shell.  Its default
 value is @t{"-l"}, but some shells, like @command{ksh}, prefer
 @t{"-"}.
 
+@item @t{"connection-timeout"}
+
+@vindex tramp-connection-timeout
+All methods of @file{tramp-androidsu.el}, @file{tramp-gvfs.el},
+@file{tramp-rclone.el}, @file{tramp-sh.el} and @file{tramp-sshfs.el}
+use the property @t{"connection-timeout"}.  This is the time (in
+seconds) the initial handshake must finish.  If this connection
+property isn't set, or there doesn't exist a predefined value for the
+method in @code{tramp-methods}, the global value of
+@code{tramp-connection-timeout} is used.
+
 @item @t{"session-timeout"}
 
 All @file{tramp-sh.el} based methods accept the property
@@ -2445,6 +2436,13 @@ on.  The default value of this property is
 @t{"<TMP>/tramp.method.user@@host#port"} (not specified in
 @code{tramp-methods}).  @ref{Temporary directory}.
 
+@item @t{"mount-prefix"}
+
+The remote prefix used for mounting an @acronym{FUSE}-based file
+system.  Per default, it is @t{"/"}.  However, for some
+@option{rclone} types this raises permission problems, so a value of
+@t{""} (mount the home directory) is better suited.
+
 @item @t{"mount-args"}@*
 @t{"copyto-args"}@*
 @t{"moveto-args"}@*
@@ -2490,6 +2488,20 @@ shown below for @value{tramp} to use when connecting.
 @lisp
 (add-to-list 'tramp-remote-path "/usr/local/perl/bin")
 @end lisp
+
+A path can contain the characters @file{~} or @file{$}, which are used
+for tilde expansion or environment variable substitution on the remote
+host.  The following two settings are equivalent:
+
+@lisp
+@group
+(add-to-list 'tramp-remote-path "~/.local/bin")
+(add-to-list 'tramp-remote-path "$HOME/.local/bin")
+@end group
+@end lisp
+
+If there are other shell special characters in the path name, there is
+no expansion, and all special characters are used literally.
 
 @vindex tramp-own-remote-path
 Another way to find the remote path is to use the path assigned to the
@@ -2586,7 +2598,7 @@ overwrite this, you might apply
 
 @vindex tramp-encoding-shell
 @lisp
-(customize-set-variable 'tramp-encoding-shell "/usr/bin/zsh")
+(setopt tramp-encoding-shell "/usr/bin/zsh")
 @end lisp
 
 This uses also the settings in @code{tramp-sh-extra-args}.
@@ -2651,8 +2663,8 @@ example below:
 
 @lisp
 @group
-(customize-set-variable
- 'tramp-password-prompt-regexp
+(setopt
+ tramp-password-prompt-regexp
  (concat
   "^.*"
   (regexp-opt
@@ -2969,8 +2981,8 @@ allows you to set the @option{ControlPath} provided the variable
 
 @lisp
 @group
-(customize-set-variable
- 'tramp-ssh-controlmaster-options
+(setopt
+ tramp-ssh-controlmaster-options
  (concat
   "-o ControlPath=/tmp/ssh-ControlPath-%%r@@%%h:%%p "
   "-o ControlMaster=auto -o ControlPersist=yes"))
@@ -2989,7 +3001,7 @@ behavior, then any changes to @command{ssh} can be suppressed with
 this @code{nil} setting:
 
 @lisp
-(customize-set-variable 'tramp-use-connection-share nil)
+(setopt tramp-use-connection-share nil)
 @end lisp
 
 Sometimes, it is not possible to use OpenSSH's @option{ControlMaster}
@@ -3175,6 +3187,20 @@ Example:
 @end group
 @end lisp
 
+The remote prefix used for mounting, per default @t{"/"}, can be
+overwritten by the connection property @t{"mount-prefix"},
+@pxref{Predefined connection information}.  This is needed for some
+sftp-type connections of @option{rclone}, for example:
+
+@lisp
+@group
+(add-to-list 'tramp-connection-properties
+             `(,(regexp-quote "@trampfn{rclone,ftphost,}")
+               "mount-prefix" ""))
+@end group
+@end lisp
+@c https://rclone.org/sftp/
+
 @vindex tramp-fuse-unmount-on-cleanup
 The user option @code{tramp-fuse-unmount-on-cleanup}, when set to
 non-@code{nil}, controls, whether a mount point is unmounted on
@@ -3192,6 +3218,10 @@ Sometimes, the saved configuration expires.  In this case, you must
 renew it with the command @samp{rclone config reconnect
 @var{remote}:}, with @var{remote} being the name of your configured
 system storage.
+
+Sometimes, it is needed to change the remote prefix to @t{""} (the
+remote home directory, see above), because the remote root directory
+does not have proper permissions.
 
 The default arguments of the @command{rclone} operations
 @command{mount}, @command{copyto}, @command{moveto} and
@@ -3380,13 +3410,23 @@ of the secretfile is now owned by the user logged in from
 When @code{backup-directory-alist} is @code{nil} (the default), such
 problems do not occur.
 
-To ``turn off'' the backup feature for remote files and stop
-@value{tramp} from saving to the backup directory, use this:
+@vindex make-backup-files
+In case you do not want to use backup files for remote files, use
+connection-local variable @code{make-backup-files}
+@ifinfo
+(@pxref{Connection Variables, , , emacs})
+@end ifinfo
+like this:
 
 @lisp
 @group
-(add-to-list 'backup-directory-alist
-             (cons tramp-file-name-regexp nil))
+(connection-local-set-profile-variables
+ 'no-remote-backup-files '((make-backup-files . nil)))
+@end group
+
+@group
+(connection-local-set-profiles
+ '(:application tramp) 'no-remote-backup-files)
 @end group
 @end lisp
 
@@ -3396,13 +3436,13 @@ Disabling backups can be targeted to just the @option{su} and
 
 @lisp
 @group
-(setq backup-enable-predicate
-      (lambda (name)
-        (and (normal-backup-enable-predicate name)
-             (not
-              (let ((method (file-remote-p name 'method)))
-                (when (stringp method)
-                  (member method '("su" "sudo"))))))))
+(connection-local-set-profiles
+ '(:application tramp :protocol "su") 'no-remote-backup-files)
+@end group
+
+@group
+(connection-local-set-profiles
+ '(:application tramp :protocol "sudo") 'no-remote-backup-files)
 @end group
 @end lisp
 
@@ -3425,8 +3465,7 @@ Example:
 @group
 (add-to-list 'backup-directory-alist
              (cons "." "~/.emacs.d/backups/"))
-(customize-set-variable
- 'tramp-backup-directory-alist backup-directory-alist)
+(setopt tramp-backup-directory-alist backup-directory-alist)
 @end group
 @end lisp
 
@@ -3462,7 +3501,6 @@ to direct all auto saves to that location.
 If you want to suppress auto-saving of remote files at all, set user
 option @code{remote-file-name-inhibit-auto-save} to non-@code{nil}.
 
-@c Since Emacs 29.
 @vindex remote-file-name-inhibit-auto-save-visited
 An alternative to @code{auto-save-mode} is
 @code{auto-save-visited-mode}.  In this mode, auto-saving is identical
@@ -3643,7 +3681,6 @@ is a feature of Emacs that may cause missed prompts when using
 * Remote processes::            Integration with other Emacs packages.
 * Cleanup remote connections::  Cleanup remote connections.
 * Renaming remote files::       Renaming remote files.
-* Archive file names::          Access to files in file archives.
 @end menu
 
 
@@ -3652,8 +3689,9 @@ is a feature of Emacs that may cause missed prompts when using
 @cindex file name syntax
 @cindex file name examples
 
-@file{@trampfn{method,host,/path/to/file}} opens file @var{/path/to/file}
-on the remote host @var{host}, using the method @var{method}.
+@file{@trampfn{method,user@@host,/path/to/file}} opens the file
+@var{/path/to/file} on the remote host @var{host} for the user
+@var{user}, using the method @var{method}.
 
 @c We cannot use @trampfn{} in @item.
 @table @file
@@ -3666,7 +3704,8 @@ For the file @file{.emacs} specified using the fully qualified domain name of
 the host.
 
 @item @value{prefix}ssh@value{postfixhop}melancholia@value{postfix}~/.emacs
-For the file @file{.emacs} specified using the @file{~}, which is expanded.
+For the file @file{.emacs} specified using the tilde @file{~}, which
+is expanded.
 
 @item @value{prefix}ssh@value{postfixhop}melancholia@value{postfix}~daniel/.emacs
 For the file @file{.emacs} located in @samp{daniel}'s home directory
@@ -3689,7 +3728,9 @@ brackets @file{@value{ipv6prefix}} and @file{@value{ipv6postfix}}.
 By default, @value{tramp} will use the current local user name as the
 remote user name for log in to the remote host.  Specifying a
 different name using the proper syntax will override this default
-behavior: @file{@trampfn{method,user@@host,path/to/file}}.
+behavior: @file{@trampfn{method,user@@host,path/to/file}}.  The user
+name can also be taken from an environment variable, like
+@file{@trampfn{method,@env{$MY_REMOTE_USER}@@host,path/to/file}}.
 
 @file{@trampfn{ssh,daniel@@melancholia,.emacs}} is for file
 @file{.emacs} in @samp{daniel}'s home directory on the host,
@@ -3700,12 +3741,43 @@ name.  For example: @file{@trampfn{ssh,daniel@@melancholia#42,.emacs}}.
 If the host is an IPv6 address, the port is appended like this:
 @file{@trampfn{ssh,@value{ipv6prefix}::1@value{ipv6postfix}#42,.emacs}}.
 
-All method, user name, host name, port number and local name parts are
+All method, user name, host name, port number and localname parts are
 optional, @xref{Default Method}, @xref{Default User}, @xref{Default Host}.
 @ifset unified
 For syntactical reasons, the default method must be indicated by the
 pseudo method @file{-}.
 @end ifset
+
+@defvar tramp-method-regexp
+@defvarx tramp-user-regexp
+@defvarx tramp-host-regexp
+@defvarx tramp-port-regexp
+@defvarx tramp-localname-regexp
+
+These regular expressions define the syntax of remote file name
+components.
+
+A method name must be defined in the association list
+@code{tramp-methods}.
+
+User and host names can contain the percent sign @file{%}.  On
+MS-Windows, this can be used only once per user or host name for
+security reasons.
+@end defvar
+
+@vindex tramp-allow-double-percent
+Some packages use the percent sign as field separator in user or host
+names.  If it is ensured that a pattern like @samp{%NAME%} is used
+internally only, and won't be part of the final user or host name
+during connection to the remote host, the variable
+@code{tramp-allow-double-percent} can be set temporarily to a
+non-@code{nil} value, for example by let-binding the variable, or
+setting as connection-local variable
+@ifinfo
+(@pxref{Connection Variables, , , emacs})
+@end ifinfo
+for a dedicated method name.  On systems other than MS-Windows, this
+variable is already non-@code{nil} by default.
 
 
 @ifset unified
@@ -3919,7 +3991,7 @@ A non-@code{nil} setting of this option has effect only if set before
 the connection is established.
 
 @lisp
-(customize-set-variable 'tramp-show-ad-hoc-proxies t)
+(setopt tramp-show-ad-hoc-proxies t)
 @end lisp
 @end defopt
 
@@ -3941,7 +4013,7 @@ definitions on another host, for example by distribution of the
 as well.
 
 @lisp
-(customize-set-variable 'tramp-save-ad-hoc-proxies t)
+(setopt tramp-save-ad-hoc-proxies t)
 @end lisp
 @end defopt
 
@@ -3963,7 +4035,8 @@ can, for example, provide a list of running docker or podman
 containers on the remote host.
 
 @lisp
-(customize-set-variable 'tramp-completion-multi-hop-methods
+(setopt
+ tramp-completion-multi-hop-methods
  `(,tramp-docker-method ,tramp-podman-method))
 @end lisp
 @end defopt
@@ -4059,9 +4132,8 @@ expansion for another user, like
 
 For other methods, a home directory can be expanded only if supported.
 This happens for example for the @option{sftp} method.  Methods, which
-require a share directory in the remote file name (@option{afp},
-@option{smb}), use the value of this share directory as home
-directory:
+require a share directory in the remote file name (@option{smb}), use
+the value of this share directory as home directory:
 
 @example
 @group
@@ -4090,6 +4162,36 @@ configured to expand a home directory via a connection property,
 
 When your remote file name does not contain a @samp{user} part, the
 connection property @t{"~"} must be used instead.
+
+In case there is no remote home directory and you haven't specified a
+respective connection property, you should avoid using @file{~} in
+file names. This means for example
+
+@itemize
+@item
+Don't use a remote file name like @file{@trampfn{ssh,user@@host,}} or
+@file{@trampfn{ssh,user@@host,~/}}.  Use an absolute localname part
+instead, like @file{@trampfn{ssh,user@@host,/path/to/file}}.
+
+@item
+Disable @code{tramp-histfile-override}, @ref{Managing remote shell history}:
+
+@lisp
+(setopt tramp-histfile-override nil)
+@end lisp
+@end itemize
+
+@vindex tramp-tolerate-tilde
+In case you want use @file{~} in a file name although it cannot be
+expanded (like in artificial file names in test functions), let-bind
+@code{tramp-tolerate-tilde} to a non-nil value:
+
+@lisp
+@group
+(let ((tramp-tolerate-tilde nil))
+  (expand-file-name "@trampfn{ssh,host,~user/file.txt}"))
+@end group
+@end lisp
 
 
 @node Remote processes
@@ -4157,6 +4259,10 @@ upon first connection.  Alternatively, use an absolute path or extend
 (add-to-list 'tramp-remote-path "/appli/pub/bin")
 @end group
 @end lisp
+
+@vindex QUOTING_STYLE@r{, environment variable}
+@value{tramp} sets the environment variable @env{QUOTING_STYLE} to
+@samp{literal} for proper function of the GNU coreutils commands.
 
 @vindex tramp-remote-process-environment
 Customize user option @code{tramp-remote-process-environment} to
@@ -4226,6 +4332,20 @@ Let-binding in this way works regardless of whether the process to be
 called is local or remote, since @value{tramp} would add just the
 @env{HGPLAIN} setting and local processes would take whole value of
 @code{process-environment} along with the new value of @env{HGPLAIN}.
+
+@findex with-environment-variables
+A convenient way to bind @code{process-environment} is the macro
+@code{with-environment-variables}.  The following code is equivalent:
+
+@lisp
+@group
+(with-environment-variables (("HGPLAIN" "1"))
+  (process-file @dots{}))
+@end group
+@end lisp
+
+Note that using a buffer-local @code{process-environment} will not
+work as expected for @value{tramp}.
 
 @vindex tramp-propagate-emacsclient-tramp
 @vindex EMACSCLIENT_TRAMP@r{, environment variable}
@@ -5033,266 +5153,6 @@ Whether renaming a buffer file name by @code{tramp-rename-files} or
 @end defopt
 
 
-@node Archive file names
-@section Archive file names
-@cindex file archives
-@cindex archive file names
-@cindex method archive
-@cindex archive method
-
-@value{tramp} offers also transparent access to files inside file
-archives.  This is possible only on hosts which have installed
-@acronym{GVFS, the GNOME Virtual File System}, @pxref{GVFS-based
-methods}.  Internally, file archives are mounted via the
-@acronym{GVFS} @option{archive} method.
-
-A file archive is a regular file of kind @file{/path/to/dir/file.EXT}.
-The extension @samp{.EXT} identifies the type of the file archive.  To
-examine the contents of an archive with Dired, open file name as if it
-were a directory (i.e., open @file{/path/to/dir/file.EXT/}).  A file
-inside a file archive, called archive file name, has the name
-@file{/path/to/dir/file.EXT/dir/file}.
-
-Most of the @ref{Magic File Names, , magic file name operations,
-elisp}, are implemented for archive file names, exceptions are all
-operations which write into a file archive, and process related
-operations.  Therefore, functions like
-
-@lisp
-(copy-file "/path/to/dir/file.tar/dir/file" "/somewhere/else")
-@end lisp
-
-@noindent
-work out of the box.  This is also true for file name completion, and
-for libraries like @code{dired} or @code{ediff}, which accept archive
-file names as well.
-
-@vindex tramp-archive-suffixes
-File archives are identified by the file name extension @samp{.EXT}.
-Since @acronym{GVFS} uses internally the library @code{libarchive(3)},
-all suffixes, which are accepted by this library, work also for
-archive file names.  Accepted suffixes are listed in the constant
-@code{tramp-archive-suffixes}.  They are
-
-@itemize
-@cindex @file{7z} file archive suffix
-@cindex file archive suffix @file{7z}
-@item @samp{.7z} ---
-7-Zip archives
-
-@cindex @file{apk} file archive suffix
-@cindex file archive suffix @file{apk}
-@item @samp{.apk} ---
-Android package kits
-
-@cindex @file{ar} file archive suffix
-@cindex file archive suffix @file{ar}
-@item @samp{.ar} ---
-UNIX archiver formats
-
-@cindex @file{cab} file archive suffix
-@cindex @file{CAB} file archive suffix
-@cindex file archive suffix @file{cab}
-@cindex file archive suffix @file{CAB}
-@item @samp{.cab}, @samp{.CAB} ---
-Microsoft Windows cabinets
-
-@cindex @file{cpio} file archive suffix
-@cindex file archive suffix @file{cpio}
-@item @samp{.cpio} ---
-CPIO archives
-
-@cindex @file{crate} file archive suffix
-@cindex file archive suffix @file{crate}
-@item @samp{.crate} ---
-Cargo (Rust) packages
-
-@cindex @file{deb} file archive suffix
-@cindex file archive suffix @file{deb}
-@item @samp{.deb} ---
-Debian packages
-
-@cindex @file{depot} file archive suffix
-@cindex file archive suffix @file{depot}
-@item @samp{.depot} ---
-HP-UX SD depots
-
-@cindex @file{epub} file archive suffix
-@cindex file archive suffix @file{epub}
-@item @samp{.epub} ---
-Electronic publications
-
-@cindex @file{exe} file archive suffix
-@cindex file archive suffix @file{exe}
-@item @samp{.exe} ---
-Self extracting Microsoft Windows EXE files
-
-@cindex @file{iso} file archive suffix
-@cindex file archive suffix @file{iso}
-@item @samp{.iso} ---
-ISO 9660 images
-
-@cindex @file{jar} file archive suffix
-@cindex file archive suffix @file{jar}
-@item @samp{.jar} ---
-Java archives
-
-@cindex @file{lzh} file archive suffix
-@cindex @file{LZH} file archive suffix
-@cindex file archive suffix @file{lzh}
-@cindex file archive suffix @file{LZH}
-@item @samp{.lzh}, @samp{.LZH} ---
-Microsoft Windows compressed LHA archives
-
-@cindex @file{msu} file archive suffix
-@cindex @file{MSU} file archive suffix
-@cindex file archive suffix @file{msu}
-@cindex file archive suffix @file{MSU}
-@item @samp{.msu}, @samp{.MSU} ---
-Microsoft Windows Update packages
-
-@cindex @file{mtree} file archive suffix
-@cindex file archive suffix @file{mtree}
-@item @samp{.mtree} ---
-BSD mtree format
-
-@cindex @file{odb} file archive suffix
-@cindex @file{odf} file archive suffix
-@cindex @file{odg} file archive suffix
-@cindex @file{odp} file archive suffix
-@cindex @file{ods} file archive suffix
-@cindex @file{odt} file archive suffix
-@cindex file archive suffix @file{odb}
-@cindex file archive suffix @file{odf}
-@cindex file archive suffix @file{odg}
-@cindex file archive suffix @file{odp}
-@cindex file archive suffix @file{ods}
-@cindex file archive suffix @file{odt}
-@item @samp{.odb}, @samp{.odf}, @samp{.odg}, @samp{.odp}, @samp{.ods},
-@samp{.odt} ---
-OpenDocument formats
-
-@cindex @file{pax} file archive suffix
-@cindex file archive suffix @file{pax}
-@item @samp{.pax} ---
-Posix archives
-
-@cindex @file{rar} file archive suffix
-@cindex file archive suffix @file{rar}
-@item @samp{.rar} ---
-RAR archives
-
-@cindex @file{rpm} file archive suffix
-@cindex file archive suffix @file{rpm}
-@item @samp{.rpm} ---
-Red Hat packages
-
-@cindex @file{shar} file archive suffix
-@cindex file archive suffix @file{shar}
-@item @samp{.shar} ---
-Shell archives
-
-@cindex @file{tar} file archive suffix
-@cindex @file{tbz} file archive suffix
-@cindex @file{tgz} file archive suffix
-@cindex @file{tlz} file archive suffix
-@cindex @file{txz} file archive suffix
-@cindex @file{tzst} file archive suffix
-@cindex file archive suffix @file{tar}
-@cindex file archive suffix @file{tbz}
-@cindex file archive suffix @file{tgz}
-@cindex file archive suffix @file{tlz}
-@cindex file archive suffix @file{txz}
-@cindex file archive suffix @file{tzst}
-@item @samp{.tar}, @samp{.tbz}, @samp{.tgz}, @samp{.tlz}, @samp{.txz},
-@samp{.tzst} ---
-(Compressed) tape archives
-
-@cindex @file{warc} file archive suffix
-@cindex file archive suffix @file{warc}
-@item @samp{.warc} ---
-Web archives
-
-@cindex @file{xar} file archive suffix
-@cindex file archive suffix @file{xar}
-@item @samp{.xar} ---
-macOS XAR archives
-
-@cindex @file{xpi} file archive suffix
-@cindex file archive suffix @file{xpi}
-@item @samp{.xpi} ---
-XPInstall Mozilla addons
-
-@cindex @file{xps} file archive suffix
-@cindex file archive suffix @file{xps}
-@item @samp{.xps} ---
-Open XML Paper Specification (OpenXPS) documents
-
-@cindex @file{zip} file archive suffix
-@cindex @file{ZIP} file archive suffix
-@cindex file archive suffix @file{zip}
-@cindex file archive suffix @file{ZIP}
-@item @samp{.zip}, @samp{.ZIP} ---
-ZIP archives
-@end itemize
-
-@vindex tramp-archive-compression-suffixes
-File archives could also be compressed, identified by an additional
-compression suffix.  Valid compression suffixes are listed in the
-constant @code{tramp-archive-compression-suffixes}.  They are
-@samp{.bz2}, @samp{.gz}, @samp{.lrz}, @samp{.lz}, @samp{.lz4},
-@samp{.lzma}, @samp{.lzo}, @samp{.uu}, @samp{.xz}, @samp{.Z}, and
-@samp{.zst}.  A valid archive file name would be
-@file{/path/to/dir/file.tar.gz/dir/file}.  Even several suffixes in a
-row are possible, like @file{/path/to/dir/file.tar.gz.uu/dir/file}.
-
-@vindex tramp-archive-all-gvfs-methods
-An archive file name can be a remote file name, as in
-@file{/ftp:anonymous@@ftp.gnu.org:/gnu/tramp/tramp-2.4.5.tar.gz/INSTALL}.
-Since all file operations are mapped internally to @acronym{GVFS}
-operations, remote file names supported by @code{tramp-gvfs} perform
-better, because no local copy of the file archive must be downloaded
-first.  For example, @samp{/sftp:user@@host:@dots{}} performs better
-than the similar @samp{/scp:user@@host:@dots{}}.  See the constant
-@code{tramp-archive-all-gvfs-methods} for a complete list of
-@code{tramp-gvfs} supported method names.
-
-If @code{url-handler-mode} is enabled, archives can be visited via
-URLs, like
-@file{https://ftp.gnu.org/gnu/tramp/tramp-2.4.5.tar.gz/INSTALL}.  This
-allows complex file operations like
-
-@lisp
-@group
-(progn
-  (url-handler-mode 1)
-  (ediff-directories
-   "https://ftp.gnu.org/gnu/tramp/tramp-2.4.4.tar.gz/tramp-2.4.4"
-   "https://ftp.gnu.org/gnu/tramp/tramp-2.4.5.tar.gz/tramp-2.4.5" ""))
-@end group
-@end lisp
-
-It is even possible to access file archives in file archives, as
-
-@lisp
-@group
-(progn
-  (url-handler-mode 1)
-  (find-file
-   "https://ftp.debian.org/debian/pool/main/c/coreutils/\
-coreutils_8.28-1_amd64.deb/control.tar.gz/control"))
-@end group
-@end lisp
-
-@vindex tramp-archive-enabled
-In order to disable file archives, you can add the following form to
-your init file:
-
-@lisp
-(customize-set-variable 'tramp-archive-enabled nil)
-@end lisp
-
-
 @node Bug Reports
 @chapter Reporting Bugs and Problems
 @cindex bug reports
@@ -5427,8 +5287,8 @@ Where is the latest @value{tramp}?
 @item
 Which systems does it work on?
 
-The package works successfully on @w{Emacs 28}, @w{Emacs 29}, @w{Emacs
-30}, and @w{Emacs 31}.
+The package works successfully on @w{Emacs 29}, @w{Emacs 30}, @w{Emacs
+31}, and @w{Emacs 32}.
 
 While Unix and Unix-like systems are the primary remote targets,
 @value{tramp} has equal success connecting to other platforms, such as
@@ -5570,8 +5430,15 @@ operations.  For example, the GNU ELPA package @file{tramp-hlo}
 implements specialized versions of @code{dir-locals--all-files},
 @code{locate-dominating-file} and @code{dir-locals-find-file} for
 @value{tramp}'s @code{tramp-sh} backend (@pxref{New operations}).
-@c The NonGNU ELPA package @file{tramp-rpc} implements an own
-@c @value{tramp} backend (@pxref{New operations}).
+
+@c The package @file{tramp-rpc} implements an own @value{tramp}
+@c backend (@pxref{New operations}).
+
+@c The package @file{scrutinize-agent} uses a similar approach like
+@c @file{tramp-rpc}:  It uses a server process on the remote side it
+@c speaks with.  Different to @file{tramp-rpc}, it doesn't offer an
+@c own method.  It  works with the @option{ssh} method, while
+@c implementing specialized versions of many magic operations.
 @end itemize
 
 
@@ -5984,7 +5851,7 @@ syntax}):
 
 @lisp
 @group
-(customize-set-variable 'tramp-default-method "ssh")
+(setopt tramp-default-method "ssh")
 (tramp-change-syntax 'simplified)
 @end group
 @end lisp
@@ -6001,9 +5868,9 @@ You can define default methods and user names for hosts,
 
 @lisp
 @group
-(custom-set-variables
- '(tramp-default-method "ssh")
- '(tramp-default-user "news"))
+(setopt
+ tramp-default-method "ssh"
+ tramp-default-user "news")
 @end group
 @end lisp
 
@@ -6422,8 +6289,8 @@ You can change this directory by setting the user option
 @lisp
 @group
 (unless small-temporary-file-directory
-  (customize-set-variable
-   'small-temporary-file-directory
+  (setopt
+   small-temporary-file-directory
    (format "/run/user/%d/emacs/" (user-uid)))
   (make-directory small-temporary-file-directory t))
 @end group
@@ -6434,13 +6301,6 @@ You can change this directory by setting the user option
 @env{XDG_RUNTIME_DIR}, which you can use instead via @code{(getenv
 "XDG_RUNTIME_DIR")}.
 
-
-@item
-I get an error @samp{Method `gdrive' not supported by GVFS}.
-
-@samp{google-drive} has been disabled in @acronym{GNOME} 50.  It is
-not clear yet whether and when it will be reenabled.
-@c @uref{https://discourse.gnome.org/t/google-drive-in-gnome-50/34417}
 
 @item
 How to ignore errors when changing file attributes?
@@ -6468,17 +6328,7 @@ disable such features.
 Disable @value{tramp} file name completion:
 
 @lisp
-(customize-set-variable 'ido-enable-tramp-completion nil)
-@end lisp
-
-@c Obsolete since Emacs 29.1.
-@item
-@file{rlogin.el}
-
-Disable remote directory tracking mode:
-
-@lisp
-(rlogin-directory-tracking-mode -1)
+(setopt ido-enable-tramp-completion nil)
 @end lisp
 @end itemize
 
@@ -6492,7 +6342,7 @@ To keep Ange FTP as default the remote files access package, set this
 in @file{.emacs}:
 
 @lisp
-(customize-set-variable 'tramp-default-method "ftp")
+(setopt tramp-default-method "ftp")
 @end lisp
 
 If you want to enable Ange FTP's syntax, add the following form:
@@ -6505,9 +6355,8 @@ If you want to enable Ange FTP's syntax, add the following form:
 @item
 To deactivate @value{tramp} for some look-alike remote file names, set
 @code{tramp-ignored-file-name-regexp} to a proper regexp in
-@file{.emacs}.  @strong{Note}, that we don't use
-@code{customize-set-variable}, in order to avoid loading
-@value{tramp}.
+@file{.emacs}.  @strong{Note}, that we don't use @code{setopt}, in
+order to avoid loading @value{tramp}.
 
 @lisp
 (setq tramp-ignored-file-name-regexp "\\`/ssh:example\\.com:")
@@ -6973,7 +6822,7 @@ If the same @var{function} shall be used for different @value{tramp}
 backends, @code{tramp-add-external-operation} must be called for every
 backend, respectively.
 
-The optional argument @var{arg-type} specisfies, which argument of
+The optional argument @var{arg-type} specifies, which argument of
 @var{operation} shall be used in order to determine, whether the
 handler @var{function} should be called.  It can be
 
@@ -6988,6 +6837,10 @@ checked.  This is the default, if @var{arg-type} is @code{nil}.
 @item @code{process}@*
 @code{default-directory} of the process buffer of the first argument
 of @var{operation}, a process, is the remote file name to be checked.
+
+@item @code{tramp-file-name}@*
+The @code{tramp-file-name} structure of the first argument of
+@var{operation} is the remote file name to be checked.
 @end itemize
 
 If the first argument of @var{operation} is nil,
@@ -7011,6 +6864,26 @@ The example above could be changed like this:
 (tramp-add-external-operation
  #'my-test-operation #'my-handle-test-operation 'tramp-sh
  #'my-file-name-for-test-operation)
+@end group
+@end lisp
+@end defun
+
+@defun tramp-external-operation-p operation backend
+This checks, whether @value{tramp}'s backend @var{backend} supports
+external @var{operation}.  It returns the function registered as
+handler, or @code{nil}.  Example:
+
+@lisp
+@group
+(tramp-external-operation-p
+ #'my-test-operation 'tramp-sh)
+@result{} my-handle-test-operation
+@end group
+
+@group
+(tramp-external-operation-p
+ #'my-test-operation 'tramp-gvfs)
+@result{} nil
 @end group
 @end lisp
 @end defun
@@ -7040,9 +6913,9 @@ An example implementing this mechanism is the GNU ELPA package
 @code{dir-locals-find-file} for @value{tramp}'s @code{tramp-sh}
 backend.
 
-@c Another example is the NonGNU ELPA package @file{tramp-rpc}.  It
-@c provides an own @value{tramp} backend, using a server process on the
-@c remote host.
+@c Another example is the package @file{tramp-rpc}.  It provides an
+@c own @value{tramp} backend, using a server process on the remote
+@c host.
 
 
 @node Traces and Profiles
@@ -7131,7 +7004,7 @@ case, you can instruct @value{tramp} to mirror the debug buffer to
 a file:
 
 @lisp
-(customize-set-variable 'tramp-debug-to-file t)
+(setopt tramp-debug-to-file t)
 @end lisp
 
 The debug buffer is written as a file in your @ref{Temporary
@@ -7140,6 +7013,8 @@ performance of @value{tramp} actions.
 
 If @code{tramp-verbose} is greater than or equal to 11, @value{tramp}
 function call traces are written to the buffer @file{*trace tramp/foo*}.
+When @code{tramp-debug-to-file} is non-@code{nil}, the trace buffer is
+written to file as well.
 
 When @code{tramp-debug-command-messages} is non-@code{nil}, the debug
 buffer contains all messages with verbosity level 6 (sent and received
@@ -7189,5 +7064,3 @@ means that there is no limit (no warning).
 @c   host and then send commands to it.
 @c
 @c * Consistent small or capitalized words especially in menus.
-@c
-@c * Starting with Emacs 29, use 'setopt' in the examples.

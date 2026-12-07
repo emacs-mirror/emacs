@@ -205,6 +205,13 @@ separator width is 5 typical characters wide.  Hitting @kbd{@key{RET}} on a
 line will open the image in a new window, and hitting @kbd{q} will
 kill a buffer.
 
+While vtables (unlike @code{tabulated-list-mode}) do not require
+controlling the major mode, you can still choose to use
+@code{vtable-mode} or a derived mode.  If you do this, you should pass
+@code{none} to @code{:keymap} to avoid duplicating keybindings.  You
+should then bind additional commands in the major mode keymap rather
+than using @code{:actions}.
+
 @node Concepts
 @chapter Concepts
 
@@ -436,6 +443,14 @@ This is a keymap used on the table.  The commands here are called as
 usual, and if they're supposed to work on the object displayed on the
 current line, they can use the @code{vtable-current-object} function
 (@pxref{Interface Functions}) to determine what that object is.
+
+If this is the symbol @code{none}, no keymap is used on the table (the
+@code{keymap} text property is not set), so neither @code{vtable-map}
+nor the commands specified by @code{:actions} are bound in the table.
+This should be used if the buffer containing the vtable mode is in
+@code{vtable-mode} or a derived mode.  This also allows
+text-property-based buttons to be added to the table by calling
+@code{buttonize} in a displayer function.
 
 @item :separator-width
 The width of the blank space between columns.  If not specified, it

@@ -2769,8 +2769,8 @@ This function will not modify `match-data'."
 ;;
 (defvar checkdoc-output-font-lock-keywords
   '(("^\\*\\*\\* \\(.+\\.el\\): \\([^ \n]+\\)"
-     (1 font-lock-function-name-face)
-     (2 font-lock-comment-face)))
+     (1 'font-lock-function-name-face)
+     (2 'font-lock-comment-face)))
   "Keywords used to highlight a checkdoc diagnostic buffer.")
 
 (defvar checkdoc-output-error-regex-alist

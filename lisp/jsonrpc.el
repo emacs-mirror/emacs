@@ -4,7 +4,7 @@
 
 ;; Author: João Távora <joaotavora@gmail.com>
 ;; Keywords: processes, languages, extensions
-;; Version: 1.0.28
+;; Version: 1.0.30
 ;; Package-Requires: ((emacs "25.2"))
 
 ;; This is a GNU ELPA :core package.  Avoid functionality that is not
@@ -45,6 +45,21 @@
 (require 'pcase)
 
 
+(define-obsolete-variable-alias 'jrpc-default-request-timeout
+  'jsonrpc-default-request-timeout "28.1")
+
+(defgroup jsonrpc nil
+  "JSON-RPC customization."
+  :prefix "jsonrpc-"
+  :group 'comm)
+
+(defcustom jsonrpc-default-request-timeout 10
+  "Time in seconds before timing out a JSON-RPC request without response."
+  :version "30.1"
+  :type 'number
+  :safe 'numberp
+  :group 'jsonrpc)
+
 ;;; Public API
 ;;;
 
@@ -74,6 +89,7 @@
     :documentation "An alist of request IDs to continuation specs.")
    (-events-buffer
     :initform nil
+    :initarg :events-buffer
     :accessor jsonrpc--events-buffer
     :documentation "A buffer pretty-printing the JSONRPC events")
    (-events-buffer-config
@@ -117,7 +133,10 @@ notifications.  CONN, METHOD and PARAMS are the same as in
 
 :EVENTS-BUFFER-CONFIG is a plist.  Its `:size' stipulates the
 size of the log buffer (0 disables, nil means infinite).  The
-`:format' property is a symbol for choosing the log entry format.")
+`:format' property is a symbol for choosing the log entry format.
+
+:EVENTS-BUFFER (optional), the buffer to log events to.  If nil or dead,
+a fresh buffer is created.")
 
 (cl-defmethod initialize-instance :after
   ((c jsonrpc-connection) ((&key (events-buffer-scrollback-size
@@ -147,8 +166,10 @@ size of the log buffer (0 disables, nil means infinite).  The
 ID, METHOD, PARAMS, RESULT and ERROR.")
 
 ;;; API optional
-(cl-defgeneric jsonrpc-shutdown (conn)
-  "Shutdown the JSONRPC connection CONN.")
+(cl-defgeneric jsonrpc-shutdown (conn &optional cleanup async)
+  "Ensure the JSONRPC connection CONN shuts down.
+With optional CLEANUP, also release its associated resources, like
+buffers.  With optional ASYNC, don't block while doing so.")
 
 ;;; API optional
 (cl-defgeneric jsonrpc-running-p (conn)
@@ -244,7 +265,7 @@ JSONRPC message."
     (if (buffer-live-p probe)
         probe
       (with-current-buffer
-          (get-buffer-create (format "*%s events*" (jsonrpc-name connection)))
+          (generate-new-buffer (format "*%s events*" (jsonrpc-name connection)))
         (jsonrpc-events-mode)
         (setf (jsonrpc--events-buffer connection)
               (current-buffer))))))
@@ -493,7 +514,11 @@ to the original request (normal or error) are ignored."
             :timeout-fn
             (lambda ()
               (unless canceled
-                (setq retval '(error (jsonrpc-error-message . "Timed out")))
+                (setq retval
+                      `(error (jsonrpc-error-message
+                               . ,(format "Timed out after %s seconds"
+                                          (or timeout
+                                              jsonrpc-default-request-timeout)))))
                 (throw tag nil)))
             `(,@(when (plist-member args :deferred) `(:deferred ,deferred))
               ,@(when (plist-member args :timeout) `(:timeout  ,timeout)))))
@@ -509,26 +534,29 @@ to the original request (normal or error) are ignored."
                      (while t (accept-process-output nil 30))))))
       ;; In normal operation, continuations for error/success is
       ;; handled by `jsonrpc--continue'.  Timeouts also remove
-      ;; the continuation...
+      ;; the continuation...  If `jsonrpc--async-request-1' itself
+      ;; exited non-locally, it cleaned up after itself.
       (pcase-let* ((`(,id ,_) id-and-timer))
-        ;; ...but we still have to guard against exist explicit
-        ;; user-quit (C-g) or the `cancel-on-input' case, so
-        ;; discard the continuation.
-        (jsonrpc--remove connection id (list deferred (current-buffer)))
-        ;; Furthermore, assume a nil `retval' is a quit from
-        ;; `accept-process-output' (either "soft" or "hard," like a
-        ;; double C-g C-g on TTY terminals)
-        (unless retval
-          (when cancel-on-quit (funcall cancel-on-quit id)))
-        ;; ...finally, whatever may have happened to this sync
-        ;; request, it might have been holding up any outer
-        ;; "anxious" continuations.  The following ensures we
-        ;; call them.
-        (jsonrpc--continue connection `(:local ,id))))
+        (when id
+          ;; ...but we still have to guard against exist explicit
+          ;; user-quit (C-g) or the `cancel-on-input' case, so
+          ;; discard the continuation.
+          (jsonrpc--remove connection id (list deferred (current-buffer)))
+          ;; Furthermore, assume a nil `retval' is a quit from
+          ;; `accept-process-output' (either "soft" or "hard," like a
+          ;; double C-g C-g on TTY terminals)
+          (unless retval
+            (when cancel-on-quit (funcall cancel-on-quit id)))
+          ;; ...finally, whatever may have happened to this sync
+          ;; request, it might have been holding up any outer
+          ;; "anxious" continuations.  The following ensures we
+          ;; call them.
+          (jsonrpc--continue connection `(:local ,id)))))
     (cond ((eq 'error (car retval))
            (signal 'jsonrpc-error
                    (cons
-                    (format "request id=%s failed:" (car id-and-timer))
+                    (format "request id=%s (%s) failed:"
+                            (car id-and-timer) method)
                     (cdr retval)))))
     (cadr retval)))
 
@@ -538,21 +566,6 @@ CONNECTION, METHOD and PARAMS as in `jsonrpc-async-request' (which see)."
   (apply #'jsonrpc-connection-send connection
          :method method
          (unless (eq params :jsonrpc-omit) `(:params ,params))))
-
-(define-obsolete-variable-alias 'jrpc-default-request-timeout
-  'jsonrpc-default-request-timeout "28.1")
-
-(defgroup jsonrpc nil
-  "JSON-RPC customization."
-  :prefix "jsonrpc-"
-  :group 'comm)
-
-(defcustom jsonrpc-default-request-timeout 10
-  "Time in seconds before timing out a JSON-RPC request without response."
-  :version "30.1"
-  :type 'number
-  :safe 'numberp
-  :group 'jsonrpc)
 
 
 ;;; Specific to `jsonrpc-process-connection'
@@ -572,6 +585,7 @@ CONNECTION, METHOD and PARAMS as in `jsonrpc-async-request' (which see)."
     :initarg :on-shutdown
     :documentation "Function run when the process dies.")
    (-autoport-inferior
+    :accessor jsonrpc--autoport-inferior
     :initform nil
     :documentation "Used by `jsonrpc-autoport-bootstrap'."))
   :documentation "A JSONRPC connection over an Emacs process.
@@ -590,13 +604,12 @@ connection object, called when the process dies.")
 
 (cl-defmethod initialize-instance :after ((conn jsonrpc-process-connection) slots)
   (cl-destructuring-bind (&key ((:process proc)) name &allow-other-keys) slots
-    ;; FIXME: notice the undocumented bad coupling in the stderr
-    ;; buffer name, it must be named exactly like this we expect when
-    ;; calling `make-process'.  If there were a `set-process-stderr'
-    ;; like there is `set-process-buffer' we wouldn't need this and
-    ;; could use a pipe with a process filter instead of
-    ;; `after-change-functions'.  Alternatively, we need a new initarg
-    ;; (but maybe not a slot).
+    ;; FIXME: notice the undocumented bad coupling in the stderr buffer
+    ;; name, it must be named exactly like this we expect when calling
+    ;; `make-process'.  If there were a `set-process-stderr' like there
+    ;; is `set-process-buffer' we wouldn't need this and could use a
+    ;; pipe with a process filter instead of `after-change-functions'.
+    ;; Alternatively, we need a new initarg (but maybe not a slot).
     (let* ((stderr-buffer-name (format "*%s stderr*" name))
            (stderr-buffer (jsonrpc--forwarding-buffer stderr-buffer-name "[stderr] " conn))
            (hidden-name (concat " " stderr-buffer-name)))
@@ -609,12 +622,11 @@ connection object, called when the process dies.")
                        (funcall proc conn))
                    proc))
       (with-current-buffer stderr-buffer
-        (ignore-errors (kill-buffer hidden-name))
-        (rename-buffer hidden-name)
+        (rename-buffer hidden-name t)
         (setq buffer-read-only t))
       (process-put proc 'jsonrpc-stderr stderr-buffer))
     (setf (jsonrpc--process conn) proc)
-    (set-process-buffer proc (get-buffer-create (format " *%s output*" name)))
+    (set-process-buffer proc (generate-new-buffer (format " *%s output*" name)))
     (set-process-filter proc #'jsonrpc--process-filter)
     (set-process-sentinel proc #'jsonrpc--process-sentinel)
     (set-process-coding-system proc 'binary 'binary)
@@ -670,25 +682,61 @@ connection object, called when the process dies.")
   "Return non-nil if JSONRPC connection CONN is running."
   (process-live-p (jsonrpc--process conn)))
 
+(defconst jsonrpc--shutdown-grace 0.3
+  "Seconds to wait for a process connection's sentinel before forcing it.")
+
 (cl-defmethod jsonrpc-shutdown ((conn jsonrpc-process-connection)
-                                &optional cleanup)
-  "Wait for JSONRPC connection CONN to shutdown.
-With optional CLEANUP, kill any associated buffers.
-If CONN is not shutdown within a reasonable amount of time, warn
-and delete the network process."
-  (unwind-protect
-      (cl-loop
-       with proc = (jsonrpc--process conn) for i from 0
-       while (not (process-get proc 'jsonrpc-sentinel-cleanup-started))
-       unless (zerop i) do
-       (jsonrpc--warn "Sentinel for %s still hasn't run, deleting it!" proc)
-       (delete-process proc)
-       do
-       ;; Let sentinel have a chance to run
-       (accept-process-output nil 0.1))
-    (when cleanup
-      (kill-buffer (process-buffer (jsonrpc--process conn)))
-      (kill-buffer (jsonrpc-stderr-buffer conn)))))
+                                &optional cleanup async
+                                &aux (proc (jsonrpc--process conn)))
+  "Ensure JSONRPC connection CONN's process exits and its sentinel runs.
+Presume CONN was already asked to shut down: give its process
+`jsonrpc--shutdown-grace' seconds to exit by itself, then warn and
+delete it.  With optional CLEANUP, kill CONN's buffers afterwards.
+
+If ASYNC is nil, this function blocks until the sentinel has run.  Else
+it returns immediately, letting a timer take care of ensuring the
+sentinel and cleanup runs at the appropriate time.  A non-nil ASYNC call
+can be used to shut down servers without blocking Emacs, typically from
+the callbacks of a request asking the remote endpoint to quit, including
+in cases where such the process dies before replying, i.e. from the
+dead-detecting sentinel itself."
+  (cl-flet ((force ()
+              (unless (process-get proc 'jsonrpc-sentinel-cleanup-started)
+                (jsonrpc--warn "Sentinel still hasn't run, deleting %s!" proc)
+                (delete-process proc))))
+    (cond
+     (async
+      (cond ((process-get proc 'jsonrpc-sentinel-done)
+             (when cleanup (jsonrpc--kill-buffers conn)))
+            (t
+             (when cleanup
+               (process-put proc 'jsonrpc-kill-buffers-when-done t))
+             (unless (process-get proc 'jsonrpc-sentinel-cleanup-started)
+               (run-with-timer jsonrpc--shutdown-grace nil #'force)))))
+     (t
+      (unwind-protect
+          (cl-loop
+           with start = (float-time)
+           for i from 0
+           while (not (process-get proc 'jsonrpc-sentinel-cleanup-started))
+           unless (or (zerop i)
+                      (< (- (float-time) start) jsonrpc--shutdown-grace))
+           do (force) (cl-return)
+           do
+           ;; Let sentinel have a chance to run.  Because
+           ;; `accept-process-output' doesn't return just because PROC
+           ;; died, we have to wait in short intervals to re-check.
+           (accept-process-output nil 0.01))
+        (when cleanup (jsonrpc--kill-buffers conn)))))))
+
+(defun jsonrpc--kill-buffers (conn)
+  "Kill JSONRPC connection CONN's live buffers."
+  (cl-loop with inferior = (jsonrpc--autoport-inferior conn)
+           for buffer in (list (process-buffer (jsonrpc--process conn))
+                               (jsonrpc-stderr-buffer conn)
+                               (and inferior (process-buffer inferior))
+                               (jsonrpc--events-buffer conn))
+           when (buffer-live-p buffer) do (kill-buffer buffer)))
 
 (defun jsonrpc-stderr-buffer (conn)
   "Get CONN's standard error buffer, if any."
@@ -779,8 +827,16 @@ Move point to end of buffer.")
                 (jsonrpc--continuations connection))
         (jsonrpc--message "Server exited with status %s" (process-exit-status proc))
         (delete-process proc)
-        (when-let* ((p (slot-value connection '-autoport-inferior))) (delete-process p))
-        (funcall (jsonrpc--on-shutdown connection) connection)))))
+        ;; Buffer is useless now, let's not leak it.
+        (when (buffer-live-p (process-buffer proc))
+          (kill-buffer (process-buffer proc)))
+        (when-let* ((p (jsonrpc--autoport-inferior connection))) (delete-process p))
+        (unwind-protect
+            (funcall (jsonrpc--on-shutdown connection) connection)
+          (process-put proc 'jsonrpc-sentinel-done t)
+          ;; Requested by an async `jsonrpc-shutdown'.
+          (when (process-get proc 'jsonrpc-kill-buffers-when-done)
+            (jsonrpc--kill-buffers connection)))))))
 
 (defvar jsonrpc--in-process-filter nil
   "Non-nil if inside `jsonrpc--process-filter'.")
@@ -1000,13 +1056,10 @@ TIMEOUT is nil)."
                        (funcall maybe-timer) id)
                  (jsonrpc--deferred-actions connection))
         (cl-return-from jsonrpc--async-request-1 (list id timer))))
-    ;; Really send it thru the wire
-    ;;
-    (apply #'jsonrpc-connection-send connection
-           :id id
-           :method method
-           (unless (eq params :jsonrpc-omit) `(:params ,params)))
-    ;; Setup some control structures
+    ;; Setup some control structures.  Do it before sending, since
+    ;; sending may yield to process output and timers (via
+    ;; `process-send-string' or `jsonrpc-event-hook') and the reply
+    ;; could be read before the continuation exists (bug#82046).
     ;;
     (when sync-request
       (push `((:local ,id)) (jsonrpc--scontrol connection)))
@@ -1027,6 +1080,25 @@ TIMEOUT is nil)."
                               code message)
             :id id)))
      (funcall maybe-timer))
+    ;; Really send it thru the wire.  If that exits non-locally, undo
+    ;; the above.  Careful: a sync request's reply may already have
+    ;; been processed, its continuation throwing through here, and
+    ;; `jsonrpc--continue' may already have popped our scontrol entry.
+    ;;
+    (let (sent)
+      (unwind-protect
+          (progn
+            (apply #'jsonrpc-connection-send connection
+                   :id id
+                   :method method
+                   (unless (eq params :jsonrpc-omit) `(:params ,params)))
+            (setq sent t))
+        (unless sent
+          (jsonrpc--remove connection id)
+          (when (and sync-request
+                     (equal (caar (jsonrpc--scontrol connection))
+                            `(:local ,id)))
+            (jsonrpc--continue connection `(:local ,id))))))
     (list id timer)))
 
 (defun jsonrpc--message (format &rest args)
@@ -1161,10 +1233,8 @@ of the API instead.")
   "Helper for `jsonrpc-process-connection' helpers.
 Make a stderr buffer named NAME, forwarding lines prefixed by
 PREFIX to CONN's events buffer."
-  (with-current-buffer (get-buffer-create name)
+  (with-current-buffer (generate-new-buffer name)
     (let ((inhibit-read-only t))
-      (fundamental-mode)
-      (erase-buffer)
       (buffer-disable-undo)
       (add-hook
        'after-change-functions
@@ -1258,7 +1328,7 @@ CONNECT-ARGS are passed as additional arguments to
                                     (format "autostart (%s)" name)
                                     nil
                                     "localhost" port-number connect-args))))
-            (setf (slot-value conn '-autoport-inferior) inferior)
+                    (jsonrpc--autoport-inferior conn)
             np)
         (cond ((and (process-live-p np)
                     (process-live-p inferior))

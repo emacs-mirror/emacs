@@ -207,7 +207,33 @@ of master file."
         file-found tmp include-file
         (level 1)
         (highest-level 100)
-        toc-entry index-entry next-buf buf)
+        toc-entry index-entry next-buf buf
+        (ignore-p
+         ;; We are inside `reftex-with-special-syntax' using
+         ;; `reftex-syntax-table' when we call `syntax-ppss' within
+         ;; `TeX-verbatim-p' or below for `latex-mode', so we have to
+         ;; switch back to major-mode's syntax table in order to get
+         ;; correct results.
+         (cond ((derived-mode-p 'LaTeX-mode)
+                ;; This is for AUCTeX `LaTeX-mode':
+                (lambda ()
+                  (and (fboundp 'TeX-verbatim-p)
+                       (boundp 'LaTeX-mode-syntax-table)
+                       (with-syntax-table LaTeX-mode-syntax-table
+                         (TeX-verbatim-p)))))
+               ;; This is for built-in `latex-mode':
+               ((derived-mode-p 'latex-mode)
+                (lambda ()
+                  (and (boundp 'tex-mode-syntax-table)
+                       (with-syntax-table tex-mode-syntax-table
+                         (let ((syntax (save-match-data
+                                         (syntax-ppss))))
+                           (or
+                            ;; Non-nil for \verb macro
+                            (nth 3 syntax)
+                            ;; Non-nil for verbatim environment
+                            (nth 4 syntax)))))))
+               (t #'ignore))))
 
     (catch 'exit
       (setq file-found (reftex-locate-file file "tex" master-dir))
@@ -239,15 +265,14 @@ of master file."
              (goto-char 1)
 
              (while (re-search-forward regexp nil t)
-
                (cond
-
+                ;; It is a label
                 ((match-end 1)
-                 ;; It is a label
-		 (when (or (null reftex-label-ignored-macros-and-environments)
-			   ;; \label{} defs should always be honored,
-			   ;; just no keyval style [label=foo] defs.
-			   (string-equal "\\label{" (substring (reftex-match-string 0) 0 7))
+                 (when (or (null reftex-label-ignored-macros-and-environments)
+                           ;; \label{} defs should always be honored,
+                           ;; even if inside a verbatim enviroment,
+                           ;; just no keyval style [label=foo] defs.
+                           (string-equal "\\label{" (substring (reftex-match-string 0) 0 7))
                            (if (and (fboundp 'TeX-current-macro)
                                     (fboundp 'LaTeX-current-environment))
                                (not (or (member (save-match-data (TeX-current-macro))
@@ -255,69 +280,72 @@ of master file."
                                         (member (save-match-data (LaTeX-current-environment))
                                                 reftex-label-ignored-macros-and-environments)))
                              t))
-		   (push (reftex-label-info (reftex-match-string 1) file bound)
-			 docstruct)))
+                   (push (reftex-label-info (reftex-match-string 1) file bound)
+                         docstruct)))
 
+                ;; It is a section
                 ((match-end 3)
-                 ;; It is a section
+                 (unless (funcall ignore-p)
+                   ;; Use the beginning as bound and not the end
+                   ;; (i.e. (point)) because the section command might
+                   ;; be the start of the current environment to be
+                   ;; found by `reftex-label-info'.
+                   (setq bound (match-beginning 0))
+                   ;; The section regexp matches a character at the end
+                   ;; we are not interested in.  Especially if it is the
+                   ;; backslash of a following macro we want to find in
+                   ;; the next parsing iteration.
+                   (when (eq (char-before) ?\\) (backward-char))
+                   ;; Insert in List
+                   (setq toc-entry (funcall reftex-section-info-function file))
+                   (when (and toc-entry
+                              (eq ;; Either both are t or both are nil.
+                               (= (char-after bound) ?%)
+                               (and (stringp file)
+                                    (string-suffix-p ".dtx" file))))
+                     ;; It can happen that section info returns nil
+                     (setq level (nth 5 toc-entry))
+                     (setq highest-level (min highest-level level))
+                     (if (= level highest-level)
+                         (message
+                          "Scanning %s %s ..."
+                          (car (rassoc level reftex-section-levels-all))
+                          (nth 6 toc-entry)))
 
-		 ;; Use the beginning as bound and not the end
-		 ;; (i.e. (point)) because the section command might
-		 ;; be the start of the current environment to be
-		 ;; found by `reftex-label-info'.
-                 (setq bound (match-beginning 0))
-		 ;; The section regexp matches a character at the end
-		 ;; we are not interested in.  Especially if it is the
-		 ;; backslash of a following macro we want to find in
-		 ;; the next parsing iteration.
-		 (when (eq (char-before) ?\\) (backward-char))
-                 ;; Insert in List
-                 (setq toc-entry (funcall reftex-section-info-function file))
-                 (when (and toc-entry
-                            (eq ;; Either both are t or both are nil.
-                             (= (char-after bound) ?%)
-                             (and (stringp file)
-                                  (string-suffix-p ".dtx" file))))
-                   ;; It can happen that section info returns nil
-                   (setq level (nth 5 toc-entry))
-                   (setq highest-level (min highest-level level))
-                   (if (= level highest-level)
-                       (message
-                        "Scanning %s %s ..."
-                        (car (rassoc level reftex-section-levels-all))
-                        (nth 6 toc-entry)))
+                     (push toc-entry docstruct)
+                     (setq reftex-active-toc toc-entry))))
 
-                   (push toc-entry docstruct)
-                   (setq reftex-active-toc toc-entry)))
-
+                ;; It's an include or input
                 ((match-end 7)
-                 ;; It's an include or input
-                 (setq include-file (reftex-match-string 7))
-                 ;; Test if this file should be ignored
-                 (unless (delq nil (mapcar
-                                    (lambda (x) (string-match x include-file))
-                                    reftex-no-include-regexps))
-                   ;; Parse it
-                   (setq docstruct
-                         (reftex-parse-from-file
-                          include-file
-                          docstruct master-dir))))
+                 (unless (funcall ignore-p)
+                   (setq include-file (reftex-match-string 7))
+                   ;; Test if this file should be ignored
+                   (unless (delq nil (mapcar
+                                      (lambda (x) (string-match x include-file))
+                                      reftex-no-include-regexps))
+                     ;; Parse it
+                     (setq docstruct
+                           (reftex-parse-from-file
+                            include-file
+                            docstruct master-dir)))))
 
+                ;; Appendix starts here
                 ((match-end 9)
-                 ;; Appendix starts here
-                 (reftex-init-section-numbers nil t)
-                 (push (cons 'appendix t) docstruct))
+                 (unless (funcall ignore-p)
+                   (reftex-init-section-numbers nil t)
+                   (push (cons 'appendix t) docstruct)))
 
+                ;; Index entry
                 ((match-end 10)
-                 ;; Index entry
-                 (when reftex-support-index
+                 (when (and reftex-support-index
+                            (not (funcall ignore-p)))
                    (setq index-entry (reftex-index-info file))
                    (when index-entry
                      (cl-pushnew (nth 1 index-entry) reftex--index-tags :test #'equal)
                      (push index-entry docstruct))))
 
+                ;; A macro with label
                 ((match-end 11)
-                 ;; A macro with label
                  (save-excursion
                    (let* ((mac (reftex-match-string 11))
                           (label (progn (goto-char (match-end 11))
@@ -335,16 +363,16 @@ of master file."
                                         (reftex-label-info
                                          label file bound nil nil))))
                      (push entry docstruct))))
-                (t (error "This should not happen (reftex-parse-from-file)")))
-               )
+                (t (error "This should not happen (reftex-parse-from-file)"))))
 
              ;; Find bibliography statement
              (when (setq tmp (reftex-locate-bibliography-files master-dir))
                (push (cons 'bib tmp) docstruct))
 
              (goto-char 1)
-             (when (re-search-forward
-                    "\\(\\`\\|[\n\r]\\)[ \t]*\\\\begin{thebibliography}" nil t)
+             (when (and (re-search-forward
+                         "\\(\\`\\|[\n\r]\\)[ \t]*\\\\begin{thebibliography}" nil t)
+                        (not (funcall ignore-p)))
                (push (cons 'thebib file) docstruct))
 
              ;; Find external document specifications
@@ -360,9 +388,10 @@ of master file."
                              ;; Mandatory file argument
                              "{\\([^}]+\\)}")
                      nil t)
-               (push (list 'xr-doc (reftex-match-string 2)
-                           (reftex-match-string 3))
-                     docstruct))
+               (unless (funcall ignore-p)
+                 (push (list 'xr-doc (reftex-match-string 2)
+                             (reftex-match-string 3))
+                       docstruct)))
 
              ;; End of file mark
              (push (list 'eof file) docstruct)))))
@@ -466,7 +495,12 @@ place!"
                     (save-match-data (funcall level-exp))
                   level-exp))
          (star (= ?* (char-after (match-end 3))))
-         (unnumbered (or star (< level 0)))
+         (unnumbered (or star
+                         (< level 0)
+                         ;; Cater for "addpart" from KOMA-Script which
+                         ;; has a 0 level in `reftex-section-levels' but
+                         ;; never produces a number:
+                         (equal macro "addpart")))
          (level (abs level))
          (section-number (reftex-section-number level unnumbered))
          (text1 (save-match-data
@@ -1054,10 +1088,12 @@ OPT-ARGS is a list of argument numbers which are optional."
 
 (defun reftex-context-substring (&optional to-end)
   "Return up to 150 chars from point.
-When point is just after a { or [, limit string to matching parenthesis."
+When point is just after a { or [, limit string to matching parenthesis.
+For \\Clause and \\SubClause macros provided by the contract.sty, return
+the value given to the title key in the optional argument."
   (cond
+   ;; Environment - find next \end
    (to-end
-    ;; Environment - find next \end
     (buffer-substring-no-properties
      (point)
      (min (+ (point) 150)
@@ -1066,8 +1102,8 @@ When point is just after a { or [, limit string to matching parenthesis."
             (if (re-search-forward "\\\\end{" nil t)
                 (match-beginning 0)
               (point-max))))))
+   ;; Inside a list - get only the list.
    ((memq (preceding-char) '(?\{ ?\[))
-    ;; Inside a list - get only the list.
     (buffer-substring-no-properties
      (point)
      (min (+ (point) 150)
@@ -1077,8 +1113,32 @@ When point is just after a { or [, limit string to matching parenthesis."
                 (up-list 1)
                 (1- (point)))
             (error (point-max))))))
+   ;; No list, check if there is context in the optional argument.
+   ;; Currently, only the `title' key of \Clause and \SubClause macros
+   ;; from contract.sty is recognized.
+   ((save-excursion
+      (goto-char (match-beginning 0))
+      (looking-at-p "[ \t]*\\\\\\(?:Sub\\)?Clause[ \t]*\\[[^]]*?title[ \t]*=[ \t{]*"))
+    (save-excursion
+      (save-match-data
+        (re-search-backward "title[ \t]*=[ \t{]*" (match-beginning 0) t)
+        (goto-char (match-end 0))
+        (buffer-substring-no-properties
+         (point)
+         (if (= (preceding-char) ?\{)
+             ;; Title value is enclosed in braces, so take that:
+             (condition-case nil
+                 (let ((forward-sexp-function nil))
+                   (up-list)
+                   (1- (point)))
+               (error (point-max)))
+           ;; No brace, so take everything until the next ',' or ']'
+           ;; which terminate the value and then trim the end:
+           (skip-chars-forward "^,]")
+           (skip-chars-backward " \t\n%")
+           (point))))))
+   ;; No list - just grab 150 characters
    (t
-    ;; no list - just grab 150 characters
     (buffer-substring-no-properties (point)
                                     (min (+ (point) 150) (point-max))))))
 

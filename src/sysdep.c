@@ -57,6 +57,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 
 #ifdef DARWIN_OS
 # include <libproc.h>
+# include <mach/mach_time.h>
 #endif
 
 #ifdef __FreeBSD__
@@ -286,7 +287,7 @@ get_current_dir_name_or_unreachable (void)
   bufsize_max = min (bufsize_max, PATH_MAX);
 #endif
 
-# if HAVE_GET_CURRENT_DIR_NAME && !BROKEN_GET_CURRENT_DIR_NAME
+# if HAVE_GET_CURRENT_DIR_NAME
   bool use_libc = true;
   if (use_libc)
     {
@@ -1712,6 +1713,43 @@ emacs_sigaction_init (struct sigaction *action, signal_handler_t handler)
 
 #ifdef FORWARD_SIGNAL_TO_MAIN_THREAD
 static pthread_t main_thread_id;
+
+/* In a handler for SIG, return true if running in the main thread,
+   false otherwise.  */
+static bool
+running_in_main_thread (int sig)
+{
+  bool pthread_ok = true;
+
+  /* On Darwin in a SIGPROF handler, pthread_self is not
+     async-signal-safe, as required by POSIX.1-2008 TC1/2013 and later,
+     because pthread_self can crash if a signal is delivered to a
+     workqueue thread before it does pthread registration, or to some
+     other non-POSIX thread that bypasses pthread registration entirely.
+     Work around the issue in a system-dependent way (Bug#82089).  */
+# ifdef DARWIN_OS
+  if (sig == SIGPROF)
+    {
+      /* In 64-bit ARM, a thread's first member is a long signature.  */
+      long int volatile *thread;
+#  if defined __aarch64__ || defined __arm64__
+      __asm__ volatile ("mrs %0, TPIDRRO_EL0" : "=r"(thread));
+      pthread_ok = thread && *thread;
+#  elif defined __x86_64__
+      __asm__ volatile ("movq %%gs:0x0, %0" : "=r"(thread));
+      pthread_ok = !!thread;
+#  elif defined __i386__
+      __asm__ volatile ("movl %%gs:0x0, %0" : "=r"(thread));
+      pthread_ok = !!thread;
+#  else
+#   error "Please port to this Darwin platform"
+#  endif
+    }
+# endif
+
+  return pthread_ok && pthread_equal (pthread_self (), main_thread_id);
+}
+
 #endif
 
 /* SIG has arrived at the current process.  Deliver it to the main
@@ -1735,7 +1773,7 @@ deliver_process_signal (int sig, signal_handler_t handler)
 
   bool on_main_thread = true;
 #ifdef FORWARD_SIGNAL_TO_MAIN_THREAD
-  if (! pthread_equal (pthread_self (), main_thread_id))
+  if (!running_in_main_thread (sig))
     {
       sigset_t blocked;
       sigemptyset (&blocked);
@@ -4370,19 +4408,36 @@ system_process_attributes (Lisp_Object pid)
   attrs = Fcons (Fcons (Qtpgid, INT_TO_INTEGER (proc.kp_eproc.e_tpgid)),
 		 attrs);
 
+  /* Captured from whichever rusage path is available below, then used
+     after 'etime' is known to compute 'pcpu'.  Negative means unknown.  */
+  double cpu_time_sec = -1.0;
+
 #if HAVE_RUSAGE_INFO_CURRENT
   rusage_info_current ri;
   if (proc_pid_rusage(proc_id, RUSAGE_INFO_CURRENT, (rusage_info_t *) &ri) == 0)
     {
-      struct timespec utime = make_timespec (ri.ri_user_time / TIMESPEC_HZ,
-					     ri.ri_user_time % TIMESPEC_HZ);
-      struct timespec stime = make_timespec (ri.ri_system_time / TIMESPEC_HZ,
-					     ri.ri_system_time % TIMESPEC_HZ);
+      /* 'ri_user_time' and 'ri_system_time' are expressed in Mach
+	 absolute-time units, not nanoseconds.  On Intel Macs the
+	 timebase is 1:1 with nanoseconds, but on Apple Silicon it is
+	 125/3, so convert through 'mach_timebase_info' to get actual
+	 nanoseconds before exposing the values to Lisp.  */
+      static mach_timebase_info_data_t timebase;
+      if (timebase.denom == 0)
+	mach_timebase_info (&timebase);
+      uint64_t user_ns = ri.ri_user_time * timebase.numer / timebase.denom;
+      uint64_t sys_ns  = ri.ri_system_time * timebase.numer / timebase.denom;
+
+      struct timespec utime = make_timespec (user_ns / TIMESPEC_HZ,
+					     user_ns % TIMESPEC_HZ);
+      struct timespec stime = make_timespec (sys_ns / TIMESPEC_HZ,
+					     sys_ns % TIMESPEC_HZ);
       attrs = Fcons (Fcons (Qutime, make_lisp_time (utime)), attrs);
       attrs = Fcons (Fcons (Qstime, make_lisp_time (stime)), attrs);
       attrs = Fcons (Fcons (Qtime, make_lisp_time (timespec_add (utime, stime))), attrs);
 
       attrs = Fcons (Fcons (Qmajflt, INT_TO_INTEGER (ri.ri_pageins)), attrs);
+
+      cpu_time_sec = ((double) user_ns + (double) sys_ns) / (double) TIMESPEC_HZ;
   }
 #else  /* !HAVE_RUSAGE_INFO_CURRENT */
   struct rusage *rusage = proc.kp_proc.p_ru;
@@ -4398,6 +4453,9 @@ system_process_attributes (Lisp_Object pid)
       attrs = Fcons (Fcons (Qutime, utime), attrs);
       attrs = Fcons (Fcons (Qstime, stime), attrs);
       attrs = Fcons (Fcons (Qtime, Ftime_add (utime, stime)), attrs);
+
+      cpu_time_sec = (rusage->ru_utime.tv_sec + rusage->ru_stime.tv_sec)
+	+ (rusage->ru_utime.tv_usec + rusage->ru_stime.tv_usec) / 1.0e6;
     }
 #endif  /* !HAVE_RUSAGE_INFO_CURRENT */
 
@@ -4410,13 +4468,44 @@ system_process_attributes (Lisp_Object pid)
   Lisp_Object etime = Ftime_convert (Ftime_subtract (now, start), Qnil);
   attrs = Fcons (Fcons (Qetime, etime), attrs);
 
+  /* Lifetime-average CPU usage: total CPU time divided by elapsed wall
+     time, as on GNU/Linux.  Not an instantaneous rate, and it sums
+     every thread, so it can exceed 100.  */
+  if (cpu_time_sec >= 0.0)
+    {
+      double elapsed = float_time (etime);
+      if (elapsed > 0.0)
+	{
+	  double pcpu = 100.0 * cpu_time_sec / elapsed;
+	  attrs = Fcons (Fcons (Qpcpu, make_float (pcpu)), attrs);
+	}
+    }
+
 #if HAVE_PROC_PIDINFO
   struct proc_taskinfo taskinfo;
   if (proc_pidinfo (proc_id, PROC_PIDTASKINFO, 0, &taskinfo, sizeof (taskinfo)) > 0)
     {
+      uint64_t rss_kb = taskinfo.pti_resident_size / 1024;
       attrs = Fcons (Fcons (Qvsize, make_fixnum (taskinfo.pti_virtual_size / 1024)), attrs);
-      attrs = Fcons (Fcons (Qrss, make_fixnum (taskinfo.pti_resident_size / 1024)), attrs);
+      attrs = Fcons (Fcons (Qrss, make_fixnum (rss_kb)), attrs);
       attrs = Fcons (Fcons (Qthcount, make_fixnum (taskinfo.pti_threadnum)), attrs);
+
+      /* Percentage of physical RAM used by the process's resident set.
+	 Mirrors the GNU/Linux branch, which divides RSS by
+	 procfs_get_total_memory ().  On Darwin the total comes from
+	 sysctl hw.memsize (bytes).  */
+      uint64_t total_mem = 0;
+      size_t tlen = sizeof total_mem;
+      int mib2[2] = { CTL_HW, HW_MEMSIZE };
+      if (sysctl (mib2, 2, &total_mem, &tlen, NULL, 0) == 0 && total_mem > 0)
+	{
+	  /* 'pti_resident_size' counts shared pages in full, so this can
+	     exceed 100.  */
+	  double pmem = 100.0 * rss_kb / (total_mem / 1024.0);
+	  if (pmem > 100.0)
+	    pmem = 100.0;
+	  attrs = Fcons (Fcons (Qpmem, make_float (pmem)), attrs);
+	}
     }
 #endif	/* HAVE_PROC_PIDINFO */
 

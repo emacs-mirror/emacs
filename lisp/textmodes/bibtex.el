@@ -1844,17 +1844,17 @@ Initialized by `bibtex-set-dialect'.")
      1 '(11))))
 
 (defvar bibtex-font-lock-keywords
-  `(("\\$[^$\n]+\\$" . font-lock-string-face) ; bug#50202
+  `(("\\$[^$\n]+\\$" . 'font-lock-string-face) ; bug#50202
     ;; entry type and reference key
     (,bibtex-any-entry-maybe-empty-head
-     (,bibtex-type-in-head font-lock-function-name-face)
-     (,bibtex-key-in-head font-lock-constant-face nil t))
+     (,bibtex-type-in-head 'font-lock-function-name-face)
+     (,bibtex-key-in-head 'font-lock-constant-face nil t))
     ;; optional field names (treated as comments)
     (,(concat "^[ \t]*\\(OPT" bibtex-field-name "\\)[ \t]*=")
-     1 font-lock-comment-face)
+     1 'font-lock-comment-face)
     ;; field names
     (,(concat "^[ \t]*\\(" bibtex-field-name "\\)[ \t]*=")
-     1 font-lock-variable-name-face)
+     1 'font-lock-variable-name-face)
     ;; url
     (bibtex-font-lock-url) (bibtex-font-lock-crossref)
     ;; cite
@@ -3446,8 +3446,7 @@ Used as default value of `bibtex-summary-function'."
                      (if (not (string= "" (cdr arg)))
                          (concat (car arg) (cdr arg))))
                    `((" " . ,names) (" " . ,year) (": " . ,title)
-                     (", " . ,journal) (" " . ,volume) (":" . ,pages))
-                   ""))
+                     (", " . ,journal) (" " . ,volume) (":" . ,pages))))
     (user-error "Entry not found")))
 
 (defun bibtex-pop (arg direction)

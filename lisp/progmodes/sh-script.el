@@ -844,40 +844,40 @@ See `sh-feature'.")
 (defvar sh-font-lock-keywords-var
   '((csh sh-append shell
 	 ("\\${?[#?]?\\([[:alpha:]_][[:alnum:]_]*\\|0\\)" 1
-          font-lock-variable-name-face))
+          'font-lock-variable-name-face))
 
     (es sh-append executable-font-lock-keywords
 	("\\$#?\\([[:alpha:]_][[:alnum:]_]*\\|[0-9]+\\)" 1
-         font-lock-variable-name-face))
+         'font-lock-variable-name-face))
 
     (rc sh-append es)
     (bash sh-append sh ("\\$(\\([^)\n]+\\)" (1 'sh-quoted-exec t) ))
     (sh sh-append shell
 	;; Variable names.
 	("\\$\\({#?\\)?\\([[:alpha:]_][[:alnum:]_]*\\|[-#?@!]\\)" 2
-	  font-lock-variable-name-face)
+	  'font-lock-variable-name-face)
 	;; Function names.
-	("^\\(\\sw+\\)[ \t]*(" 1 font-lock-function-name-face)
+	("^\\(\\sw+\\)[ \t]*(" 1 'font-lock-function-name-face)
 	("\\<\\(function\\)\\>[ \t]*\\(\\sw+\\)?"
-	  (1 font-lock-keyword-face) (2 font-lock-function-name-face nil t))
+	  (1 'font-lock-keyword-face) (2 'font-lock-function-name-face nil t))
 	("\\(?:^\\s *\\|[[();&|]\\s *\\|\\(?:\\s +-[ao]\\|if\\|else\\|then\\|while\\|do\\)\\s +\\)\\(!\\)"
-	 1 font-lock-negation-char-face))
+	 1 'font-lock-negation-char-face))
 
     ;; The next entry is only used for defining the others
     (shell
            ;; Using font-lock-string-face here confuses sh-get-indent-info.
            ("\\(^\\|[^\\]\\)\\(\\\\\\\\\\)*\\(\\\\\\)$" 3 'sh-escaped-newline)
-	   ("\\\\[^[:alnum:]]" 0 font-lock-string-face)
+	   ("\\\\[^[:alnum:]]" 0 'font-lock-string-face)
 	   ("\\${?\\([[:alpha:]_][[:alnum:]_]*\\|[0-9]+\\|[$*_]\\)" 1
-	     font-lock-variable-name-face))
+	     'font-lock-variable-name-face))
     (rpm sh-append rpm2
-	 ("^\\s-*%\\(\\sw+\\)" 1 font-lock-keyword-face)
+	 ("^\\s-*%\\(\\sw+\\)" 1 'font-lock-keyword-face)
 	 ("%{?\\([!?]*[[:alpha:]_][[:alnum:]_]*\\|[0-9]+\\|[%*#]\\*?\\|!?-[[:alpha:]]\\*?\\)"
-	  1 font-lock-variable-name-face))
+	  1 'font-lock-variable-name-face))
     (rpm2 sh-append shell
-	  ("^Summary:\\(.*\\)$" (1 font-lock-doc-face t))
-	  ("^\\(\\sw+\\)\\((\\(\\sw+\\))\\)?:" (1 font-lock-variable-name-face)
-	   (3 font-lock-string-face nil t))))
+	  ("^Summary:\\(.*\\)$" (1 'font-lock-doc-face t))
+	  ("^\\(\\sw+\\)\\((\\(\\sw+\\))\\)?:" (1 'font-lock-variable-name-face)
+	   (3 'font-lock-string-face nil t))))
   "Default expressions to highlight in Shell Script modes.  See `sh-feature'.")
 
 (defvar sh-font-lock-keywords-var-1
@@ -1037,7 +1037,7 @@ subshells can nest."
               ;; Skip through one pattern
               (while
                   (or (/= 0 (skip-syntax-backward "w_"))
-                      (/= 0 (skip-chars-backward "-$=?[]*@/\\\\"))
+                      (/= 0 (skip-chars-backward "-$=?[]*@/\\\\!%:.^~,"))
                       (and (sh-is-quoted-p (1- (point)))
                            (goto-char (- (point) 2)))
                       (when (memq (char-before) '(?\" ?\' ?\}))
@@ -1471,10 +1471,12 @@ implementations.  Currently there are two: `sh-mode' and
   (setq-local skeleton-pair-default-alist
 	      sh-skeleton-pair-default-alist)
 
+  (setq-local editorconfig-indent-size-vars '(sh-basic-offset))
   (setq-local paragraph-start (concat page-delimiter "\\|$"))
   (setq-local paragraph-separate (concat paragraph-start "\\|#!/"))
   (setq-local comment-start "# ")
   (setq-local comment-start-skip "#+[\t ]*")
+  (setq-local comment-start-line-regexp comment-start-skip)
   (setq-local local-abbrev-table sh-mode-abbrev-table)
   (setq-local comint-dynamic-complete-functions
 	      sh-dynamic-complete-functions)
@@ -1492,12 +1494,19 @@ implementations.  Currently there are two: `sh-mode' and
   (setq-local skeleton-filter-function #'sh-feature)
   (setq-local skeleton-newline-indent-rigidly t)
   (setq-local defun-prompt-regexp
-              (concat
-               "^\\("
-               "\\(function[ \t]\\)?[ \t]*[[:alnum:]_]+[ \t]*([ \t]*)"
-               "\\|"
-               "function[ \t]+[[:alnum:]_]+[ \t]*\\(([ \t]*)\\)?"
-               "\\)[ \t]*"))
+              (let* ((fname-char "^ \t\n\r\v\f\\\"'`$|&;()<>")
+                     (fname-char0 (concat fname-char "#"))
+                     (fname-re
+                      (concat "[" fname-char0 "]"
+                              "[" fname-char "]*")))
+                (concat
+                 "^\\([ \t]*"
+                 "\\("
+                 "\\(function[ \t]+\\)?" fname-re "[ \t]*([ \t]*)"
+                 "\\|"
+                 "function[ \t]+" fname-re "[ \t]*\\(([ \t]*)\\)?"
+                 "\\)"
+                 "\\)[ \t]*")))
   (setq-local add-log-current-defun-function #'sh-current-defun-name)
   (add-hook 'completion-at-point-functions
             #'sh-completion-at-point-function nil t)
@@ -1618,11 +1627,11 @@ not written in Bash or sh."
                                  "process_substitution")
                          eos))
                    (sexp-default
-                    ;; For `C-M-f' in "$|(a)"
-                    ("$(" .
+                    ;; For `C-M-f' in "$|{a}" or "$|(a)"
+                    ("$[{(]" .
                      ,(lambda (node)
-                        (equal (treesit-node-type (treesit-node-parent node))
-                               "command_substitution"))))
+                        (member (treesit-node-type (treesit-node-parent node))
+                                '("expansion" "command_substitution")))))
                    (sentence
                     ,(rx bos (or "redirected_statement"
                                  "declaration_command"
@@ -1679,7 +1688,7 @@ This adds rules for comments and assignments."
 	      (when (stringp (sh-feature sh-assignment-regexp))
 		(lambda (list)
 		  `((,(sh-feature sh-assignment-regexp)
-		     1 font-lock-variable-name-face)
+		     1 'font-lock-variable-name-face)
 		    ,@keywords
 		    ,@list
 		    ,@executable-font-lock-keywords)))))
@@ -1697,11 +1706,11 @@ This adds rules for comments and assignments."
 	     `((,(concat keywords "[ \t]+\\)?"
 			 (regexp-opt (sh-feature sh-builtins) t)
 			 "\\>")
-		(2 font-lock-keyword-face nil t)
-		(6 font-lock-builtin-face))
+		(2 'font-lock-keyword-face nil t)
+		(6 'font-lock-builtin-face))
 	       ,@(sh-feature sh-font-lock-keywords-var-2)))
 	 (,(concat keywords "\\)\\>")
-	  2 font-lock-keyword-face)
+	  2 'font-lock-keyword-face)
 	 ,@(sh-feature sh-font-lock-keywords-var-1)))))
 
 (defun sh-font-lock-keywords-2 ()
@@ -2370,8 +2379,9 @@ whose value is the shell name (don't quote it)."
       (progn
 	(message "Setting up indent for shell type %s" sh-shell)
         (let ((mksym (lambda (name)
-                       (intern (format "sh-smie-%s-%s"
-                                       sh-indent-supported-here name)))))
+                       (let (read-symbol-shorthands)
+                         (intern (format "sh-smie-%s-%s"
+                                         sh-indent-supported-here name))))))
 	  (add-function :around (local 'smie--hanging-eolp-function)
 			(lambda (orig)
 			  (if (looking-at "[ \t]*\\\\\n")

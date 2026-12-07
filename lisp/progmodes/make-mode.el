@@ -346,12 +346,12 @@ not be enclosed in { } or ( )."
      (3 'font-lock-builtin-face prepend t))
 
     ;; Variable references even in targets/strings/comments.
-    (,var 2 font-lock-variable-name-face prepend)
+    (,var 2 'font-lock-variable-name-face prepend)
 
     ;; Automatic variable references and single character variable references,
     ;; but not shell variables references.
     ("[^$]\\$\\([@%<?^+*_]\\|[a-zA-Z0-9]\\>\\)"
-     1 font-lock-constant-face prepend)
+     1 'font-lock-constant-face prepend)
     ("[^$]\\(\\$[@%*]\\)"
      1 'makefile-targets append)
 
@@ -417,7 +417,7 @@ not be enclosed in { } or ( )."
 
    ;; $(function ...) ${function ...}
    '("[^$]\\$[({]\\([-a-zA-Z0-9_.]+\\s \\)"
-     1 font-lock-function-name-face prepend)
+     1 'font-lock-function-name-face prepend)
 
    ;; $(shell ...) ${shell ...}
    '("[^$]\\$\\([({]\\)shell[ \t]+"
@@ -442,7 +442,7 @@ not be enclosed in { } or ( )."
 
    ;; $(function ...) $((function ...)) ${...} ${{...}} $[...] $[[...]]
    '("[^$]\\$\\(?:((?\\|{{?\\|\\[\\[?\\)\\([-a-zA-Z0-9_.]+\\s \\)"
-     1 font-lock-function-name-face prepend)
+     1 'font-lock-function-name-face prepend)
 
    ;; $(shell ...) $((shell ...)) ${...} ${{...}} $[...] $[[...]]
    '("[^$]\\$\\(((?\\|{{?\\|\\[\\[?\\)shell\\(?:[-_]\\(?:global[-_]\\)?once\\)?[ \t]+"
@@ -482,16 +482,16 @@ not be enclosed in { } or ( )."
     nil
     t
     "^\\(?: [ \t]*\\)?\\.\\(?:el\\)?if\\(n?\\)\\(?:def\\|make\\)?\\>[ \t]*\\(!?\\)"
-    '("^[ \t]*\\.for[ \t].+[ \t]\\(in\\)\\>" 1 font-lock-keyword-face))
+    '("^[ \t]*\\.for[ \t].+[ \t]\\(in\\)\\>" 1 'font-lock-keyword-face))
    `((,(concat "^\\. *" (regexp-opt makefile-bsdmake-statements) "\\>") 0
-      font-lock-keyword-face))))
+      'font-lock-keyword-face))))
 
 
 (defconst makefile-imake-font-lock-keywords
-  (append (list '("XCOMM.*$" . font-lock-comment-face)
+  (append (list '("XCOMM.*$" . 'font-lock-comment-face)
                 '("XVAR\\(?:use\\|def\\)[0-9]" 0
-                  font-lock-keyword-face prepend)
-                '("@@" . font-lock-preprocessor-face))
+                  'font-lock-keyword-face prepend)
+                '("@@" . 'font-lock-preprocessor-face))
           cpp-font-lock-keywords
           makefile-font-lock-keywords))
 
@@ -1613,18 +1613,32 @@ and generates the overview, one line per target name."
       (save-excursion
 	(goto-char (point-min))
 	(if (re-search-forward "^\\(\t+$\\| +\t\\)" nil t)
-	    (not (y-or-n-p
-                  (format "Suspicious line %d.  Save anyway?"
-			  (count-lines (point-min) (point)))))))))
+            (let (response window)
+	      (unless (get-buffer-window)
+	        (setq window (display-buffer (current-buffer))))
+	      (setq response
+                    (not (y-or-n-p
+                          (format "Suspicious line %d.  Save anyway?"
+			          (count-lines (point-min) (point))))))
+              (when window
+                (quit-restore-window window))
+              response)))))
 
 (defun makefile-warn-continuations ()
   (if (derived-mode-p 'makefile-mode)
       (save-excursion
 	(goto-char (point-min))
 	(if (re-search-forward "\\\\[ \t]+$" nil t)
-	    (not (y-or-n-p
-                  (format "Suspicious continuation in line %d.  Save anyway?"
-			  (count-lines (point-min) (point)))))))))
+            (let (response window)
+	      (unless (get-buffer-window)
+	        (setq window (display-buffer (current-buffer))))
+	      (setq response
+                    (not (y-or-n-p
+                          (format "Suspicious continuation in line %d.  Save anyway?"
+			          (count-lines (point-min) (point))))))
+              (when window
+                (quit-restore-window window))
+              response)))))
 
 
 ;;; ------------------------------------------------------------

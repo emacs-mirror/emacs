@@ -76,11 +76,13 @@ get_random_fixnum (EMACS_INT lim)
 
 DEFUN ("random", Frandom, Srandom, 0, 1, 0,
        doc: /* Return a pseudo-random integer.
-By default, return a fixnum; all fixnums are equally likely.
-With positive integer LIMIT, return random integer in interval [0,LIMIT).
-With argument t, set the random number seed from the system's entropy
+By default, return a random fixnum value with all fixnums equally likely.
+With positive integer value of the optional argument LIMIT, return random
+integer in interval [0,LIMIT); it is an error to pass a negative LIMIT.
+If LIMIT is t, set the random number seed from the system's entropy
 pool if available, otherwise from less-random volatile data such as the time.
-With a string argument, set the seed based on the string's contents.
+If LIMIT is a string, set the seed based on the string's contents.
+Any other value of LIMIT is interpreted as nil.
 
 See Info node `(elisp)Random Numbers' for more details.  */)
   (Lisp_Object limit)
@@ -1579,8 +1581,9 @@ DEFUN ("substring", Fsubstring, Ssubstring, 1, 3, 0,
 The returned string consists of the characters between index FROM
 \(inclusive) and index TO (exclusive) of STRING.  FROM and TO are
 zero-indexed: 0 means the first character of STRING.  Negative values
-are counted from the end of STRING.  If TO is nil, the substring runs
-to the end of STRING.
+are counted from the end of STRING.  If TO is nil or omitted, the
+substring runs to the end of STRING.  If FROM is nil or omitted, it
+defaults to the first character of STRING.
 
 The STRING argument may also be a vector.  In that case, the return
 value is a new vector that contains the elements between index FROM
@@ -1824,7 +1827,10 @@ DEFUN ("nthcdr", Fnthcdr, Snthcdr, 2, 2, 0,
 	  mpz_export (&iz, NULL, -1, sizeof iz, 0, 0, mpz[0]);
 	  num += iz;
 	}
-      num += cycle_length - large_num % cycle_length;
+      if (num < cycle_length)
+	num += cycle_length;
+      num -= large_num % cycle_length;
+      eassume (num >= 0);
     }
   num %= cycle_length;
 
@@ -4827,16 +4833,34 @@ allocate_hash_table (void)
 }
 
 /* Compute the size of the index (as log2) from the table capacity.  */
-static int
-compute_hash_index_bits (hash_idx_t size)
+static c_bit_width_t
+compute_hash_index_bits (EMACS_UINT size)
 {
-  /* An upper bound on the size of a hash table index index.  */
-  hash_idx_t upper_bound = min (MOST_POSITIVE_FIXNUM,
-				min (TYPE_MAXIMUM (hash_idx_t),
-				     PTRDIFF_MAX / sizeof (hash_idx_t)));
+  /* Check the safety of passing nonnegative ptrdiff_t values to this function,
+     which takes an EMACS_UINT arg both because EMACS_INT args are also passed
+     and because it uses stdc_bit_width which requires an unsigned arg.  */
+  static_assert (PTRDIFF_MAX <= TYPE_MAXIMUM (EMACS_UINT));
+
+  struct Lisp_Hash_Table h;  /* Dummy for upper_bound calculation.  */
+
+  /* An upper bound on subscripts of a hash table index.  */
+  EMACS_UINT upper_bound
+    = min (min (/* Hash table index subscripts are of type hash_idx_t.  */
+		HASH_IDX_MAX,
+		/* hash-table-count returns a fixnum.  */
+		MOST_POSITIVE_FIXNUM),
+	   (/* Vector sizes fit into both ptrdiff_t and size_t.  */
+	    (max (PTRDIFF_MAX, SIZE_MAX)
+	     / max (max (sizeof h.hash, sizeof h.index),
+		    max (sizeof h.next, 2 * sizeof h.key_and_value)))
+	    - 1));
+
   /* Use next higher power of 2.  This works even for size=0.  */
-  int bits = elogb (size) + 1;
-  if (bits >= TYPE_WIDTH (uintmax_t) || ((uintmax_t)1 << bits) > upper_bound)
+  c_bit_width_t bits = stdc_bit_width (size);
+  c_bit_width_t bits_max = min (C_BIT_WIDTH_MAX,
+				/* Maximum value suitable for upper_bound.  */
+				stdc_bit_width (upper_bound + 1));
+  if (bits_max < bits)
     error ("Hash table too large");
   return bits;
 }
@@ -4861,8 +4885,8 @@ make_hash_table (const struct hash_table_test *test, EMACS_INT size,
 		 hash_table_weakness_t weak)
 {
   eassert (SYMBOLP (test->name));
-  eassert (0 <= size && size <= min (MOST_POSITIVE_FIXNUM, PTRDIFF_MAX));
-
+  eassert (0 <= size && size <= MOST_POSITIVE_FIXNUM);
+  c_bit_width_t index_bits = compute_hash_index_bits (size);
   struct Lisp_Hash_Table *h = allocate_hash_table ();
 
   h->test = test;
@@ -4893,7 +4917,6 @@ make_hash_table (const struct hash_table_test *test, EMACS_INT size,
 	h->next[i] = i + 1;
       h->next[size - 1] = -1;
 
-      int index_bits = compute_hash_index_bits (size);
       h->index_bits = index_bits;
       ptrdiff_t index_size = hash_table_index_size (h);
       h->index = hash_table_alloc_bytes (index_size * sizeof *h->index);
@@ -4959,12 +4982,16 @@ maybe_resize_hash_table (struct Lisp_Hash_Table *h)
     {
       ptrdiff_t old_size = HASH_TABLE_SIZE (h);
       ptrdiff_t min_size = 6;
-      ptrdiff_t base_size = min (max (old_size, min_size), PTRDIFF_MAX / 2);
       /* Grow aggressively at small sizes, then just double.  */
-      ptrdiff_t new_size =
-	old_size == 0
-	? min_size
-	: (base_size <= 64 ? base_size * 4 : base_size * 2);
+      ptrdiff_t new_size;
+      if (!old_size)
+	new_size = min_size;
+      else if (old_size <= 64)
+	new_size = max (min_size, old_size) * 4;
+      else if (old_size <= PTRDIFF_MAX / (2 * 2 * sizeof (Lisp_Object)))
+	new_size = old_size * 2;
+      else
+	memory_full_up ();
 
       /* Allocate all the new vectors before updating *H, to
 	 avoid problems if memory is exhausted.  */
@@ -4986,7 +5013,7 @@ maybe_resize_hash_table (struct Lisp_Hash_Table *h)
 	memcpy (hash, h->hash, old_size * sizeof *hash);
 
       ptrdiff_t old_index_size = hash_table_index_size (h);
-      ptrdiff_t index_bits = compute_hash_index_bits (new_size);
+      c_bit_width_t index_bits = compute_hash_index_bits (new_size);
       ptrdiff_t index_size = (ptrdiff_t) {1} << index_bits;
       hash_idx_t *index = hash_table_alloc_bytes (index_size * sizeof *index);
       for (ptrdiff_t i = 0; i < index_size; i++)
@@ -5058,7 +5085,7 @@ hash_table_thaw (Lisp_Object hash_table)
     }
   else
     {
-      ptrdiff_t index_bits = compute_hash_index_bits (size);
+      c_bit_width_t index_bits = compute_hash_index_bits (size);
       h->index_bits = index_bits;
 
       h->hash = hash_table_alloc_bytes (size * sizeof *h->hash);
@@ -5480,7 +5507,7 @@ static EMACS_UINT
 sxhash_bignum (Lisp_Object bignum)
 {
   mpz_t const *n = xbignum_val (bignum);
-  ptrdiff_t nlimbs = mpz_size (*n);
+  ptrdiff_t nlimbs = emacs_mpz_size (*n);
   EMACS_UINT hash = mpz_sgn (*n) < 0;
 
   for (ptrdiff_t i = 0; i < nlimbs; i++)

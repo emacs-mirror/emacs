@@ -88,6 +88,12 @@
   "<follow-link>" 'mouse-face
   "<mouse-2>" #'vtable-header-line-sort)
 
+(defvar-keymap vtable-mode-map
+  :parent vtable-map)
+
+(define-derived-mode vtable-mode fundamental-mode "Vtable"
+  "Major mode for viewing data in `vtable's.")
+
 (cl-defun make-vtable (&key columns objects objects-function
                             getter
                             formatter
@@ -170,7 +176,8 @@ See info node `(vtable)Top' for vtable documentation."
                "<drag-mouse-1>" #'vtable--drag-resize-column
                "<down-mouse-1>" #'ignore))))
     ;; Compute the keymap.
-    (setf (slot-value table '-cached-keymap) (vtable--make-keymap table))
+    (unless (eq keymap 'none)
+      (setf (slot-value table '-cached-keymap) (vtable--make-keymap table)))
     (unless sort-by
       (seq-do-indexed (lambda (column index)
                         (when (vtable-column-primary column)
@@ -317,14 +324,15 @@ TABLE must be at point in the current buffer."
             ;; ... and redisplay the line in question.
             (save-excursion
               (vtable-goto-object old-object)
-              (let ((keymap (get-text-property (point) 'keymap))
+              (let ((keymap (slot-value table '-cached-keymap))
                     (start (point)))
                 (delete-line)
                 (vtable--insert-line table line line-number
                                      (vtable--cache-widths cache)
                                      (vtable--spacer table))
-                (add-text-properties start (point) (list 'keymap keymap
-                                                         'vtable table))))
+                (put-text-property start (point) 'vtable table)
+                (when keymap
+                  (put-text-property start (point) 'keymap keymap))))
             ;; We may have inserted a non-numerical value into a previously
             ;; all-numerical table, so recompute.
             (vtable--recompute-numerical table (cdr line))))
@@ -438,7 +446,7 @@ This also updates the displayed table."
                 (setcar cache (nconc lines (list line)))
                 (vtable-end-of-table)))
             (let* ((start (point))
-                   (keymap (get-text-property (point) 'keymap)))
+                   (keymap (slot-value table '-cached-keymap)))
               ;; FIXME: We have to adjust colors in lines below this if we
               ;; have :row-colors.
               (vtable--insert-line table line 0
@@ -447,8 +455,9 @@ This also updates the displayed table."
                                    (vtable--ellipsis table)
                                    (string-pixel-width
                                     (vtable--ellipsis table) (current-buffer)))
-              (add-text-properties start (point) (list 'keymap keymap
-                                                       'vtable table)))
+              (put-text-property start (point) 'vtable table)
+              (when keymap
+                (put-text-property start (point) 'keymap keymap)))
             ;; We may have inserted a non-numerical value into a previously
             ;; all-numerical table, so recompute.
             (vtable--recompute-numerical table (cdr line))))))))
@@ -670,7 +679,8 @@ itself in the new buffer."
                                    (list 'space
                                          :width (list spacer))))))
            (put-text-property start (point) 'vtable-column index)
-           (put-text-property start (point) 'keymap keymap)
+           (when keymap
+             (put-text-property start (point) 'keymap keymap))
            (when column-colors
              (add-face-text-property
               start (point)

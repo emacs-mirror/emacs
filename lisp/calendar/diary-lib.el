@@ -5,6 +5,7 @@
 ;; Author: Edward M. Reingold <reingold@cs.uiuc.edu>
 ;; Maintainer: emacs-devel@gnu.org
 ;; Keywords: calendar
+;; Package: calendar
 
 ;; This file is part of GNU Emacs.
 
@@ -2019,7 +2020,7 @@ calendar."
           ;; Discard any mark portion from diary-anniversary, etc.
           (if (consp diary-entry) (setq diary-entry (cdr diary-entry)))
           (calendar-dlet ((days days))
-            (mapconcat #'eval diary-remind-message "")))))
+            (mapconcat #'eval diary-remind-message)))))
      ;; Diary entry may apply to one of a list of days before date.
      ((and (listp days) days)
       (or (diary-remind sexp (car days) marking)
@@ -2240,8 +2241,7 @@ full month names."
                                   ;; and last item (not part of date).
                                   (if (equal (car x) 'backup)
                                       (nreverse (cdr (reverse (cdr x))))
-                                    x)
-                                  "")
+                                    x))
                        ;; With backup, last item is not part of date.
                        (if (equal (car x) 'backup)
                            (concat "\\)" (eval (car (reverse x)) t))
@@ -2306,14 +2306,14 @@ return a font-lock pattern matching array of MONTHS and marking SYMBOL."
    (list
     (cons
      (format "^%s.*$" (regexp-quote diary-include-string))
-     'font-lock-keyword-face)
+     ''font-lock-keyword-face)
     (cons
      (format "^%s?\\(%s\\)" (regexp-quote diary-nonmarking-symbol)
              (regexp-quote diary-sexp-entry-symbol))
-     '(1 font-lock-constant-face))
+     '(1 'font-lock-constant-face))
     (cons
      (format "^%s" (regexp-quote diary-nonmarking-symbol))
-     'font-lock-constant-face)
+     ''font-lock-constant-face)
     (cons
      (format "^%s?%s" (regexp-quote diary-nonmarking-symbol)
              (regexp-opt (mapcar #'regexp-quote
@@ -2322,8 +2322,8 @@ return a font-lock pattern matching array of MONTHS and marking SYMBOL."
                                        diary-bahai-entry-symbol
                                        diary-chinese-entry-symbol))
                          t))
-     '(1 font-lock-constant-face))
-    '(diary-font-lock-sexps . font-lock-keyword-face)
+     '(1 'font-lock-constant-face))
+    '(diary-font-lock-sexps . 'font-lock-keyword-face)
     ;; Don't need to worry about space around "-" because the first
     ;; match takes care of that.  It does mean the "-" itself may or
     ;; may not be fontified though.
@@ -2375,7 +2375,7 @@ This depends on the calendar date style."
      ;; Therefore we cannot eg just let day = "[0-9]+".  (Bug#8583).
      ;; Assumes no integers in c-day/month-name-array.
      (replace-regexp-in-string "[0-9]+" "[0-9]+"
-                               (mapconcat #'eval calendar-date-display-form "")
+                               (mapconcat #'eval calendar-date-display-form)
                                nil t))
    ;; Optional ": holiday name" after the date.
    "\\(: .*\\)?"))
@@ -2393,10 +2393,10 @@ This depends on the calendar date style."
 
 (defvar diary-fancy-font-lock-keywords
   `(("^.*\\([aA]nniversary\\|[bB]irthday\\).*$" . 'diary-anniversary)
-    ("^.*Yahrzeit.*$" . font-lock-constant-face)
-    ("^\\(Erev \\)?Rosh Hodesh.*" . font-lock-function-name-face)
-    ("^Day.*omer.*$" . font-lock-builtin-face)
-    ("^Parashat.*$" . font-lock-comment-face)
+    ("^.*Yahrzeit.*$" . 'font-lock-constant-face)
+    ("^\\(Erev \\)?Rosh Hodesh.*" . 'font-lock-function-name-face)
+    ("^Day.*omer.*$" . 'font-lock-builtin-face)
+    ("^Parashat.*$" . 'font-lock-comment-face)
     (,(format "\\(^\\|\\s-\\)%s\\(-%s\\)?" diary-time-regexp
               diary-time-regexp)
      . 'diary-time))

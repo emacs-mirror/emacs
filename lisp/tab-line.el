@@ -817,8 +817,13 @@ it clears the tab-line cache of all tab lines and forces their redisplay."
    (and (or tab-line-close-modified-button-show
             (memq 'tab-line-tab-face-modified
                   tab-line-tab-face-functions))
-        (buffer-file-name)
-        (buffer-modified-p))))
+        (mapcar
+         (lambda (tab)
+           (let ((buffer (if (bufferp tab) tab (cdr (assq 'buffer tab)))))
+             (and (bufferp buffer)
+                  (buffer-file-name buffer)
+                  (buffer-modified-p buffer))))
+         tabs))))
 
 (defvar tab-line-cache-key-function #'tab-line-cache-key-default
   "Function that adds more cache keys.
@@ -1159,6 +1164,65 @@ customized to `tab-line-tabs-fixed-window-buffers'."
   (tab-line-move-tab-forward (- (or arg 1))))
 
 
+(defun tab-line-tabs-next-group (arg &optional buffer)
+  "Return the ARG-th group after the group of BUFFER.
+When ARG is negative, return the ARG-th group before the
+group of BUFFER.
+When BUFFER is nil, use the current buffer."
+  (let* ((buffer (or buffer (current-buffer)))
+         (current-group (tab-line-tabs-buffer-group-name buffer))
+         (buffers (funcall tab-line-tabs-buffer-list-function))
+         (groups (delq nil
+                       (mapcar #'car
+                               (seq-group-by #'tab-line-tabs-buffer-group-name
+                                             buffers))))
+         (sorted-groups (if (functionp
+                             tab-line-tabs-buffer-groups-sort-function)
+                            (seq-sort tab-line-tabs-buffer-groups-sort-function
+                                      groups)
+                          groups)))
+    ;; Trim arg
+    (setq arg (% arg (length groups)))
+    (when (< arg 0)
+      (setq arg (+ arg (length groups))))
+    (if current-group
+        (progn
+          ;; Make the active group list circular and
+          (nconc sorted-groups sorted-groups)
+          ;; make it start with current-group
+          (setq sorted-groups (member current-group sorted-groups))
+          ;; If ARG was a multiple of the group list length
+          ;; this returns the current group again.
+          (nth arg sorted-groups))
+      (car-safe sorted-groups)))) ;; get first group
+
+(defun tab-line-switch-to-next-group (arg)
+  "Switch to the group ARG groups after the current one.
+
+The last edited buffer in the new group will be selected
+automatically when switching groups."
+  (interactive "p")
+  (when (eq tab-line-tabs-function #'tab-line-tabs-buffer-groups)
+    (let* ((candidate-group (tab-line-tabs-next-group arg))
+           (candidate-buffers
+            (seq-filter (lambda (buf)
+                          (equal candidate-group
+                                 (tab-line-tabs-buffer-group-name buf)))
+                        (funcall tab-line-tabs-buffer-list-function)))
+           ;; Get the first buffer in the list
+           (candidate-buffer (car-safe candidate-buffers)))
+      ;; Switch to that buffer
+      (switch-to-buffer candidate-buffer))))
+
+(defun tab-line-switch-to-prev-group (arg)
+  "Switch to the group ARG groups before the current one.
+
+The last edited buffer in the new group will be selected
+automatically when switching groups."
+  (interactive "p")
+  (tab-line-switch-to-next-group (- arg)))
+
+
 (defcustom tab-line-close-tab-function 'bury-buffer
   "What to do upon closing a tab on the tab line.
 If `bury-buffer', put the tab's buffer at the end of the list of all
@@ -1276,7 +1340,7 @@ menu by calling FUNCTION with EVENT, and return nil."
                           (progn
                             (when function
                               (setq timer
-                                    (run-at-time touch-screen-delay t
+                                    (run-at-time touch-screen-delay nil
                                                  #'throw 'context-menu
                                                  'context-menu)))
                             (touch-screen-track-tap event))
@@ -1296,6 +1360,17 @@ However, return the correct mouse position list if EVENT is a
       (event-start event)))
 
 
+(defvar-keymap tab-line-mode-map
+  :doc "Keymap for keys of `tab-line-mode'.")
+
+(defvar-keymap tab-line-switch-repeat-map
+  :doc "Keymap to repeat tab/buffer cycling.  Used in `repeat-mode'."
+  :repeat t
+  "<left>"    #'tab-line-switch-to-prev-tab
+  "M-<left>"  #'tab-line-move-tab-backward
+  "<right>"   #'tab-line-switch-to-next-tab
+  "M-<right>" #'tab-line-move-tab-forward)
+
 (defcustom tab-line-define-keys t
   "Define specific tab-line key bindings.
 If t, the default, key mappings for switching and moving tabs
@@ -1324,7 +1399,21 @@ are defined.  If nil, do not define any key mappings."
     (when (eq (keymap-lookup ctl-x-map "C-<right>") 'next-buffer)
       (keymap-set ctl-x-map "C-<right>" #'tab-line-switch-to-next-tab))
     (unless (keymap-lookup ctl-x-map "M-<right>")
-      (keymap-set ctl-x-map "M-<right>" #'tab-line-move-tab-forward))))
+      (keymap-set ctl-x-map "M-<right>" #'tab-line-move-tab-forward))
+    ;; Add the group navigation keys if groups are enabled
+    (when (eq tab-line-tabs-function #'tab-line-tabs-buffer-groups)
+      (unless (keymap-lookup ctl-x-map "<up>")
+        (keymap-set ctl-x-map "<up>" #'tab-line-switch-to-next-group)
+        (keymap-set tab-line-switch-repeat-map "<up>"
+                    #'tab-line-switch-to-next-group)
+        (put #'tab-line-switch-to-next-group 'repeat-map
+             'tab-line-switch-repeat-map))
+      (unless (keymap-lookup ctl-x-map "<down>")
+        (keymap-set ctl-x-map "<down>" #'tab-line-switch-to-prev-group)
+        (keymap-set tab-line-switch-repeat-map "<down>"
+                    #'tab-line-switch-to-prev-group)
+        (put #'tab-line-switch-to-prev-group 'repeat-map
+             'tab-line-switch-repeat-map)))))
 
 (defun tab-line--undefine-keys ()
   "Uninstall key bindings previously bound by `tab-line--define-keys'."
@@ -1340,18 +1429,15 @@ are defined.  If nil, do not define any key mappings."
     (when (eq (keymap-lookup ctl-x-map "C-<right>") 'tab-line-switch-to-next-tab)
       (keymap-set ctl-x-map "C-<right>" #'next-buffer))
     (when (eq (keymap-lookup ctl-x-map "M-<right>") 'tab-line-move-tab-forward)
-      (keymap-set ctl-x-map "M-<right>" nil))))
-
-(defvar-keymap tab-line-mode-map
-  :doc "Keymap for keys of `tab-line-mode'.")
-
-(defvar-keymap tab-line-switch-repeat-map
-  :doc "Keymap to repeat tab/buffer cycling.  Used in `repeat-mode'."
-  :repeat t
-  "<left>"    #'tab-line-switch-to-prev-tab
-  "M-<left>"  #'tab-line-move-tab-backward
-  "<right>"   #'tab-line-switch-to-next-tab
-  "M-<right>" #'tab-line-move-tab-forward)
+      (keymap-set ctl-x-map "M-<right>" nil))
+    (when (eq (keymap-lookup ctl-x-map "<up>") 'tab-line-switch-to-next-group)
+      (keymap-set ctl-x-map "<up>" nil)
+      (keymap-set tab-line-switch-repeat-map "<up>" nil)
+      (put #'tab-line-switch-to-next-group 'repeat-map nil))
+    (when (eq (keymap-lookup ctl-x-map "<down>") 'tab-line-switch-to-prev-group)
+      (keymap-set ctl-x-map "<down>" nil)
+      (keymap-set tab-line-switch-repeat-map "<down>" nil)
+      (put #'tab-line-switch-to-prev-group 'repeat-map nil))))
 
 ;;;###autoload
 (define-minor-mode tab-line-mode
@@ -1413,11 +1499,12 @@ See also `tab-line-exclude-modes', for only exclude major modes."
 
 ;;;###autoload
 (defvar-local tab-line-exclude nil)
+(put 'tab-line-exclude 'permanent-local t)
 
 (defun tab-line-mode--turn-on ()
   "Turn on `tab-line-mode' in all pertinent buffers.
 Temporary buffers, buffers whose names begin with a space, buffers
-under major modes that are either mentioned in `tab-line-exclude-mode'
+under major modes that are either mentioned in `tab-line-exclude-modes'
 or have a non-nil `tab-line-exclude' property on their symbol,
 and buffers that have a non-nil buffer-local value
 of `tab-line-exclude', are exempt from `tab-line-mode'."

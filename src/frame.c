@@ -78,10 +78,6 @@ enum { frame_default_tool_bar_height = 0 };
 int frame_default_tool_bar_height;
 #endif
 
-#ifdef HAVE_WINDOW_SYSTEM
-static void gui_report_frame_params (struct frame *, Lisp_Object *);
-#endif
-
 /* These setters are used only in this file, so they can be private.  */
 static void
 fset_buffer_predicate (struct frame *f, Lisp_Object val)
@@ -2745,7 +2741,7 @@ delete_frame (Lisp_Object frame, Lisp_Object force)
 	{
 	  frame1 = Qnil;
 
-	  if (after_delete_frame_select_mru_frame
+	  if (EQ (delete_frame_choose_selected, Qmru)
 	      && !EQ (force, Qnoelisp))
 	    {
 	      /* Find the most recently used visible frame among all
@@ -3630,23 +3626,24 @@ for how to proceed.  */)
   return Qnil;
 }
 
-DEFUN ("frame-visible-p", Fframe_visible_p, Sframe_visible_p,
-       1, 1, 0,
+/* Return t if frame F is "visible", 'icon' if F is iconified, nil
+   otherwise.  */
+static Lisp_Object
+frame_visible_p (struct frame *f)
+{
+  return FRAME_VISIBLE_P (f) ? Qt : FRAME_ICONIFIED_P (f) ? Qicon : Qnil;
+}
+
+DEFUN ("frame-visible-p", Fframe_visible_p, Sframe_visible_p, 0, 1, 0,
        doc: /* Return t if FRAME is \"visible\" (actually in use for display).
+FRAME must specify a live frame and defaults to the selected one.
 Return the symbol `icon' if FRAME is iconified or \"minimized\".
 Return nil if FRAME was made invisible, via `make-frame-invisible'.
 On graphical displays, invisible frames are not updated and are
 usually not displayed at all, even in a window system's \"taskbar\".  */)
   (Lisp_Object frame)
 {
-  CHECK_LIVE_FRAME (frame);
-  struct frame *f = XFRAME (frame);
-
-  if (FRAME_VISIBLE_P (f))
-    return Qt;
-  if (FRAME_ICONIFIED_P (f))
-    return Qicon;
-  return Qnil;
+  return frame_visible_p (decode_live_frame (frame));
 }
 
 DEFUN ("visible-frame-list", Fvisible_frame_list, Svisible_frame_list,
@@ -4068,7 +4065,7 @@ store_frame_param (struct frame *f, Lisp_Object prop, Lisp_Object val)
     }
 }
 
-/* Return color matches UNSPEC on frame F or nil if UNSPEC
+/* Return color matching UNSPEC on frame F or UNSPEC if UNSPEC
    is not an unspecified foreground or background color.  */
 
 static Lisp_Object
@@ -4077,165 +4074,440 @@ frame_unspecified_color (struct frame *f, Lisp_Object unspec)
   return (!strncmp (SSDATA (unspec), unspecified_bg, SBYTES (unspec))
 	  ? tty_color_name (f, FRAME_BACKGROUND_PIXEL (f))
 	  : (!strncmp (SSDATA (unspec), unspecified_fg, SBYTES (unspec))
-	     ? tty_color_name (f, FRAME_FOREGROUND_PIXEL (f)) : Qnil));
+	     ? tty_color_name (f, FRAME_FOREGROUND_PIXEL (f)) : unspec));
+}
+
+/* Connect the frame-parameter names for frames to the ways of passing
+   the parameter values to the window system.
+
+   The name of a parameter, a Lisp symbol, has an `x-frame-parameter'
+   property which is its index in this table.  This is initialized in
+   syms_of_frame.  */
+struct frame_parm_table
+{
+  const char *name;
+  int sym;
+};
+
+/* If you're adding a new frame parameter here, consider if it makes sense
+   for the user to customize it via `initial-frame-alist' and the like.
+   If it does, add it to `frame--special-parameters' in frame.el, in order
+   to provide completion in the Customize UI for the new parameter.  */
+
+/* This list provides the order of x_frame_parm_handlers in xfns.c,
+   and both lists must have the same number of elements.  */
+static const struct frame_parm_table frame_parms[] =
+{
+  {"auto-raise",		SYMBOL_INDEX (Qauto_raise)},
+  {"auto-lower",		SYMBOL_INDEX (Qauto_lower)},
+  {"background-color",		SYMBOL_INDEX (Qbackground_color)},
+  {"border-color",		SYMBOL_INDEX (Qborder_color)},
+  {"border-width",		SYMBOL_INDEX (Qborder_width)},
+  {"cursor-color",		SYMBOL_INDEX (Qcursor_color)},
+  {"cursor-type",		SYMBOL_INDEX (Qcursor_type)},
+  {"font",			SYMBOL_INDEX (Qfont)},
+  {"foreground-color",		SYMBOL_INDEX (Qforeground_color)},
+  {"icon-name",			SYMBOL_INDEX (Qicon_name)},
+  {"icon-type",			SYMBOL_INDEX (Qicon_type)},
+  {"child-frame-border-width",	SYMBOL_INDEX (Qchild_frame_border_width)},
+  {"internal-border-width",	SYMBOL_INDEX (Qinternal_border_width)},
+  {"right-divider-width",	SYMBOL_INDEX (Qright_divider_width)},
+  {"bottom-divider-width",	SYMBOL_INDEX (Qbottom_divider_width)},
+  {"menu-bar-lines",		SYMBOL_INDEX (Qmenu_bar_lines)},
+  {"mouse-color",		SYMBOL_INDEX (Qmouse_color)},
+  {"name",			SYMBOL_INDEX (Qname)},
+  {"scroll-bar-width",		SYMBOL_INDEX (Qscroll_bar_width)},
+  {"scroll-bar-height",		SYMBOL_INDEX (Qscroll_bar_height)},
+  {"title",			SYMBOL_INDEX (Qtitle)},
+  {"unsplittable",		SYMBOL_INDEX (Qunsplittable)},
+  {"vertical-scroll-bars",	SYMBOL_INDEX (Qvertical_scroll_bars)},
+  {"horizontal-scroll-bars",	SYMBOL_INDEX (Qhorizontal_scroll_bars)},
+  {"visibility",		SYMBOL_INDEX (Qvisibility)},
+  {"tab-bar-lines",		SYMBOL_INDEX (Qtab_bar_lines)},
+  {"tool-bar-lines",		SYMBOL_INDEX (Qtool_bar_lines)},
+  {"scroll-bar-foreground",	SYMBOL_INDEX (Qscroll_bar_foreground)},
+  {"scroll-bar-background",	SYMBOL_INDEX (Qscroll_bar_background)},
+  {"screen-gamma",		SYMBOL_INDEX (Qscreen_gamma)},
+  {"line-spacing",		SYMBOL_INDEX (Qline_spacing)},
+  {"left-fringe",		SYMBOL_INDEX (Qleft_fringe)},
+  {"right-fringe",		SYMBOL_INDEX (Qright_fringe)},
+  {"wait-for-wm",		SYMBOL_INDEX (Qwait_for_wm)},
+  {"fullscreen",                SYMBOL_INDEX (Qfullscreen)},
+  {"font-backend",		SYMBOL_INDEX (Qfont_backend)},
+  {"alpha",			SYMBOL_INDEX (Qalpha)},
+  {"sticky",			SYMBOL_INDEX (Qsticky)},
+  {"tool-bar-position",		SYMBOL_INDEX (Qtool_bar_position)},
+  {"inhibit-double-buffering",  SYMBOL_INDEX (Qinhibit_double_buffering)},
+  {"undecorated",		SYMBOL_INDEX (Qundecorated)},
+  {"parent-frame",		SYMBOL_INDEX (Qparent_frame)},
+  {"skip-taskbar",		SYMBOL_INDEX (Qskip_taskbar)},
+  {"no-focus-on-map",		SYMBOL_INDEX (Qno_focus_on_map)},
+  {"no-accept-focus",		SYMBOL_INDEX (Qno_accept_focus)},
+  {"z-group",			SYMBOL_INDEX (Qz_group)},
+  {"override-redirect",		SYMBOL_INDEX (Qoverride_redirect)},
+  {"no-special-glyphs",		SYMBOL_INDEX (Qno_special_glyphs)},
+  {"alpha-background",		SYMBOL_INDEX (Qalpha_background)},
+  {"borders-respect-alpha-background",
+				SYMBOL_INDEX (Qborders_respect_alpha_background)},
+  {"use-frame-synchronization",	SYMBOL_INDEX (Quse_frame_synchronization)},
+#ifdef HAVE_X_WINDOWS
+  {"shaded",			SYMBOL_INDEX (Qshaded)},
+#endif
+#ifdef NS_IMPL_COCOA
+  {"ns-appearance",		SYMBOL_INDEX (Qns_appearance)},
+  {"ns-transparent-titlebar",	SYMBOL_INDEX (Qns_transparent_titlebar)},
+#endif
+
+  {"display",			SYMBOL_INDEX (Qdisplay)},
+  {"left",			SYMBOL_INDEX (Qleft)},
+  {"top",			SYMBOL_INDEX (Qtop)},
+  {"width",			SYMBOL_INDEX (Qwidth)},
+  {"height",			SYMBOL_INDEX (Qheight)},
+  {"parent-id",			SYMBOL_INDEX (Qparent_id)},
+  {"window-id",			SYMBOL_INDEX (Qwindow_id)},
+  {"outer-window-id",		SYMBOL_INDEX (Qouter_window_id)},
+  {"explicit-name",		SYMBOL_INDEX (Qexplicit_name)},
+  {"modeline",			SYMBOL_INDEX (Qmodeline)},
+  {"buffer-list",		SYMBOL_INDEX (Qbuffer_list)},
+  {"buried-buffer-list",	SYMBOL_INDEX (Qburied_buffer_list)},
+};
+
+/* This list must be in the same order as frame_parm_table above, and
+   both lists must have the same number of elements.  */
+enum x_frame_parameter
+{
+  AUTO_RAISE,
+  AUTO_LOWER,
+  BACKGROUND_COLOR,
+  BORDER_COLOR,
+  BORDER_WIDTH,
+  CURSOR_COLOR,
+  CURSOR_TYPE,
+  FONT,
+  FOREGROUND_COLOR,
+  ICON_NAME,
+  ICON_TYPE,
+  CHILD_FRAME_BORDER_WIDTH,
+  INTERNAL_BORDER_WIDTH,
+  RIGHT_DIVIDER_WIDTH,
+  BOTTOM_DIVIDER_WIDTH,
+  MENU_BAR_LINES,
+  MOUSE_COLOR,
+  NAME,
+  SCROLL_BAR_WIDTH,
+  SCROLL_BAR_HEIGHT,
+  TITLE,
+  UNSPLITTABLE,
+  VERTICAL_SCROLL_BARS,
+  HORIZONTAL_SCROLL_BARS,
+  VISIBILITY,
+  TAB_BAR_LINES,
+  TOOL_BAR_LINES,
+  SCROLL_BAR_FOREGROUND,
+  SCROLL_BAR_BACKGROUND,
+  SCREEN_GAMMA,
+  LINE_SPACING,
+  LEFT_FRINGE,
+  RIGHT_FRINGE,
+  WAIT_FOR_WM,
+  FULLSCREEN,
+  FONT_BACKEND,
+  ALPHA,
+  STICKY,
+  TOOL_BAR_POSITION,
+  INHIBIT_DOUBLE_BUFFERING,
+  UNDECORATED,
+  PARENT_FRAME,
+  SKIP_TASKBAR,
+  NO_FOCUS_ON_MAP,
+  NO_ACCEPT_FOCUS,
+  Z_GROUP,
+  OVERRIDE_REDIRECT,
+  NO_SPECIAL_GLYPHS,
+  ALPHA_BACKGROUND,
+  BORDERS_RESPECT_ALPHA_BACKGROUND,
+  USE_FRAME_SYNCHRONIZATION,
+#ifdef HAVE_X_WINDOWS
+  SHADED,
+#endif
+#ifdef NS_IMPL_COCOA
+  NS_APPEARANCE,
+  NS_TRANSPARENT_TITLEBAR,
+#endif
+  DISPLAY,
+  LEFT,
+  TOP,
+  WIDTH,
+  HEIGHT,
+  PARENT_ID,
+  WINDOW_ID,
+  OUTER_WINDOW_ID,
+  EXPLICIT_NAME,
+  MODELINE,
+  BUFFER_LIST,
+  BURIED_BUFFER_LIST,
+};
+
+/* Convert to a Lisp object the value of a frame parameter recorded in
+   the various fields of the frame object, and not ready in frame's
+   param_alist.  Return Qunbound, if parameter has no value to convert.
+   F is the frame.  PARAMETER is the name of the frame parameter.  */
+
+static Lisp_Object
+frame_get_param_value (struct frame *f, Lisp_Object parameter)
+{
+  Lisp_Object param_index = Fget (parameter, Qx_frame_parameter);
+
+  if (FIXNATP (param_index) && XFIXNAT (param_index) < countof (frame_parms))
+    {
+      switch (XFIXNAT (param_index))
+	{
+	  /* Convert common frame parameters.  */
+	case NAME:
+	  return f->name;
+	case WIDTH:
+	  /* Same code as Fframe_text_cols.  */
+	  return make_fixnum (FRAME_COLS (f));
+	case HEIGHT:
+	  /* Same code as Fframe_text_lines.  */
+	  return make_fixnum (FRAME_LINES (f));
+	case MODELINE:
+	  return (FRAME_WANTS_MODELINE_P (f) ? Qt : Qnil);
+	case UNSPLITTABLE:
+	  return (FRAME_NO_SPLIT_P (f) ? Qt : Qnil);
+	case BUFFER_LIST:
+	  return f->buffer_list;
+	case BURIED_BUFFER_LIST:
+	  return f->buried_buffer_list;
+	case VISIBILITY:
+	  return frame_visible_p (f);
+
+	  /* Convert graphic frame parameters.  */
+#ifdef HAVE_WINDOW_SYSTEM
+	case LINE_SPACING:
+	  if (f->extra_line_spacing == 0)
+	    /* If this is non-zero, we can't determine whether the
+	       user specified an integer or float value without
+	       looking through 'param_alist'.  */
+	    return make_fixnum (0);
+	  break;
+
+	  /* From the prior gui_report_frame_params.  */
+	  /* I think this should be done with a hook.  */
+	case LEFT:
+	  if (FRAME_WINDOW_P (f))
+	    {
+	      Lisp_Object tem;
+	      XSETINT (tem, f->left_pos);
+	      return ((f->left_pos >= 0) ? tem : list2 (Qplus, tem));
+	    }
+	  break;
+	case TOP:
+	  if (FRAME_WINDOW_P (f))
+	    {
+	      Lisp_Object tem;
+	      XSETINT (tem, f->top_pos);
+	      return ((f->top_pos >= 0) ? tem : list2 (Qplus, tem));
+	    }
+	  break;
+	case BORDER_WIDTH:
+	  if (FRAME_WINDOW_P (f))
+	    return make_fixnum (f->border_width);
+	  break;
+	case CHILD_FRAME_BORDER_WIDTH:
+	  if (FRAME_WINDOW_P (f))
+	    return (FRAME_CHILD_FRAME_BORDER_WIDTH (f) >= 0
+		    ? make_fixnum (FRAME_CHILD_FRAME_BORDER_WIDTH (f))
+		    : Qnil);
+	  break;
+	case INTERNAL_BORDER_WIDTH:
+	  if (FRAME_WINDOW_P (f))
+	    return make_fixnum (FRAME_INTERNAL_BORDER_WIDTH (f));
+	  break;
+	case RIGHT_DIVIDER_WIDTH:
+	  if (FRAME_WINDOW_P (f))
+	    return make_fixnum (FRAME_RIGHT_DIVIDER_WIDTH (f));
+	  break;
+	case BOTTOM_DIVIDER_WIDTH:
+	  if (FRAME_WINDOW_P (f))
+	    return make_fixnum (FRAME_BOTTOM_DIVIDER_WIDTH (f));
+	  break;
+	case LEFT_FRINGE:
+	  if (FRAME_WINDOW_P (f))
+	    return make_fixnum (FRAME_LEFT_FRINGE_WIDTH (f));
+	  break;
+	case RIGHT_FRINGE:
+	  if (FRAME_WINDOW_P (f))
+	      return make_fixnum (FRAME_RIGHT_FRINGE_WIDTH (f));
+	  break;
+	case SCROLL_BAR_WIDTH:
+	  if (FRAME_WINDOW_P (f))
+	    /* nil means "use default width" for non-toolkit scroll
+	       bar.  ruler-mode.el depends on this.  */
+	    return (FRAME_CONFIG_SCROLL_BAR_WIDTH (f) > 0
+		    ? make_fixnum (FRAME_CONFIG_SCROLL_BAR_WIDTH (f))
+		    : Qnil);
+	  break;
+	case SCROLL_BAR_HEIGHT:
+	  if (FRAME_WINDOW_P (f))
+	    /* nil means "use default height" for non-toolkit scroll
+	       bar.  */
+	    return (FRAME_CONFIG_SCROLL_BAR_HEIGHT (f) > 0
+		    ? make_fixnum (FRAME_CONFIG_SCROLL_BAR_HEIGHT (f))
+		    : Qnil);
+	  break;
+	case WINDOW_ID:
+	  if (FRAME_WINDOW_P (f))
+	    {
+	      /* FRAME_NATIVE_WINDOW might return an integer or a pointer.
+		 WINDOW_HANDLE_UINTPTR avoids compiler warnings.  */
+	      return make_formatted_string
+		("%"PRIuPTR, WINDOW_HANDLE_UINTPTR (FRAME_NATIVE_WINDOW (f)));
+	    }
+	  break;
+#ifdef HAVE_X_WINDOWS
+	case OUTER_WINDOW_ID:
+	  if (FRAME_WINDOW_P (f))
+	    {
+#ifdef USE_X_TOOLKIT
+	     /* Tooltip frames may not have this widget.  */
+	     if (FRAME_X_OUTPUT (f)->widget)
+#endif /* USE_X_TOOLKIT */
+	     return make_formatted_string
+	       ("%"PRIuPTR, WINDOW_HANDLE_UINTPTR (FRAME_OUTER_WINDOW (f)));
+	    }
+	  break;
+#endif /* HAVE_X_WINDOWS */
+	case ICON_NAME:
+	  if (FRAME_WINDOW_P (f))
+	    return f->icon_name;
+	  break;
+	case DISPLAY:
+	  if (FRAME_WINDOW_P (f))
+	    return XCAR (FRAME_DISPLAY_INFO (f)->name_list_element);
+	  break;
+	case PARENT_ID:
+	  if (FRAME_WINDOW_P (f))
+	    return ((FRAME_OUTPUT_DATA (f)->parent_desc
+		     == FRAME_DISPLAY_INFO (f)->root_window)
+		    ? Qnil
+		    : make_uint (WINDOW_HANDLE_UINTPTR
+				 (FRAME_OUTPUT_DATA (f)->parent_desc)));
+	  break;
+	case EXPLICIT_NAME:
+	  if (FRAME_WINDOW_P (f))
+	    return (f->explicit_name ? Qt : Qnil);
+	  break;
+	case TOOL_BAR_POSITION:
+	  if (FRAME_WINDOW_P (f))
+	    return FRAME_TOOL_BAR_POSITION (f);
+	  break;
+	  /* End of the prior gui_report_frame_params.  */
+#endif /* HAVE_WINDOW_SYSTEM */
+
+	  /* Convert non-graphic frame parameters.  */
+	case BACKGROUND_COLOR:
+	  if (!FRAME_WINDOW_P (f))
+	    {
+	      /* If the frame's parameter alist says the colors are
+		 unspecified and reversed, take the frame's background
+		 pixel for foreground and vice versa.  */
+	      Lisp_Object elt = Fassq (Qbackground_color, f->param_alist);
+	      return ((CONSP (elt) && STRINGP (XCDR (elt)))
+		      ? frame_unspecified_color (f, XCDR (elt))
+		      : tty_color_name (f, FRAME_BACKGROUND_PIXEL (f)));
+	    }
+	  break;
+	case FOREGROUND_COLOR:
+	  if (!FRAME_WINDOW_P (f))
+	    {
+	      /* If the frame's parameter alist says the colors are
+		 unspecified and reversed, take the frame's background
+		 pixel for foreground and vice versa.  */
+	      Lisp_Object elt = Fassq (Qforeground_color, f->param_alist);
+	      return ((CONSP (elt) && STRINGP (XCDR (elt)))
+		      ? frame_unspecified_color (f, XCDR (elt))
+		      : tty_color_name (f, FRAME_FOREGROUND_PIXEL (f)));
+	    }
+	  break;
+	case FONT:
+	  if (!FRAME_WINDOW_P (f))
+	    return build_string (FRAME_MSDOS_P (f)
+				 ? "ms-dos"
+				 : FRAME_W32_P (f) ? "w32term"
+				 : "tty");
+	  break;
+	case MENU_BAR_LINES:
+	  if (!FRAME_WINDOW_P (f))
+	    return make_fixnum (FRAME_MENU_BAR_LINES (f));
+	  break;
+	case TAB_BAR_LINES:
+	  if (!FRAME_WINDOW_P (f))
+	    return make_fixnum (FRAME_TAB_BAR_LINES (f));
+	  break;
+	case NO_ACCEPT_FOCUS:
+	  if (!FRAME_WINDOW_P (f))
+	    return (FRAME_NO_ACCEPT_FOCUS (f) ? Qt : Qnil);
+	  break;
+	}
+    }
+
+  return Qunbound;
 }
 
 DEFUN ("frame-parameters", Fframe_parameters, Sframe_parameters, 0, 1, 0,
        doc: /* Return the parameters-alist of frame FRAME.
 It is a list of elements of the form (PARM . VALUE), where PARM is a symbol.
 The meaningful PARMs depend on the kind of frame.
-If FRAME is omitted or nil, return information on the currently selected frame.  */)
+If FRAME is nil or omitted, it defaults to the selected frame.  */)
   (Lisp_Object frame)
 {
-  Lisp_Object alist;
   struct frame *f = decode_any_frame (frame);
-  int height, width;
 
-  if (!FRAME_LIVE_P (f))
-    return Qnil;
+  XSETFRAME (frame, f);
 
-  alist = Fcopy_alist (f->param_alist);
+  Lisp_Object alist = Fcopy_alist (f->param_alist);
 
-  if (!FRAME_WINDOW_P (f))
-    {
-      Lisp_Object elt;
+  if (FRAME_LIVE_P (f))
+    for (int i = 0; i < countof (frame_parms); i++)
+      {
+	int sym = frame_parms[i].sym;
 
-      /* If the frame's parameter alist says the colors are
-	 unspecified and reversed, take the frame's background pixel
-	 for foreground and vice versa.  */
-      elt = Fassq (Qforeground_color, alist);
-      if (CONSP (elt) && STRINGP (XCDR (elt)))
-	{
-	  elt = frame_unspecified_color (f, XCDR (elt));
-	  if (!NILP (elt))
-	    store_in_alist (&alist, Qforeground_color, elt);
-	}
-      else
-	store_in_alist (&alist, Qforeground_color,
-			tty_color_name (f, FRAME_FOREGROUND_PIXEL (f)));
-      elt = Fassq (Qbackground_color, alist);
-      if (CONSP (elt) && STRINGP (XCDR (elt)))
-	{
-	  elt = frame_unspecified_color (f, XCDR (elt));
-	  if (!NILP (elt))
-	    store_in_alist (&alist, Qbackground_color, elt);
-	}
-      else
-	store_in_alist (&alist, Qbackground_color,
-			tty_color_name (f, FRAME_BACKGROUND_PIXEL (f)));
-      store_in_alist (&alist, Qfont,
-		      build_string (FRAME_MSDOS_P (f)
-				    ? "ms-dos"
-				    : FRAME_W32_P (f) ? "w32term"
-				    :"tty"));
-    }
+	eassert (sym >= 0 && sym < countof (lispsym));
 
-  store_in_alist (&alist, Qname, f->name);
-  /* It's questionable whether here we should report the value of
-     f->new_height (and f->new_width below) but we've done that in the
-     past, so let's keep it.  Note that a value of -1 for either of
-     these means that no new size was requested.
+	Lisp_Object parameter = builtin_lisp_symbol (sym);
+	Lisp_Object value = frame_get_param_value (f, parameter);
 
-     But check f->new_size before to make sure that f->new_height and
-     f->new_width are not ones requested by adjust_frame_size.  */
-  height = ((f->new_size_p && f->new_height >= 0)
-	    ? f->new_height / FRAME_LINE_HEIGHT (f)
-	    : FRAME_LINES (f));
-  store_in_alist (&alist, Qheight, make_fixnum (height));
-  width = ((f->new_size_p && f->new_width >= 0)
-	   ? f->new_width / FRAME_COLUMN_WIDTH (f)
-	   : FRAME_COLS(f));
-  store_in_alist (&alist, Qwidth, make_fixnum (width));
-
-  store_in_alist (&alist, Qmodeline, FRAME_WANTS_MODELINE_P (f) ? Qt : Qnil);
-  store_in_alist (&alist, Qunsplittable, FRAME_NO_SPLIT_P (f) ? Qt : Qnil);
-  store_in_alist (&alist, Qbuffer_list, f->buffer_list);
-  store_in_alist (&alist, Qburied_buffer_list, f->buried_buffer_list);
-
-  /* I think this should be done with a hook.  */
-#ifdef HAVE_WINDOW_SYSTEM
-  if (FRAME_WINDOW_P (f))
-    gui_report_frame_params (f, &alist);
-  else
-#endif
-    {
-      store_in_alist (&alist, Qmenu_bar_lines, make_fixnum (FRAME_MENU_BAR_LINES (f)));
-      store_in_alist (&alist, Qtab_bar_lines, make_fixnum (FRAME_TAB_BAR_LINES (f)));
-      store_in_alist (&alist, Qvisibility, FRAME_VISIBLE_P (f) ? Qt : Qnil);
-      store_in_alist (&alist, Qno_accept_focus, FRAME_NO_ACCEPT_FOCUS (f) ? Qt : Qnil);
-    }
+	/* Update alist for parameters whose value is not already in
+	   FRAME->param_alist.  Other parameters are already in alist
+	   copied from FRAME->param_alist.  */
+	if (!EQ (value, Qunbound))
+	  store_in_alist (&alist, parameter, value);
+      }
 
   return alist;
 }
 
-
 DEFUN ("frame-parameter", Fframe_parameter, Sframe_parameter, 2, 2, 0,
        doc: /* Return FRAME's value for parameter PARAMETER.
-If FRAME is nil, describe the currently selected frame.  */)
+If FRAME is nil or omitted, it defaults to the selected frame.  */)
   (Lisp_Object frame, Lisp_Object parameter)
 {
   struct frame *f = decode_any_frame (frame);
-  Lisp_Object value = Qnil;
 
   CHECK_SYMBOL (parameter);
 
   XSETFRAME (frame, f);
 
-  if (FRAME_LIVE_P (f))
-    {
-      /* Avoid consing in frequent cases.  */
-      if (EQ (parameter, Qname))
-	value = f->name;
-#ifdef HAVE_WINDOW_SYSTEM
-      /* These are used by vertical motion commands.  */
-      else if (EQ (parameter, Qvertical_scroll_bars))
-	value = (f->vertical_scroll_bar_type == vertical_scroll_bar_none
-		 ? Qnil
-		 : (f->vertical_scroll_bar_type == vertical_scroll_bar_left
-		    ? Qleft : Qright));
-      else if (EQ (parameter, Qhorizontal_scroll_bars))
-	value = f->horizontal_scroll_bars ? Qt : Qnil;
-      else if (EQ (parameter, Qline_spacing) && f->extra_line_spacing == 0)
-	/* If this is non-zero, we can't determine whether the user specified
-	   an integer or float value without looking through 'param_alist'.  */
-	value = make_fixnum (0);
-      else if (EQ (parameter, Qfont) && FRAME_X_P (f))
-	value = FRAME_FONT (f)->props[FONT_NAME_INDEX];
-#endif /* HAVE_WINDOW_SYSTEM */
-#ifdef HAVE_X_WINDOWS
-      else if (EQ (parameter, Qdisplay) && FRAME_X_P (f))
-	value = XCAR (FRAME_DISPLAY_INFO (f)->name_list_element);
-#endif /* HAVE_X_WINDOWS */
-      else if (EQ (parameter, Qbackground_color)
-	       || EQ (parameter, Qforeground_color))
-	{
-	  value = Fassq (parameter, f->param_alist);
-	  if (CONSP (value))
-	    {
-	      value = XCDR (value);
-	      /* Fframe_parameters puts the actual fg/bg color names,
-		 even if f->param_alist says otherwise.  This is
-		 important when param_alist's notion of colors is
-		 "unspecified".  We need to do the same here.  */
-	      if (STRINGP (value) && !FRAME_WINDOW_P (f))
-		{
-		  Lisp_Object tem = frame_unspecified_color (f, value);
+  if (!FRAME_LIVE_P (f))
+    return Qnil;
 
-		  if (!NILP (tem))
-		    value = tem;
-		}
-	    }
-	  else
-	    value = Fcdr (Fassq (parameter, Fframe_parameters (frame)));
-	}
-      else if (EQ (parameter, Qdisplay_type)
-	       || EQ (parameter, Qbackground_mode))
-	value = Fcdr (Fassq (parameter, f->param_alist));
-      else
-	/* FIXME: Avoid this code path at all (as well as code duplication)
-	   by sharing more code with Fframe_parameters.  */
-	value = Fcdr (Fassq (parameter, Fframe_parameters (frame)));
-    }
+  /* Try first to convert PARAMETER's value from values recorded in the
+     various fields of the frame object.  If no such value, search in
+     FRAME->param_alist.  */
+  Lisp_Object value = frame_get_param_value (f, parameter);
+  if (EQ (value, Qunbound))
+    value = Fcdr (Fassq (parameter, f->param_alist));
 
   return value;
 }
@@ -4563,9 +4835,11 @@ check_frame_pixels (Lisp_Object size, Lisp_Object pixelwise, int item_size)
 DEFUN ("set-frame-height", Fset_frame_height, Sset_frame_height, 2, 4,
        "(set-frame-property--interactive \"Frame height: \" (frame-height))",
        doc: /* Set text height of frame FRAME to HEIGHT lines.
-Optional third arg PRETEND non-nil means that redisplay should use
-HEIGHT lines but that the idea of the actual height of the frame should
-not be changed.
+FRAME must specify a live frame and defaults to the selected one.
+
+Signal an error if FRAME is a root frame of a TTY terminal.  For
+debugging purposes, optional third argument PRETEND non-nil lets you
+shrink the height of FRAME in that case.
 
 Optional fourth argument PIXELWISE non-nil means that FRAME should be
 HEIGHT pixels high.  Note: When `frame-resize-pixelwise' is nil, some
@@ -4573,18 +4847,21 @@ window managers may refuse to honor a HEIGHT that is not an integer
 multiple of the default frame font height.
 
 When called interactively, HEIGHT is the numeric prefix and the
-currently selected frame will be set to this height.
-
-If FRAME is nil, it defaults to the selected frame.  */)
+currently selected frame will be set to this height.  */)
   (Lisp_Object frame, Lisp_Object height, Lisp_Object pretend, Lisp_Object pixelwise)
 {
   struct frame *f = decode_live_frame (frame);
   int text_height
     = check_frame_pixels (height, pixelwise, FRAME_LINE_HEIGHT (f));
 
-  /* With INHIBIT 1 pass correct text width to adjust_frame_size.  */
-  adjust_frame_size
-    (f, FRAME_TEXT_WIDTH (f), text_height, 1, !NILP (pretend), Qheight);
+  if (FRAME_WINDOW_P (f)
+      || (is_tty_frame (f)
+	  && (FRAME_PARENT_FRAME (f)
+	      || (!NILP (pretend) && text_height <= FRAME_TEXT_HEIGHT (f)))))
+    adjust_frame_size
+      (f, FRAME_TEXT_WIDTH (f), text_height, 1, !NILP (pretend), Qheight);
+  else
+    error ("Cannot set height of tty root frame");
 
   return Qnil;
 }
@@ -4592,9 +4869,11 @@ If FRAME is nil, it defaults to the selected frame.  */)
 DEFUN ("set-frame-width", Fset_frame_width, Sset_frame_width, 2, 4,
        "(set-frame-property--interactive \"Frame width: \" (frame-width))",
        doc: /* Set text width of frame FRAME to WIDTH columns.
-Optional third arg PRETEND non-nil means that redisplay should use WIDTH
-columns but that the idea of the actual width of the frame should not
-be changed.
+FRAME must specify a live frame and defaults to the selected one.
+
+Signal an error if FRAME is a root frame of a TTY terminal.  For
+debugging purposes, optional third argument PRETEND non-nil lets you
+shrink the width of FRAME in that case.
 
 Optional fourth argument PIXELWISE non-nil means that FRAME should be
 WIDTH pixels wide.  Note: When `frame-resize-pixelwise' is nil, some
@@ -4602,41 +4881,50 @@ window managers may refuse to honor a WIDTH that is not an integer
 multiple of the default frame font width.
 
 When called interactively, WIDTH is the numeric prefix and the
-currently selected frame will be set to this width.
-
-If FRAME is nil, it defaults to the selected frame.  */)
+currently selected frame will be set to this width.  */)
   (Lisp_Object frame, Lisp_Object width, Lisp_Object pretend, Lisp_Object pixelwise)
 {
   struct frame *f = decode_live_frame (frame);
   int text_width
     = check_frame_pixels (width, pixelwise, FRAME_COLUMN_WIDTH (f));
 
-  /* With INHIBIT 1 pass correct text height to adjust_frame_size.  */
-  adjust_frame_size
-    (f, text_width, FRAME_TEXT_HEIGHT (f), 1, !NILP (pretend), Qwidth);
+  if (FRAME_WINDOW_P (f)
+      || (is_tty_frame (f)
+	  && (FRAME_PARENT_FRAME (f)
+	      || (!NILP (pretend) && text_width <= FRAME_TEXT_WIDTH (f)))))
+    adjust_frame_size
+      (f, text_width, FRAME_TEXT_HEIGHT (f), 1, !NILP (pretend), Qwidth);
+  else
+    error ("Cannot set width of tty root frame");
 
   return Qnil;
 }
 
 DEFUN ("set-frame-size", Fset_frame_size, Sset_frame_size, 3, 4, 0,
        doc: /* Set text size of FRAME to WIDTH by HEIGHT, measured in characters.
+FRAME must specify a live frame and defaults to the selected one.
+
 Optional argument PIXELWISE non-nil means to measure in pixels.  Note:
 When `frame-resize-pixelwise' is nil, some window managers may refuse to
 honor a WIDTH that is not an integer multiple of the default frame font
 width or a HEIGHT that is not an integer multiple of the default frame
-font height.
-
-If FRAME is nil, it defaults to the selected frame.  */)
+font height.  */)
   (Lisp_Object frame, Lisp_Object width, Lisp_Object height, Lisp_Object pixelwise)
 {
   struct frame *f = decode_live_frame (frame);
-  int text_width
-    = check_frame_pixels (width, pixelwise, FRAME_COLUMN_WIDTH (f));
-  int text_height
-    = check_frame_pixels (height, pixelwise, FRAME_LINE_HEIGHT (f));
 
-  /* PRETEND is always false here.  */
-  adjust_frame_size (f, text_width, text_height, 1, false, Qsize);
+  if (FRAME_WINDOW_P (f) || is_tty_child_frame (f))
+    {
+      int text_width
+	= check_frame_pixels (width, pixelwise, FRAME_COLUMN_WIDTH (f));
+      int text_height
+	= check_frame_pixels (height, pixelwise, FRAME_LINE_HEIGHT (f));
+
+      /* PRETEND is always false here.  */
+      adjust_frame_size (f, text_width, text_height, 1, false, Qsize);
+    }
+  else
+    error ("Cannot set size of tty root frame");
 
   return Qnil;
 }
@@ -4806,85 +5094,6 @@ multiplied to find the real number of pixels.  */)
 /***********************************************************************
 				Frame Parameters
  ***********************************************************************/
-
-/* Connect the frame-parameter names for frames to the ways of passing
-   the parameter values to the window system.
-
-   The name of a parameter, a Lisp symbol, has an `x-frame-parameter'
-   property which is its index in this table.  This is initialized in
-   syms_of_frame.  */
-
-struct frame_parm_table {
-  const char *name;
-  int sym;
-};
-
-/* If you're adding a new frame parameter here, consider if it makes sense
-   for the user to customize it via `initial-frame-alist' and the like.
-   If it does, add it to `frame--special-parameters' in frame.el, in order
-   to provide completion in the Customize UI for the new parameter.  */
-static const struct frame_parm_table frame_parms[] =
-{
-  {"auto-raise",		SYMBOL_INDEX (Qauto_raise)},
-  {"auto-lower",		SYMBOL_INDEX (Qauto_lower)},
-  {"background-color",		SYMBOL_INDEX (Qbackground_color)},
-  {"border-color",		SYMBOL_INDEX (Qborder_color)},
-  {"border-width",		SYMBOL_INDEX (Qborder_width)},
-  {"cursor-color",		SYMBOL_INDEX (Qcursor_color)},
-  {"cursor-type",		SYMBOL_INDEX (Qcursor_type)},
-  {"font",			SYMBOL_INDEX (Qfont)},
-  {"foreground-color",		SYMBOL_INDEX (Qforeground_color)},
-  {"icon-name",			SYMBOL_INDEX (Qicon_name)},
-  {"icon-type",			SYMBOL_INDEX (Qicon_type)},
-  {"child-frame-border-width",	SYMBOL_INDEX (Qchild_frame_border_width)},
-  {"internal-border-width",	SYMBOL_INDEX (Qinternal_border_width)},
-  {"right-divider-width",	SYMBOL_INDEX (Qright_divider_width)},
-  {"bottom-divider-width",	SYMBOL_INDEX (Qbottom_divider_width)},
-  {"menu-bar-lines",		SYMBOL_INDEX (Qmenu_bar_lines)},
-  {"mouse-color",		SYMBOL_INDEX (Qmouse_color)},
-  {"name",			SYMBOL_INDEX (Qname)},
-  {"scroll-bar-width",		SYMBOL_INDEX (Qscroll_bar_width)},
-  {"scroll-bar-height",		SYMBOL_INDEX (Qscroll_bar_height)},
-  {"title",			SYMBOL_INDEX (Qtitle)},
-  {"unsplittable",		SYMBOL_INDEX (Qunsplittable)},
-  {"vertical-scroll-bars",	SYMBOL_INDEX (Qvertical_scroll_bars)},
-  {"horizontal-scroll-bars",	SYMBOL_INDEX (Qhorizontal_scroll_bars)},
-  {"visibility",		SYMBOL_INDEX (Qvisibility)},
-  {"tab-bar-lines",		SYMBOL_INDEX (Qtab_bar_lines)},
-  {"tool-bar-lines",		SYMBOL_INDEX (Qtool_bar_lines)},
-  {"scroll-bar-foreground",	SYMBOL_INDEX (Qscroll_bar_foreground)},
-  {"scroll-bar-background",	SYMBOL_INDEX (Qscroll_bar_background)},
-  {"screen-gamma",		SYMBOL_INDEX (Qscreen_gamma)},
-  {"line-spacing",		SYMBOL_INDEX (Qline_spacing)},
-  {"left-fringe",		SYMBOL_INDEX (Qleft_fringe)},
-  {"right-fringe",		SYMBOL_INDEX (Qright_fringe)},
-  {"wait-for-wm",		SYMBOL_INDEX (Qwait_for_wm)},
-  {"fullscreen",                SYMBOL_INDEX (Qfullscreen)},
-  {"font-backend",		SYMBOL_INDEX (Qfont_backend)},
-  {"alpha",			SYMBOL_INDEX (Qalpha)},
-  {"sticky",			SYMBOL_INDEX (Qsticky)},
-  {"tool-bar-position",		SYMBOL_INDEX (Qtool_bar_position)},
-  {"inhibit-double-buffering",  SYMBOL_INDEX (Qinhibit_double_buffering)},
-  {"undecorated",		SYMBOL_INDEX (Qundecorated)},
-  {"parent-frame",		SYMBOL_INDEX (Qparent_frame)},
-  {"skip-taskbar",		SYMBOL_INDEX (Qskip_taskbar)},
-  {"no-focus-on-map",		SYMBOL_INDEX (Qno_focus_on_map)},
-  {"no-accept-focus",		SYMBOL_INDEX (Qno_accept_focus)},
-  {"z-group",			SYMBOL_INDEX (Qz_group)},
-  {"override-redirect",		SYMBOL_INDEX (Qoverride_redirect)},
-  {"no-special-glyphs",		SYMBOL_INDEX (Qno_special_glyphs)},
-  {"alpha-background",		SYMBOL_INDEX (Qalpha_background)},
-  {"borders-respect-alpha-background",
-				SYMBOL_INDEX (Qborders_respect_alpha_background)},
-  {"use-frame-synchronization",	SYMBOL_INDEX (Quse_frame_synchronization)},
-#ifdef HAVE_X_WINDOWS
-  {"shaded",			SYMBOL_INDEX (Qshaded)},
-#endif
-#ifdef NS_IMPL_COCOA
-  {"ns-appearance",		SYMBOL_INDEX (Qns_appearance)},
-  {"ns-transparent-titlebar",	SYMBOL_INDEX (Qns_transparent_titlebar)},
-#endif
-};
 
 #ifdef HAVE_WINDOW_SYSTEM
 
@@ -5398,95 +5607,6 @@ gui_set_frame_parameters (struct frame *f, Lisp_Object alist)
 {
   gui_set_frame_parameters_1 (f, alist, false);
 }
-
-/* Insert a description of internally-recorded parameters of frame F
-   into the parameter alist *ALISTPTR that is to be given to the user.
-   Only parameters that are specific to the X window system
-   and whose values are not correctly recorded in the frame's
-   param_alist need to be considered here.  */
-
-void
-gui_report_frame_params (struct frame *f, Lisp_Object *alistptr)
-{
-  Lisp_Object tem;
-  uintmax_t w;
-
-  /* Represent negative positions (off the top or left screen edge)
-     in a way that Fmodify_frame_parameters will understand correctly.  */
-  XSETINT (tem, f->left_pos);
-  if (f->left_pos >= 0)
-    store_in_alist (alistptr, Qleft, tem);
-  else
-    store_in_alist (alistptr, Qleft, list2 (Qplus, tem));
-
-  XSETINT (tem, f->top_pos);
-  if (f->top_pos >= 0)
-    store_in_alist (alistptr, Qtop, tem);
-  else
-    store_in_alist (alistptr, Qtop, list2 (Qplus, tem));
-
-  store_in_alist (alistptr, Qborder_width,
-		  make_fixnum (f->border_width));
-  store_in_alist (alistptr, Qchild_frame_border_width,
-		  FRAME_CHILD_FRAME_BORDER_WIDTH (f) >= 0
-		  ? make_fixnum (FRAME_CHILD_FRAME_BORDER_WIDTH (f))
-		  : Qnil);
-  store_in_alist (alistptr, Qinternal_border_width,
-		  make_fixnum (FRAME_INTERNAL_BORDER_WIDTH (f)));
-  store_in_alist (alistptr, Qright_divider_width,
-		  make_fixnum (FRAME_RIGHT_DIVIDER_WIDTH (f)));
-  store_in_alist (alistptr, Qbottom_divider_width,
-		  make_fixnum (FRAME_BOTTOM_DIVIDER_WIDTH (f)));
-  store_in_alist (alistptr, Qleft_fringe,
-		  make_fixnum (FRAME_LEFT_FRINGE_WIDTH (f)));
-  store_in_alist (alistptr, Qright_fringe,
-		  make_fixnum (FRAME_RIGHT_FRINGE_WIDTH (f)));
-  store_in_alist (alistptr, Qscroll_bar_width,
-		  (FRAME_CONFIG_SCROLL_BAR_WIDTH (f) > 0
-		   ? make_fixnum (FRAME_CONFIG_SCROLL_BAR_WIDTH (f))
-		   /* nil means "use default width"
-		      for non-toolkit scroll bar.
-		      ruler-mode.el depends on this.  */
-		   : Qnil));
-  store_in_alist (alistptr, Qscroll_bar_height,
-		  (FRAME_CONFIG_SCROLL_BAR_HEIGHT (f) > 0
-		   ? make_fixnum (FRAME_CONFIG_SCROLL_BAR_HEIGHT (f))
-		   /* nil means "use default height"
-		      for non-toolkit scroll bar.  */
-		   : Qnil));
-  /* FRAME_NATIVE_WINDOW is not guaranteed to return an integer.
-     E.g., on MS-Windows it returns a value whose type is HANDLE,
-     which is actually a pointer.  Explicit casting avoids compiler
-     warnings.  */
-  w = WINDOW_HANDLE_UINTPTR (FRAME_NATIVE_WINDOW (f));
-  store_in_alist (alistptr, Qwindow_id,
-		  make_formatted_string ("%"PRIuMAX, w));
-#ifdef HAVE_X_WINDOWS
-#ifdef USE_X_TOOLKIT
-  /* Tooltip frame may not have this widget.  */
-  if (FRAME_X_OUTPUT (f)->widget)
-#endif
-    w = WINDOW_HANDLE_UINTPTR (FRAME_OUTER_WINDOW (f));
-  store_in_alist (alistptr, Qouter_window_id,
-		  make_formatted_string ("%"PRIuMAX, w));
-#endif
-  store_in_alist (alistptr, Qicon_name, f->icon_name);
-  store_in_alist (alistptr, Qvisibility,
-		  (FRAME_VISIBLE_P (f) ? Qt
-		   : FRAME_ICONIFIED_P (f) ? Qicon : Qnil));
-  store_in_alist (alistptr, Qdisplay,
-		  XCAR (FRAME_DISPLAY_INFO (f)->name_list_element));
-
-  if (FRAME_OUTPUT_DATA (f)->parent_desc == FRAME_DISPLAY_INFO (f)->root_window)
-    tem = Qnil;
-  else
-    tem = make_fixed_natnum (WINDOW_HANDLE_UINTPTR
-			     (FRAME_OUTPUT_DATA (f)->parent_desc));
-  store_in_alist (alistptr, Qexplicit_name, (f->explicit_name ? Qt : Qnil));
-  store_in_alist (alistptr, Qparent_id, tem);
-  store_in_alist (alistptr, Qtool_bar_position, FRAME_TOOL_BAR_POSITION (f));
-}
-
 
 /* Change the `fullscreen' frame parameter of frame F.  OLD_VALUE is
    the previous value of that parameter, NEW_VALUE is the new value. */
@@ -6323,7 +6443,7 @@ DEFUN ("x-get-resource", Fx_get_resource, Sx_get_resource, 2, 4, 0,
        doc: /* Return the value of ATTRIBUTE, of class CLASS, from the X defaults database.
 This uses `INSTANCE.ATTRIBUTE' as the key and `Emacs.CLASS' as the
 class, where INSTANCE is the name under which Emacs was invoked, or
-the name specified by the `-name' or `-rn' command-line arguments.
+the name specified by the `-name' command-line argument.
 
 The optional arguments COMPONENT and SUBCLASS add to the key and the
 class, respectively.  You must specify both of them or neither.
@@ -7221,6 +7341,7 @@ syms_of_frame (void)
   DEFSYM (Qframe_monitor_attributes, "frame-monitor-attributes");
   DEFSYM (Qwindow__pixel_to_total, "window--pixel-to-total");
   DEFSYM (Qmake_initial_minibuffer_frame, "make-initial-minibuffer-frame");
+  DEFSYM (Qmru, "mru");
   DEFSYM (Qget_mru_frame, "get-mru-frame");
   DEFSYM (Qexplicit_name, "explicit-name");
   DEFSYM (Qheight, "height");
@@ -7397,9 +7518,8 @@ syms_of_frame (void)
     doc: /* The name Emacs uses to look up X resources.
 `x-get-resource' uses this as the first component of the instance name
 when requesting resource values.
-Emacs initially sets `x-resource-name' to the name under which Emacs
-was invoked, or to the value specified with the `-name' or `-rn'
-switches, if present.
+Emacs initially sets `x-resource-name' to the name under which Emacs was
+invoked, or to the value specified with the `-name' switch, if present.
 
 It may be useful to bind this variable locally around a call
 to `x-get-resource'.  See also the variable `x-resource-class'.  */);
@@ -7794,12 +7914,13 @@ The default is \\+`inhibit' in NS builds and nil everywhere else.  */);
   alter_fullscreen_frames = Qnil;
 #endif
 
-  DEFVAR_BOOL ("after-delete-frame-select-mru-frame",
-	       after_delete_frame_select_mru_frame,
-	       doc: /* Non-nil means `delete-frame' selects most recently used frame.
+  DEFVAR_LISP ("delete-frame-choose-selected",
+	       delete_frame_choose_selected,
+	       doc: /* What frame to select after frame deletion.
+The value `mru' means `delete-frame' selects most recently used frame.
 If this is nil, `delete-frame' will select the oldest visible frame on
 the same terminal.  */);
-  after_delete_frame_select_mru_frame = true;
+  delete_frame_choose_selected = Qmru;
 
   defsubr (&Sframe_id);
   defsubr (&Sframep);

@@ -308,7 +308,10 @@ because calculating the exact number is very expensive.
 Whether the line is visible (if `selective-display' is t) has no effect;
 however, ^M is treated as end of line when `selective-display' is t.
 Text that has an invisible property is considered as having width 0, unless
-`buffer-invisibility-spec' specifies that it is replaced by an ellipsis.  */)
+`buffer-invisibility-spec' specifies that it is replaced by an ellipsis.
+The variable `column-ignore-props', which see, affects how columns are
+counted when text and overlay properties change the text appearance on
+display.  */)
   (void)
 {
   Lisp_Object temp;
@@ -335,7 +338,7 @@ current_column (void)
   int c;
   int tab_width = SANE_TAB_WIDTH (current_buffer);
   bool ctl_arrow = !NILP (BVAR (current_buffer, ctl_arrow));
-  struct Lisp_Char_Table *dp = buffer_display_table ();
+  struct Lisp_Char_Table *dp = column_ignore_props ? NULL : buffer_display_table ();
 
   if (PT == last_known_column_point
       && MODIFF == last_known_column_modified)
@@ -609,9 +612,12 @@ scan_for_column (ptrdiff_t *endpos, EMACS_INT *goalcol,
 {
   int tab_width = SANE_TAB_WIDTH (current_buffer);
   bool ctl_arrow = !NILP (BVAR (current_buffer, ctl_arrow));
-  struct Lisp_Char_Table *dp = buffer_display_table ();
+  struct Lisp_Char_Table *dp =
+    /* Ignore display tables if 'column-ignore-props' is non-nil.  */
+    column_ignore_props ? NULL : buffer_display_table ();
   bool multibyte = !NILP (BVAR (current_buffer, enable_multibyte_characters));
   struct composition_it cmp_it;
+  struct it dummy_it;
   Lisp_Object window;
   struct window *w;
 
@@ -668,11 +674,15 @@ scan_for_column (ptrdiff_t *endpos, EMACS_INT *goalcol,
 	  col = 0;
 	}
     }
-  next_boundary = scan;
+  /* When ignoring properties, don't use `skip_invisible' below.  */
+  next_boundary = column_ignore_props ? end : scan;
   prev_pos = scan;
   prev_bpos = scan_byte;
 
   memset (&cmp_it, 0, sizeof cmp_it);
+  dummy_it.w = w;
+  dummy_it.f = w ? XFRAME (w->frame) : NULL;
+  cmp_it.parent_it = &dummy_it;
   cmp_it.id = -1;
   composition_compute_stop_pos (&cmp_it, scan, scan_byte, end, Qnil, true);
 
@@ -708,20 +718,23 @@ scan_for_column (ptrdiff_t *endpos, EMACS_INT *goalcol,
       prev_pos = scan;
       prev_bpos = scan_byte;
 
-      { /* Check display property.  */
-	ptrdiff_t endp;
-	int width = check_display_width (window, scan, scan_byte, col, &endp);
-	if (width >= 0)
-	  {
-	    col += width;
-	    if (endp > scan) /* Avoid infinite loops with 0-width overlays.  */
-	      {
-		scan = endp;
-		scan_byte = CHAR_TO_BYTE (scan);
-		continue;
-	      }
-	  }
-      }
+      if (!column_ignore_props)
+	{
+	  /* Check display property.  */
+	  ptrdiff_t endp;
+	  int width = check_display_width (window, scan, scan_byte, col, &endp);
+	  if (width >= 0)
+	    {
+	      col += width;
+	      /* Avoid infinite loops with 0-width overlays.  */
+	      if (endp > scan)
+		{
+		  scan = endp;
+		  scan_byte = CHAR_TO_BYTE (scan);
+		  continue;
+		}
+	    }
+	}
 
       /* Check composition sequence.  */
       if (cmp_it.id >= 0
@@ -1127,7 +1140,11 @@ middle of a tab character, either change it to spaces (when
 COLUMN (otherwise).  In addition, if FORCE is t, and the line is too short
 to reach COLUMN, add spaces/tabs to get there.
 
-The return value is the current column.  */)
+The return value is the current column.
+
+The variable `column-ignore-props', which see, affects how columns are
+counted when text and overlay properties change the text appearance on
+display.  */)
   (Lisp_Object column, Lisp_Object force)
 {
   ptrdiff_t pos, prev_pos, prev_bpos, prev_col;
@@ -2575,6 +2592,14 @@ syms_of_indent (void)
   DEFVAR_BOOL ("indent-tabs-mode", indent_tabs_mode,
 	       doc: /* Indentation can insert tabs if this is non-nil.  */);
   indent_tabs_mode = 1;
+
+  DEFVAR_BOOL ("column-ignore-props", column_ignore_props,
+	       doc: /* Whether counting columns should ignore display-related text properties.
+When this variable is non-nil, counting columns ignores invisible properties,
+display properties, and display tables, and considers only the display width
+of the buffer-text characters.  Intended mostly for let-binding by indentation
+commands and features.  The default is nil.  */);
+  column_ignore_props = 0;
 
   DEFSYM (Qcolumns, "columns");
 

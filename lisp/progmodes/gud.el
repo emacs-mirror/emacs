@@ -3477,9 +3477,9 @@ class of the file (using s to separate nested class ids)."
     st))
 
 (defvar gdb-script-font-lock-keywords
-  '(("^define\\s-+\\(\\(\\w\\|\\s_\\)+\\)" (1 font-lock-function-name-face))
-    ("\\$\\(\\w+\\)" (1 font-lock-variable-name-face))
-    ("^\\s-*\\(\\w\\(\\w\\|\\s_\\)*\\)" (1 font-lock-keyword-face))))
+  '(("^define\\s-+\\(\\(\\w\\|\\s_\\)+\\)" (1 'font-lock-function-name-face))
+    ("\\$\\(\\w+\\)" (1 'font-lock-variable-name-face))
+    ("^\\s-*\\(\\w\\(\\w\\|\\s_\\)*\\)" (1 'font-lock-keyword-face))))
 
 (defconst gdb-script-syntax-propertize-function
   (syntax-propertize-rules

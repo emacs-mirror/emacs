@@ -1950,8 +1950,16 @@ openp (Lisp_Object path, Lisp_Object str, Lisp_Object suffixes,
 			if (platform_fd.asset
 			    && platform_fd.asset != (void *) -1)
 			  {
-			    *storeptr = string;
-			    goto handle_platform_fd;
+			    /* Here, openp found a platform specific
+			       file descriptor.  It can't be a directory
+			       under Android, so return it in *PLATFORM
+			       and then indicate this by returning -3
+			       for the file descriptor.  */
+			    if (storeptr)
+			      *storeptr = string;
+			    *platform = platform_fd.asset;
+			    SAFE_FREE ();
+			    return -3;
 			  }
 
 			if (platform_fd.asset == (void *) -1)
@@ -2030,16 +2038,6 @@ openp (Lisp_Object path, Lisp_Object str, Lisp_Object suffixes,
   SAFE_FREE ();
   errno = last_errno;
   return -1;
-
-#ifdef USE_ANDROID_ASSETS
- handle_platform_fd:
-
-  /* Here, openp found a platform specific file descriptor.  It can't
-     be a directory under Android, so return it in *PLATFORM and then
-     -3 as the file descriptor.  */
-  *platform = platform_fd.asset;
-  return -3;
-#endif
 }
 
 
@@ -4637,7 +4635,7 @@ string_to_number (char const *string, int base, ptrdiff_t *plen)
 
 static Lisp_Object initial_obarray;
 
-static Lisp_Object make_obarray (unsigned bits);
+static Lisp_Object make_obarray (c_bit_width_t bits);
 
 /* Slow path obarray check: return the obarray to use or signal an error.  */
 Lisp_Object
@@ -4782,27 +4780,10 @@ it defaults to the value of `obarray'.  */)
   obarray = check_obarray (NILP (obarray) ? Vobarray : obarray);
   CHECK_STRING (string);
 
-
-  char* longhand = NULL;
-  ptrdiff_t longhand_chars = 0;
-  ptrdiff_t longhand_bytes = 0;
-  tem = oblookup_considering_shorthand (obarray, SSDATA (string),
-					SCHARS (string), SBYTES (string),
-					&longhand, &longhand_chars,
-					&longhand_bytes);
+  tem = oblookup (obarray, SSDATA (string), SCHARS (string), SBYTES (string));
 
   if (!BARE_SYMBOL_P (tem))
-    {
-      if (longhand)
-	{
-	  tem = intern_driver (make_multibyte_string (longhand, longhand_chars,
-						      longhand_bytes),
-			       obarray, tem);
-	  xfree (longhand);
-	}
-      else
-	tem = intern_driver (string, obarray, tem);
-    }
+    tem = intern_driver (string, obarray, tem);
   return tem;
 }
 
@@ -4821,24 +4802,13 @@ it defaults to the value of `obarray'.  */)
 
   if (!SYMBOLP (name))
     {
-      char *longhand = NULL;
-      ptrdiff_t longhand_chars = 0;
-      ptrdiff_t longhand_bytes = 0;
-
       CHECK_STRING (name);
       string = name;
-      tem = oblookup_considering_shorthand (obarray, SSDATA (string),
-					    SCHARS (string), SBYTES (string),
-					    &longhand, &longhand_chars,
-					    &longhand_bytes);
-      if (longhand)
-	xfree (longhand);
+      tem = oblookup (obarray, SSDATA (string), SCHARS (string), SBYTES (string));
       return FIXNUMP (tem) ? Qnil : tem;
     }
   else
     {
-      /* If already a symbol, we don't do shorthand-longhand translation,
-	 as promised in the docstring.  */
       Lisp_Object sym = maybe_remove_pos_from_symbol (name);
       string = XSYMBOL (name)->u.s.name;
       tem
@@ -4872,14 +4842,7 @@ OBARRAY, if nil, defaults to the value of the variable `obarray'.  */)
   else
     {
       CHECK_STRING (name);
-      char *longhand = NULL;
-      ptrdiff_t longhand_chars = 0;
-      ptrdiff_t longhand_bytes = 0;
-      sym = oblookup_considering_shorthand (obarray, SSDATA (name),
-					    SCHARS (name), SBYTES (name),
-					    &longhand, &longhand_chars,
-					    &longhand_bytes);
-      xfree(longhand);
+      sym = oblookup (obarray, SSDATA (name), SCHARS (name), SBYTES (name));
       if (FIXNUMP (sym))
 	return Qnil;
     }
@@ -5024,7 +4987,7 @@ allocate_obarray (void)
 }
 
 static Lisp_Object
-make_obarray (unsigned bits)
+make_obarray (c_bit_width_t bits)
 {
   struct Lisp_Obarray *o = allocate_obarray ();
   o->count = 0;
@@ -5038,10 +5001,22 @@ make_obarray (unsigned bits)
 
 enum {
   obarray_default_bits = 3,
-  word_size_log2 = word_size < 8 ? 5 : 6,  /* good enough */
-  obarray_max_bits = min (8 * sizeof (int),
-			  8 * sizeof (ptrdiff_t) - word_size_log2) - 1,
+
+  /* The ceiling of the log base 2 of the number of bits in a Lisp word,
+     good through 192 bits and checked in the static_assert below.  */
+  CEIL_LOG2_EMACS_INT_WIDTH = ((EMACS_INT_WIDTH <= 32 ? 5 : 6)
+			       + (EMACS_INT_WIDTH - 1) / 64),
+
+  obarray_max_bits = min (/* Indexes must fit in fixnum.  */
+			  FIXNUM_BITS - 1,
+			  /* The array buckets' total size in bytes must
+			     fit in ptrdiff_t and in size_t.  */
+			  (min (PTRDIFF_WIDTH - 2, SIZE_WIDTH - 1)
+			   - CEIL_LOG2_EMACS_INT_WIDTH))
 };
+static_assert (1 << (CEIL_LOG2_EMACS_INT_WIDTH - 1) < EMACS_INT_WIDTH
+	       && EMACS_INT_WIDTH <= 1 << CEIL_LOG2_EMACS_INT_WIDTH);
+static_assert (obarray_default_bits <= obarray_max_bits);
 
 static void
 grow_obarray (struct Lisp_Obarray *o)
@@ -5050,9 +5025,9 @@ grow_obarray (struct Lisp_Obarray *o)
   eassert (o->count > old_size);
   Lisp_Object *old_buckets = o->buckets;
 
-  int new_bits = o->size_bits + 1;
-  if (new_bits > obarray_max_bits)
+  if (obarray_max_bits <= o->size_bits)
     error ("Obarray too big");
+  c_bit_width_t new_bits = o->size_bits + 1;
   ptrdiff_t new_size = (ptrdiff_t) {1} << new_bits;
   o->buckets = hash_table_alloc_bytes (new_size * sizeof *o->buckets);
   for (ptrdiff_t i = 0; i < new_size; i++)
@@ -5092,14 +5067,14 @@ The obarray will grow to accommodate any number of symbols; the size, if
 given, is only a hint for the expected number.  */)
   (Lisp_Object size)
 {
-  int bits;
+  c_bit_width_t bits;
   if (NILP (size))
     bits = obarray_default_bits;
   else
     {
       CHECK_FIXNAT (size);
       EMACS_UINT n = XFIXNUM (size);
-      bits = elogb (n) + 1;
+      bits = n ? stdc_bit_width (n - 1) : 0;
       if (bits > obarray_max_bits)
 	xsignal (Qargs_out_of_range, size);
     }
@@ -5129,8 +5104,7 @@ DEFUN ("obarray-clear", Fobarray_clear, Sobarray_clear, 1, 1, 0,
   for (ptrdiff_t i = 0; i < new_size; i++)
     new_buckets[i] = make_fixnum (0);
 
-  int old_size = obarray_size (o);
-  hash_table_free_bytes (o->buckets, old_size * sizeof *o->buckets);
+  hash_table_free_bytes (o->buckets, obarray_size (o) * sizeof *o->buckets);
   o->buckets = new_buckets;
   o->size_bits = new_bits;
   o->count = 0;

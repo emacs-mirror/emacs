@@ -25,7 +25,7 @@
 
 ;; A template in a file can be updated with a new time stamp when
 ;; you save the file.  For example:
-;;     static char *ts = "sdmain.c Time-stamp: <2025-03-28 21:31:56 gildea>";
+;;     static char *ts = "sdmain.c Time-stamp: <2026-09-28 21:31:56 gildea>";
 
 ;; To use time-stamping, add this line to your init file:
 ;;     (add-hook 'before-save-hook 'time-stamp)
@@ -57,7 +57,7 @@ with %, which are converted as follows:
 %S    seconds
 %w    day number of week, Sunday is 0
 %Y    4-digit year                     %y    2-digit year
-%Z    time zone name: `EST'
+%Z    time zone name: `JST'
 %-z   zone offset with hour: `-08'     %:::z adds colons as needed: `+05:30'
 %5z   zone offset with mins: `-0800'   %:z   adds colon: `-08:00'
 
@@ -97,8 +97,8 @@ Thus, on the 5th of the month, the day is converted as follows:
 \"%_d\" -> \" 5\"
 \"%-d\" -> \"5\"
 
-For example, to get a common format used by the \"date\" command,
-use \"%a %b %_d %H:%M:%S %Z %Y\".
+For example, use \"%a %b %_d %H:%M:%S %Z %Y\" to get a common
+format used by the \"date\" command,
 
 The values of non-numeric formatted items depend on the locale
 setting recorded in `system-time-locale' and `locale-coding-system'.
@@ -119,7 +119,7 @@ limit yourself to the formats recommended by that older version."
 Can be toggled by \\[time-stamp-toggle-active] as an easy way to
 temporarily disable `time-stamp' while saving a file.
 
-This option does not affect when `time-stamp' is run, only what it
+This flag does not affect when `time-stamp' is run, only what it
 does when it runs.  To activate automatic time-stamping of buffers
 when they are saved, either add this line to your init file:
     (add-hook \\='before-save-hook \\='time-stamp)
@@ -179,7 +179,7 @@ Valid ZONE values are described in the documentation of `format-time-string'."
 ;;; in the local variables list of the file itself.
 
 
-(defvar time-stamp-line-limit 8	    ;Do not change!
+(defvar time-stamp-line-limit 8	    ;Do not change in your init file!
   "Lines searched; positive counts from start, negative from end.
 The patterns `time-stamp-start' and `time-stamp-end' must be found
 in the first (last) `time-stamp-line-limit' lines of the file for
@@ -197,7 +197,7 @@ would be incompatible with other people's files.")
 ;;;###autoload(put 'time-stamp-line-limit 'safe-local-variable #'integerp)
 
 
-(defvar time-stamp-start "Time-stamp:[ \t]+\\\\?[\"<]+"    ;Do not change!
+(defvar time-stamp-start "Time-stamp:[ \t]+\\\\?[\"<]+"    ;Change locally only
   "Regexp after which the time stamp is written by \\[time-stamp].
 
 It may be more convenient to use `time-stamp-pattern' if you set more
@@ -211,7 +211,7 @@ would be incompatible with other people's files.")
 ;;;###autoload(put 'time-stamp-start 'safe-local-variable #'stringp)
 
 
-(defvar time-stamp-end "\\\\?[\">]"    ;Do not change!
+(defvar time-stamp-end "\\\\?[\">]"    ;Do not change in your init file!
   "Regexp marking the text after the time stamp.
 \\[time-stamp] deletes the text between the first match of `time-stamp-start'
 and the following match of `time-stamp-end', then writes the
@@ -234,12 +234,12 @@ your init file, you would be incompatible with other people's files.")
 ;;;###autoload(put 'time-stamp-end 'safe-local-variable #'stringp)
 
 
-(defvar time-stamp-inserts-lines nil    ;Do not change!
+(defvar time-stamp-inserts-lines nil    ;Do not change in your init file!
   "Whether \\[time-stamp] can change the number of lines in a file.
 When `time-stamp-format' contains newline characters, the intent
 is ambiguous: does the author want to update a single multi-line
 time stamp, or create a repeated time stamp by inserting new lines?
-This variable controls the interpretation.
+This flag controls the interpretation.
 
 If nil, `time-stamp' tries not to change the number of lines in the
 buffer and treats the format as one single, multi-line time stamp.
@@ -263,7 +263,7 @@ incompatible with other people's files.")
 ;;;###autoload(put 'time-stamp-inserts-lines 'safe-local-variable #'booleanp)
 
 
-(defvar time-stamp-count 1		;Do not change!
+(defvar time-stamp-count 1		;Do not change in your init file!
   "How many templates \\[time-stamp] will look for in a buffer.
 
 If the value is greater than 1, the same time stamp will be
@@ -280,7 +280,7 @@ with other people's files.")
 ;;;###autoload(put 'time-stamp-count 'safe-local-variable (lambda (c) (and (integerp c) (< c 100))))
 
 
-(defvar time-stamp-pattern nil		;Do not change!
+(defvar time-stamp-pattern nil		;Do not change in your init file!
   "Shorthand variable for `time-stamp' location and format values.
 This string has four parts, each of which is optional.
 These four parts override `time-stamp-line-limit', `time-stamp-start',
@@ -349,7 +349,7 @@ one of the following (your choice):
       Time-stamp: \" \"
 This function writes the current time between the angle brackets
 or quotes, by default formatted like this:
-      Time-stamp: <2025-08-07 17:10:21 gildea>
+      Time-stamp: <2026-08-07 17:10:21 gildea>
 
 Although you can run this function manually to update a time stamp
 once, usually you want automatic time stamp updating.
@@ -542,7 +542,8 @@ time is used.  The time zone is determined by `time-stamp-time-zone'."
 ;;; Emacs, but in all versions that have been released within the past
 ;;; five years.
 ;;;      The : modifier is a temporary conversion feature used to resolve
-;;; ambiguous formats--formats that are changing (over time) incompatibly.
+;;; ambiguous formats--formats that are changing (over time) incompatibly
+;;; (except for with %z, where the colon variations are stable).
 
 (defun time-stamp--string-internal (format &optional time)
   "Use FORMAT to format date, time, and user information.
@@ -912,7 +913,7 @@ The new formats being recommended now will continue to work then.")
   "Display a warning about a soon-to-be-obsolete format.
 Suggests replacing OLD-FORMAT with NEW-FORMAT (same effect, but stable)
 or (if provided) STANDARD-FORMAT (the effect the user may have expected
-if they didn't read the documentation).
+if they did not read the documentation).
 This is an internal function called by `time-stamp'."
   (cond
    (time-stamp-conversion-warn

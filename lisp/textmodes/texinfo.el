@@ -171,25 +171,25 @@ Subexpression 1 is what goes into the corresponding `@end' statement.")
   `(;; All but the first had an OVERRIDE of t.
     ;; It didn't seem to be any better, and it's slower--simon.
     ;; Robert J. Chassell <bob@gnu.org> says remove this line.
-    ;;("\\$\\([^$]*\\)\\$" 1 font-lock-string-face t)
-    ("@\\([a-zA-Z]+\\|[^ \t\n]\\)" 1 font-lock-keyword-face) ;commands
-    ("^\\*\\([^\n:]*\\)" 1 font-lock-function-name-face t) ;menu items
+    ;;("\\$\\([^$]*\\)\\$" 1 'font-lock-string-face t)
+    ("@\\([a-zA-Z]+\\|[^ \t\n]\\)" 1 'font-lock-keyword-face) ;commands
+    ("^\\*\\([^\n:]*\\)" 1 'font-lock-function-name-face t) ;menu items
     ("@\\(emph\\|i\\|sc\\){\\([^}]+\\)" 2 'italic)
     ("@\\(strong\\|b\\){\\([^}]+\\)" 2 'bold)
-    ("@\\(kbd\\|key\\|url\\|uref\\){\\([^}]+\\)" 2 font-lock-string-face)
+    ("@\\(kbd\\|key\\|url\\|uref\\){\\([^}]+\\)" 2 'font-lock-string-face)
     ;; The following two groups have an OVERRIDE of `keep' because
     ;; their arguments frequently include a @@, and we don't want that
     ;; to overwrite the normal fontification of the argument.
-    ("@\\(file\\|email\\){\\([^}]+\\)" 2 font-lock-string-face keep)
+    ("@\\(file\\|email\\){\\([^}]+\\)" 2 'font-lock-string-face keep)
     ("@\\(samp\\|code\\|var\\|env\\|command\\|option\\){\\([^}]+\\)"
-     2 font-lock-variable-name-face keep)
+     2 'font-lock-variable-name-face keep)
     ;; @math allows nested braces like @math{2^{12}}
-    ("@math{\\([^{}]*{?[^{}]*}?[^{}]*\\)}" 1 font-lock-variable-name-face)
+    ("@math{\\([^{}]*{?[^{}]*}?[^{}]*\\)}" 1 'font-lock-variable-name-face)
     ("@\\(cite\\|x?ref\\|pxref\\|dfn\\|inforef\\){\\([^}]+\\)"
-     2 font-lock-constant-face)
-    ("@\\(anchor\\){\\([^}]+\\)" 2 font-lock-type-face)
-    ("@\\(dmn\\|acronym\\|value\\){\\([^}]+\\)" 2 font-lock-builtin-face)
-    ("@\\(end\\|itemx?\\) +\\(.+\\)" 2 font-lock-keyword-face keep)
+     2 'font-lock-constant-face)
+    ("@\\(anchor\\){\\([^}]+\\)" 2 'font-lock-type-face)
+    ("@\\(dmn\\|acronym\\|value\\){\\([^}]+\\)" 2 'font-lock-builtin-face)
+    ("@\\(end\\|itemx?\\) +\\(.+\\)" 2 'font-lock-keyword-face keep)
     ;; (,texinfo-environment-regexp
     ;;  1 (texinfo-clone-environment (match-beginning 1) (match-end 1)) keep)
     (,(concat "^@" (regexp-opt (mapcar #'car texinfo-section-list) t)

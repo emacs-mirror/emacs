@@ -800,8 +800,8 @@ operation."
                   "\\(" cite-chars "[ \t]*\\)\\)+"
                   "\\(.*\\)")
          (beginning-of-line) (end-of-line)
-         (2 font-lock-constant-face nil t)
-         (4 font-lock-comment-face nil t))))))
+         (2 'font-lock-constant-face nil t)
+         (4 'font-lock-comment-face nil t))))))
   "Additional expressions to highlight in MH-Show buffers.")
 
 ;;;###mh-autoload

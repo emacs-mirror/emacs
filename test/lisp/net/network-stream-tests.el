@@ -108,12 +108,13 @@
                  (= (aref (process-contact server :local) 8) 57870)))
     (delete-process server)))
 
-(defun make-server (host &optional family)
+(defun make-server (host &optional family type)
   (make-network-process
    :name "server"
    :server t
    :noquery t
    :family (or family 'ipv4)
+   :type type
    :coding 'raw-text-unix
    :buffer (get-buffer-create "*server*")
    :service t
@@ -151,6 +152,64 @@
                                (equal address [0 0 0 0 0 0 0 1 0])))
                  return t)
       t)))
+
+(ert-deftest echo-server-udp-with-local-ipv4 ()
+  (skip-unless (featurep 'make-network-process '(:type datagram)))
+  (let* ((server (make-server 'local 'ipv4 'datagram))
+         (port (aref (process-contact server :local) 4))
+         (proc (make-network-process :name "foo"
+                                     :buffer (generate-new-buffer "*foo*")
+                                     :host 'local
+                                     :family 'ipv4
+                                     :type 'datagram
+                                     :service port)))
+    (with-current-buffer (process-buffer proc)
+      (process-send-string proc "echo foo")
+      (sleep-for 0.1)
+      (should (equal (buffer-string) "foo\n")))
+    (delete-process server)))
+
+(ert-deftest echo-server-udp-with-local-ipv4-multiple ()
+  (skip-unless (featurep 'make-network-process '(:type datagram)))
+  (let* ((server (make-server 'local 'ipv4 'datagram))
+         (port (aref (process-contact server :local) 4))
+         (proc (make-network-process :name "foo"
+                                     :buffer (generate-new-buffer "*foo*")
+                                     :host 'local
+                                     :family 'ipv4
+                                     :type 'datagram
+                                     :service port)))
+    (with-current-buffer (process-buffer proc)
+      (process-send-string proc "echo foo\n")
+      (sleep-for 0.1)
+      (process-send-string proc "echo foo\n")
+      (sleep-for 0.1)
+      (process-send-string proc "echo foo\n")
+      (sleep-for 0.1)
+      (should (equal (buffer-string) "foo\nfoo\nfoo\n")))
+    (delete-process server)))
+
+;; This will send one large UDP packet unless the localhost MTU is less
+;; than 10240.  Also tested successfully on Linux with an artificially
+;; lowered MTU.  Hello, macOS! Because of your default
+;; net.inet.udp.maxdgram being 9216 even though lo0 has an MTU of 16384,
+;; we're going down to 8192.
+(ert-deftest echo-server-udp-with-local-ipv4-large ()
+  (skip-unless (featurep 'make-network-process '(:type datagram)))
+  (let* ((server (make-server 'local 'ipv4 'datagram))
+         (port (aref (process-contact server :local) 4))
+         (proc (make-network-process :name "foo"
+                                     :buffer (generate-new-buffer "*foo*")
+                                     :host 'local
+                                     :family 'ipv4
+                                     :type 'datagram
+                                     :service port))
+         (msg (make-string 8192 ?a)))
+    (with-current-buffer (process-buffer proc)
+      (process-send-string proc (concat "echo " msg))
+      (sleep-for 0.5)
+      (should (equal (buffer-string) (concat msg "\n"))))
+    (delete-process server)))
 
 (ert-deftest echo-server-with-dns ()
   (skip-when (network-test--resolve-system-name))
@@ -191,6 +250,24 @@
       (process-send-string proc "echo foo")
       (sleep-for 0.1)
       (should (equal (buffer-string) "foo\n")))
+    (delete-process server)))
+
+(ert-deftest echo-server-with-local-ipv4-multiple ()
+  (let* ((server (make-server 'local 'ipv4))
+         (port (aref (process-contact server :local) 4))
+         (proc (make-network-process :name "foo"
+                                     :buffer (generate-new-buffer "*foo*")
+                                     :host 'local
+                                     :family 'ipv4
+                                     :service port)))
+    (with-current-buffer (process-buffer proc)
+      (process-send-string proc "echo foo\n")
+      (sleep-for 0.1)
+      (process-send-string proc "echo foo\n")
+      (sleep-for 0.1)
+      (process-send-string proc "echo foo\n")
+      (sleep-for 0.1)
+      (should (equal (buffer-string) "foo\nfoo\nfoo\n")))
     (delete-process server)))
 
 (ert-deftest echo-server-with-local-ipv6 ()
@@ -275,40 +352,42 @@
             (throw 'server (cons proc port))))
         (delete-process proc)))))
 
-(defmacro with-tls-params (func &optional proc-parms proc-negotiate &rest server-parms)
-  "Call TLS FUNC with extra parameters PROC-PARMS.
-Call PROC-NEGOTIATE once the connection is up.  SERVER-PARMS are the
+(defmacro network-stream-with-tls-params (func &optional proc-parms proc-negotiate &rest server-parms)
+  "Call TLS function symbol FUNC with extra parameters PROC-PARMS.
+PROC-PARMS is a symbol or a plist which will not be evaluated.  Call
+form PROC-NEGOTIATE once the connection is up.  SERVER-PARMS are the
 additional parameters to use to start the listening TLS server."
-  (let (parms)
+  (let (parms p-parms)
     (cond ((eq func 'make-network-process)
            (setq parms
                  '(:name "bar"
                    :buffer (generate-new-buffer "*foo*")
-                   :service port)))
+                   :service port)
+                 p-parms `(list ,@proc-parms)))
           ((eq func 'open-network-stream)
            (setq parms
                  '("bar"
                    (generate-new-buffer "*foo*")
                    "localhost"
-                   port)))
+                   port)
+                 p-parms `(list ,@proc-parms)))
           ((eq func 'open-gnutls-stream)
            (setq parms
                  '("bar"
                    (generate-new-buffer "*foo*")
                    "localhost"
-                   port))
-           ;; open-gnutls-stream has a different calling convention from
-           ;; the other two, and we have to cater for the old api where
-           ;; nowait is not specified with a plist.
-           (when proc-parms
-             (setq proc-parms (list proc-parms)))))
+                   port)
+                 ;; open-gnutls-stream has a different calling convention from
+                 ;; the other two, and we have to cater for the old api where
+                 ;; nowait is not specified with a plist.
+                 p-parms (and proc-parms `(list ,proc-parms)))))
     `(let* ((s (make-tls-server ',server-parms))
             (server (car s))
             (port (cdr s))
             proc status)
        (unwind-protect
            (progn
-             (setq proc (apply #',func ,@parms (list ,@proc-parms)))
+             (setq proc (apply #',func ,@parms ,p-parms))
              (should proc)
              ,proc-negotiate
              (skip-when (eq (process-status proc) 'connect)))
@@ -328,7 +407,7 @@ additional parameters to use to start the listening TLS server."
 (ert-deftest connect-to-tls-ipv4-wait ()
   (skip-unless (executable-find "gnutls-serv"))
   (skip-unless (gnutls-available-p))
-  (with-tls-params
+  (network-stream-with-tls-params
    make-network-process
    (:host "localhost")
    (gnutls-negotiate :process proc
@@ -340,7 +419,7 @@ additional parameters to use to start the listening TLS server."
   (skip-unless (gnutls-available-p))
   (let ((times 0)
         (network-security-level 'low))
-    (with-tls-params
+    (network-stream-with-tls-params
      make-network-process
      (:nowait t
       :family 'ipv4
@@ -356,11 +435,10 @@ additional parameters to use to start the listening TLS server."
 (ert-deftest connect-to-tls-ipv6-nowait ()
   (skip-unless (executable-find "gnutls-serv"))
   (skip-unless (gnutls-available-p))
-  (skip-when (eq system-type 'windows-nt))
   (skip-unless (featurep 'make-network-process '(:family ipv6)))
   (let ((times 0)
         (network-security-level 'low))
-    (with-tls-params
+    (network-stream-with-tls-params
      make-network-process
      (:family 'ipv6
       :nowait t
@@ -377,7 +455,7 @@ additional parameters to use to start the listening TLS server."
   (skip-unless (executable-find "gnutls-serv"))
   (skip-unless (gnutls-available-p))
   (let ((network-security-level 'low))
-    (with-tls-params
+    (network-stream-with-tls-params
      open-network-stream
      (:type 'tls
       :nowait nil))))
@@ -387,7 +465,7 @@ additional parameters to use to start the listening TLS server."
   (skip-unless (gnutls-available-p))
   (let ((network-security-level 'low)
         (times 0))
-    (with-tls-params
+    (network-stream-with-tls-params
      open-network-stream
      (:type 'tls
       :nowait t)
@@ -400,7 +478,7 @@ additional parameters to use to start the listening TLS server."
   (skip-unless (executable-find "gnutls-serv"))
   (skip-unless (gnutls-available-p))
   (let ((network-security-level 'low))
-    (with-tls-params
+    (network-stream-with-tls-params
      open-network-stream
      (:type 'tls))))
 
@@ -408,7 +486,7 @@ additional parameters to use to start the listening TLS server."
   (skip-unless (executable-find "gnutls-serv"))
   (skip-unless (gnutls-available-p))
   (let ((network-security-level 'low))
-    (with-tls-params
+    (network-stream-with-tls-params
      open-network-stream
      (:type 'tls
       :client-certificate nil))))
@@ -416,13 +494,13 @@ additional parameters to use to start the listening TLS server."
 (ert-deftest open-gnutls-stream-new-api-default ()
   (skip-unless (executable-find "gnutls-serv"))
   (skip-unless (gnutls-available-p))
-  (with-tls-params
+  (network-stream-with-tls-params
    open-gnutls-stream))
 
 (ert-deftest open-gnutls-stream-new-api-wait ()
   (skip-unless (executable-find "gnutls-serv"))
   (skip-unless (gnutls-available-p))
-  (with-tls-params
+  (network-stream-with-tls-params
    open-gnutls-stream
    (list :nowait nil)))
 
@@ -430,7 +508,7 @@ additional parameters to use to start the listening TLS server."
   (skip-unless (executable-find "gnutls-serv"))
   (skip-unless (gnutls-available-p))
   (let ((nowait nil)) ; Workaround Bug#47080
-    (with-tls-params
+    (network-stream-with-tls-params
      open-gnutls-stream
      nowait)))
 
@@ -439,7 +517,7 @@ additional parameters to use to start the listening TLS server."
   (skip-unless (gnutls-available-p))
   (let ((times 0)
         (network-security-level 'low))
-    (with-tls-params
+    (network-stream-with-tls-params
      open-gnutls-stream
      (list :nowait t)
      (while (and (eq (process-status proc) 'connect)
@@ -452,7 +530,7 @@ additional parameters to use to start the listening TLS server."
   (let ((times 0)
         (network-security-level 'low)
         (nowait t))
-    (with-tls-params
+    (network-stream-with-tls-params
      open-gnutls-stream
      nowait
      (while (and (eq (process-status proc) 'connect)

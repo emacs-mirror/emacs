@@ -130,6 +130,31 @@ mpz_set_integer (mpz_t result, Lisp_Object i)
     mpz_set (result, *xbignum_val (i));
 }
 
+/* Like mpz_size, but return a signed type and tell the compiler the
+   result fits in int.  Making it ptrdiff_t can speed things up slightly.  */
+INLINE ptrdiff_t
+emacs_mpz_size (mpz_t const z)
+{
+  size_t size = mpz_size (z);
+  eassume (size <= INT_MAX);
+  return size;
+}
+
+/* Return the number of bits needed to represent Z.  Act like
+   mpz_sizeinbase (Z, 2), except do not overflow if the correct answer
+   exceeds SIZE_MAX.  */
+INLINE unsigned long long int
+mpz_bit_width (mpz_t const z)
+{
+  /* This implementation is likely faster than libgmp's, so don't defer
+     to mpz_sizeinbase for small args.  */
+  static_assert (INT_MAX <= ULLONG_MAX / GMP_NUMB_BITS);
+  ptrdiff_t nlimbs = emacs_mpz_size (z);
+  return (!nlimbs ? 0
+	  : ((nlimbs - 1) * (unsigned long long int) {GMP_NUMB_BITS}
+	     + stdc_bit_width (mpz_getlimbn (z, nlimbs - 1))));
+}
+
 INLINE_HEADER_END
 
 #endif /* BIGNUM_H */

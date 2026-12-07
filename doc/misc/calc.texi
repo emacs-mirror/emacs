@@ -1275,7 +1275,7 @@ Press the number @kbd{1} now to enter the first section of the Tutorial.
 * Tutorial::
 @end menu
 
-@node Tutorial, Introduction, Interactive Tutorial, Interactive Tutorial
+@node Tutorial,,, Interactive Tutorial
 @end ifinfo
 @ifnotinfo
 @node Tutorial, Introduction, Getting Started, Top
@@ -9604,7 +9604,7 @@ numeric entry, undo, numeric prefix arguments, etc.
 * Troubleshooting Commands::
 @end menu
 
-@node Basic Commands
+@node Basic Commands,,,Introduction
 @section Basic Commands
 
 @noindent
@@ -9773,7 +9773,7 @@ the stack but resets everything else to its initial state; with a
 negative prefix argument, @kbd{C-x * 0} preserves the contents of the
 stack but resets everything else to its default state.
 
-@node Help Commands
+@node Help Commands,,,Introduction
 @section Help Commands
 
 @noindent
@@ -9918,7 +9918,7 @@ distribution, and warranty information about Calc.  These work by
 pulling up the appropriate parts of the ``Copying'' or ``Reporting
 Bugs'' sections of the manual.
 
-@node Stack Basics
+@node Stack Basics,,,Introduction
 @section Stack Basics
 
 @noindent
@@ -9970,7 +9970,7 @@ The @key{TAB} key swaps the top two objects on the stack.
 @xref{Stack and Trail}, for descriptions of these and other stack-related
 commands.
 
-@node Numeric Entry
+@node Numeric Entry,,,Introduction
 @section Numeric Entry
 
 @noindent
@@ -10007,7 +10007,7 @@ data types.  @xref{Data Types}.
 
 During numeric entry, the only editing key available is @key{DEL}.
 
-@node Algebraic Entry
+@node Algebraic Entry,,,Introduction
 @section Algebraic Entry
 
 @noindent
@@ -10125,7 +10125,7 @@ is being pushed on the stack.  Thus @kbd{' 1+2 @key{RET}} pushes 3
 on the stack, but @kbd{' 1+2 @key{LFD}} pushes the formula @expr{1+2};
 you might then press @kbd{=} when it is time to evaluate this formula.
 
-@node Quick Calculator
+@node Quick Calculator,,,Introduction
 @section ``Quick Calculator'' Mode
 
 @noindent
@@ -10194,7 +10194,7 @@ or computing the answer than the full Calculator; the name ``quick''
 merely refers to the fact that it's much less hassle to use for
 small calculations.
 
-@node Prefix Arguments
+@node Prefix Arguments,,,Introduction
 @section Numeric Prefix Arguments
 
 @noindent
@@ -10242,7 +10242,7 @@ to the fourth power and set the precision to that value.
 Conversely, if you have typed a numeric prefix argument the @kbd{~} key
 pushes it onto the stack in the form of an integer.
 
-@node Undo
+@node Undo,,,Introduction
 @section Undoing Mistakes
 
 @noindent
@@ -10300,7 +10300,7 @@ It is also possible to recall previous results or inputs using the trail.
 
 The standard Emacs @kbd{C-_} undo key is recognized as a synonym for @kbd{U}.
 
-@node Error Messages
+@node Error Messages,,,Introduction
 @section Error Messages
 
 @noindent
@@ -10331,7 +10331,7 @@ after your computation finishes.)  By default, this occurs only for
 @emph{all} messages automatically, or to report none automatically (so
 that you must always press @kbd{w} yourself to see the messages).
 
-@node Multiple Calculators
+@node Multiple Calculators,,,Introduction
 @section Multiple Calculators
 
 @noindent
@@ -10358,7 +10358,7 @@ the stack and mode settings of the buffer being quit as the new defaults.
 There is only one trail buffer, @file{*Calc Trail*}, used by all
 Calculator buffers.
 
-@node Troubleshooting Commands
+@node Troubleshooting Commands,,,Introduction
 @section Troubleshooting Commands
 
 @noindent
@@ -17367,12 +17367,14 @@ and @kbd{t U}, the normal argument is then taken from the second-to-top
 stack position.)  This allows you to give a non-integer time zone
 adjustment.  The time-zone argument can also be an HMS form, or
 it can be a variable which is a time zone name in upper- or lower-case.
-For example @samp{tzone(PST) = tzone(8)} and @samp{tzone(pdt) = tzone(7)}
-(for Pacific standard and daylight saving times, respectively).
+For example @samp{tzone(JST) = tzone(-9)} and @samp{tzone(gmt) = tzone(0)}
+(for Japan standard and Greenwich mean time, respectively).
 
 North American and European time zone names are defined as follows.
-These names are obsolescent and new code should not rely on them:
+These names are obsolete and new code should not rely on them:
 the @samp{YST}-related names have disagreed with time in Yukon since 1973,
+the @samp{PST}- and @samp{MST-}related names have disagreed with
+time in western Canada since 2026,
 and other names could well become confusing or wrong in the future
 as countries change their time zone rules.
 For each time zone there is one name for standard time,
@@ -17389,21 +17391,6 @@ YDT  PDT  MDT  CDT  EDT  ADT    NDT    BST  WETDST  METDST  MESZ
 
 YGT  PGT  MGT  CGT  EGT  AGT    NGT    BGT   WEGT    MEGT   MEGZ
 9/8  8/7  7/6  6/5  5/4  4/3  3.5/2.5  0/-1 -1/-2   -2/-3  -2/-3
-@end group
-@end smallexample
-
-@vindex math-tzone-names
-To define time zone names that do not appear in the above table,
-you must modify the Lisp variable @code{math-tzone-names}.  This
-is a list of lists describing the different time zone names; its
-structure is best explained by an example.  The three entries for
-circa-2022 US Pacific Time look like this:
-
-@smallexample
-@group
-( ( "PST" 8 0 )    ; Name as an upper-case string, then standard
-  ( "PDT" 8 -1 )   ; adjustment, then daylight saving adjustment.
-  ( "PGT" 8 "PST" "PDT" ) )   ; Generalized time zone.
 @end group
 @end smallexample
 

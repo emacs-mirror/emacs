@@ -5025,8 +5025,10 @@ nnselect group.
 Short form of the originating group name of the article; @code{nil} if
 not in an nnselect group.
 @item c
-Number of characters in the article.  This specifier is not supported
-in some methods (like nnfolder).
+Number of characters in the article.  This specifier is not supported in
+some methods (for example, in nnfolder in the absence of a .nov
+file---that is, when @code{nnfolder-nov-is-evil} and/or
+@code{gnus-nov-is-evil} is non-nil).
 @item k
 Pretty-printed version of the number of characters in the article;
 for example, @samp{1.2k} or @samp{0.4M}.
@@ -18335,12 +18337,12 @@ As a special case, a star in either @code{Dom} or @code{Dow} doesn't
 mean ``all possible values'', but ``use only the other field''.  Note
 that if both are star'ed, the use of either one gives the same result.
 @item
-The @code{Time-Zone} header is special in that it can only have one
+The @code{Time-Zone} header is special in that it can have only one
 value (@code{GMT}, for instance).  A star doesn't mean ``all possible
 values'' (because it makes no sense), but ``the current local time
 zone''.  Most of the time, you'll be using a star here.  However, for a
-list of available time zone values, see the variable
-@code{nndiary-headers}.
+Universal Time entry, you can use @code{GMT}, @code{UT}, @code{UTC} or
+@code{Z}.
 @end itemize
 
 As a concrete example, here are the diary headers to add to your message
@@ -21807,6 +21809,16 @@ The namazu and swish-e engines each have one additional option,
 specifying where to store their index files.  For namazu it is
 @code{index-directory}, and should be a single directory path.  For
 swish-e it is @code{index-files}, and should be a list of strings.
+
+@cindex IMAP search UTF-8
+@cindex IMAP search non-ASCII
+The IMAP search engine has one specific option,
+@code{nnimap-native-utf8}, which allows the use of non-@acronym{ASCII}
+search strings, if the IMAP server advertises support via the
+``UTF8=ACCEPT'' extension.  If this option is @code{nil}, Gnus uses the
+``LITERAL+'' extension, if advertised, for non-@acronym{ASCII} searches
+(and as a last resort, sends the string as-is, which is almost certain
+to give bad results).
 
 All indexed search engines come with their own method of updating
 their search indexes to include newly-arrived messages.  Gnus

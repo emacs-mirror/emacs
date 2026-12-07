@@ -260,7 +260,7 @@ If ADDP is non-nil, install else remove."
 
 (defconst cwarn-font-lock-assignment-keywords
   '((cwarn-font-lock-match-assignment-in-expression
-     (1 font-lock-warning-face))))
+     (1 'font-lock-warning-face))))
 
 (defun cwarn-font-lock-match-assignment-in-expression (limit)
   "Match assignments inside expressions."
@@ -280,7 +280,7 @@ If ADDP is non-nil, install else remove."
 ;;{{{ Semicolon
 
 (defconst cwarn-font-lock-semicolon-keywords
-  '((cwarn-font-lock-match-dangerous-semicolon (0 font-lock-warning-face))))
+  '((cwarn-font-lock-match-dangerous-semicolon (0 'font-lock-warning-face))))
 
 (defun cwarn-font-lock-match-dangerous-semicolon (limit)
   "Match semicolons directly after `for', `while', and `if'.
@@ -300,7 +300,7 @@ The semicolon after a `do { ... } while (x);' construction is not matched."
 ;;{{{ Reference
 
 (defconst cwarn-font-lock-reference-keywords
-  '((cwarn-font-lock-match-reference (1 font-lock-warning-face))))
+  '((cwarn-font-lock-match-reference (1 'font-lock-warning-face))))
 
 (defun cwarn-font-lock-match-reference (limit)
   "Font-lock matcher for C++ reference parameters."

@@ -248,13 +248,12 @@ binarysort (merge_state *ms, sortslice lo, const Lisp_Object *hi,
 
       if (lo.values != NULL)
 	{
-	  ptrdiff_t offset = lo.values - lo.keys;
-	  Lisp_Object *p = start + offset;
-	  pivot = *p;
-	  l += offset;
-	  for (Lisp_Object *p = start + offset; p > l; --p)
-	    p[0] = p[-1];
-	  *l = pivot;
+	  Lisp_Object *vp = &lo.values[start - lo.keys];
+	  Lisp_Object *vl = &lo.values[l - lo.keys];
+	  Lisp_Object vpivot = *vp;
+	  for (; vl < vp; vp--)
+	    vp[0] = vp[-1];
+	  *vl = vpivot;
 	}
     }
 }

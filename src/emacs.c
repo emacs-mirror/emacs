@@ -1622,15 +1622,14 @@ android_emacs_init (int argc, char **argv, char *dump_file)
 
   emacs_backtrace (-1);
 
-#if !defined SYSTEM_MALLOC
+#ifdef GMALLOC_REL_ALLOC
   /* Arrange to get warning messages as memory fills up.  */
   memory_warnings (0, malloc_warning);
 
   /* Call malloc at least once, to run malloc_initialize_hook.
      Also call realloc and free for consistency.  */
   free (realloc (malloc (4), 4));
-
-#endif	/* not SYSTEM_MALLOC */
+#endif
 
 #ifdef MSDOS
   set_binary_mode (STDIN_FILENO, O_BINARY);
@@ -1707,7 +1706,8 @@ android_emacs_init (int argc, char **argv, char *dump_file)
       /* Convert --script to -scriptload, un-skip it, and sort again
 	 so that it will be handled in proper sequence.  */
       /* FIXME broken for --script=FILE - is that supposed to work?  */
-      argv[skip_args - 1] = (char *) "-scriptload";
+      static char const scriptload_option[] = "-scriptload";
+      argv[skip_args - 1] = (char *) scriptload_option;
       skip_args -= 2;
       sort_args (argc, argv);
     }
@@ -1818,10 +1818,12 @@ android_emacs_init (int argc, char **argv, char *dump_file)
 	     "to survive disconnects.\n",
 	     stderr);
 #elif defined USE_GTK
-      fputs ("\nWarning: due to a long standing Gtk+ bug\nhttps://gitlab.gnome.org/GNOME/gtk/issues/221\n\
-Emacs might crash when run in daemon mode and the X11 connection is unexpectedly lost.\n\
-Using an Emacs configured with --with-x-toolkit=lucid does not have this problem.\n",
+#ifndef X_DEFER_TEARDOWN
+      fputs ("\nWarning: Emacs will abort when the X11 connection is unexpectedly lost.\n"
+	     "An Emacs built with --with-x-toolkit=lucid, or with GTK and libX11 1.8.14\n"
+	     "or newer, does not have this problem.\n",
 	     stderr);
+#endif
 #endif
 
       if (daemon_type == 2)
@@ -1934,15 +1936,6 @@ Using an Emacs configured with --with-x-toolkit=lucid does not have this problem
       if (dname_arg)
 	daemon_name = xstrdup (dname_arg);
     }
-
-#if defined HAVE_PTHREAD && !defined SYSTEM_MALLOC \
-  && !defined DOUG_LEA_MALLOC
-  /* Do not make gmalloc thread-safe when creating bootstrap-emacs, as
-     that causes an infinite recursive loop with FreeBSD.  See
-     Bug#14569.  */
-  if (!noninteractive || !will_dump_p ())
-    malloc_enable_thread ();
-#endif
 
   init_signals ();
 
@@ -2112,7 +2105,8 @@ Using an Emacs configured with --with-x-toolkit=lucid does not have this problem
 	    argv[count_before + 2] = displayname;
 	    argc++;
 	  }
-	argv[count_before + 1] = (char *) "-d";
+	static char const d_option[] = "-d";
+	argv[count_before + 1] = (char *) d_option;
       }
 #endif	/* HAVE_X_WINDOWS */
 
@@ -2130,7 +2124,8 @@ Using an Emacs configured with --with-x-toolkit=lucid does not have this problem
 	noninteractive = 1;
 	no_site_lisp = 1;
 	/* This is picked up in startup.el.  */
-	argv[skip_args - 1] = (char *) "-scripteval";
+	static char const scripteval_option[] = "-scripteval";
+	argv[skip_args - 1] = (char *) scripteval_option;;
 	skip_args -= 1;
 	sort_args (argc, argv);
       }
@@ -2998,13 +2993,6 @@ killed.  */
     }
 #endif
 
-#ifdef HAVE_LIBSYSTEMD
-  /* Notify systemd we are shutting down, but only if we have notified
-     it about startup.  */
-  if (daemon_type == -1)
-    sd_notify(0, "STOPPING=1");
-#endif /* HAVE_LIBSYSTEMD */
-
   /* Fsignal calls emacs_abort () if it sees that waiting_for_input is
      set.  */
   waiting_for_input = 0;
@@ -3015,6 +3003,13 @@ killed.  */
       else
 	calln (Qrun_hook_query_error_with_timeout, Qkill_emacs_hook);
     }
+
+#ifdef HAVE_LIBSYSTEMD
+  /* Notify systemd we are shutting down, but only if we have notified
+     it about startup.  */
+  if (daemon_type == -1)
+    sd_notify (0, "STOPPING=1");
+#endif /* HAVE_LIBSYSTEMD */
 
 #ifdef HAVE_X_WINDOWS
   /* Transfer any clipboards we own to the clipboard manager.  */

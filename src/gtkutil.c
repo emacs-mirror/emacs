@@ -316,7 +316,8 @@ xg_display_close (GdkDisplay *gdpy)
 
       /* Find another display.  */
       for (dpyinfo = x_display_list; dpyinfo; dpyinfo = dpyinfo->next)
-        if (dpyinfo->display != dpy)
+        /* Reject a display which has been marked dead (zeroed).  */
+        if (dpyinfo->display && dpyinfo->display != dpy)
           {
 	    gdpy_new = gdk_x11_lookup_xdisplay (dpyinfo->display);
 	    gdk_display_manager_set_default_display (gdk_display_manager_get (),
@@ -1203,8 +1204,8 @@ xg_frame_set_char_size (struct frame *f, int width, int height)
 
   outer_height /= scale;
   outer_width /= scale;
-  height = outer_height * scale;
-  width = outer_width * scale;
+  height = height / scale * scale;
+  width = width / scale * scale;
 
   xg_wm_set_size_hint (f, 0, 0);
 
@@ -1331,8 +1332,8 @@ xg_frame_set_size_and_position (struct frame *f, int width, int height)
 
   outer_height /= scale;
   outer_width /= scale;
-  height = outer_height * scale;
-  width = outer_width * scale;
+  height = height / scale * scale;
+  width = width / scale * scale;
 
   x /= scale;
   y /= scale;

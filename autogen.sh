@@ -362,7 +362,15 @@ git_config 'diff.shell.xfuncname' \
 	   '^([[:space:]]*[[:alpha:]_][[:alnum:]_]*[[:space:]]*\(\)|[[:alpha:]_][[:alnum:]_]*=)'
 git_config diff.texinfo.xfuncname \
 	   '^@node[[:space:]]+([^,[:space:]][^,]+)'
-
+git_config diff.objc.xfuncname \
+'!^[[:space:]]*(do|for|if|else|return|switch|while)
+!^[[:space:]]*[[:alpha:]_][[:alnum:]_]*:[[:space:]]*($|/[/*])
+^[[:space:]]*([-+][[:space:]]*\([^)]+\)[[:space:]]*[[:alpha:]_].*)$
+^((::[[:space:]]*)?[[:alpha:]_][[:alnum:]_]*[[:space:]]*\(.*)$
+^(@(implementation|interface|protocol)[[:space:]].*)$
+^((#define[[:space:]]|DEFUN).*)$'
+git_config diff.news.xfuncname \
+	'^(\*[[:space:]].*)'
 
 # Install Git hooks.
 

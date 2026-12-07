@@ -36,6 +36,8 @@ struct tty_output
 
 enum { TERMCAP_BUFFER_SIZE = 4096 };
 
+enum { TTY_CARRYOVER_SIZE = 512 };
+
 /* Parameters that are shared between frames on the same tty device. */
 
 struct tty_display_info
@@ -143,6 +145,7 @@ struct tty_display_info
   const char *TS_enter_underline_mode; /* "ue" -- end underlining.  */
   const char *TS_enter_strike_through_mode; /* "smxx" -- turn on strike-through
 					       mode.  */
+  const char *TS_enter_overline_mode; /* "Smol" -- turn on overline mode.  */
 
   /* "as"/"ae" -- start/end alternate character set.  Not really
      supported, yet.  */
@@ -233,6 +236,10 @@ struct tty_display_info
 
   /* Cost of setting the scroll window, measured in characters.  */
   int scroll_region_cost;
+
+  /* An incomplete Kitty Keyboard Protocol sequence.  */
+  unsigned char carryover[TTY_CARRYOVER_SIZE];
+  int carryover_len;
 };
 
 /* A chain of structures for all tty devices currently in use. */

@@ -259,7 +259,7 @@ enum window_part
 /* Macros to include code only if GLYPH_DEBUG is defined.  */
 
 #ifdef GLYPH_DEBUG
-#define IF_DEBUG(X)	((void) (X))
+#define IF_DEBUG(X)	do { (X); } while (false)
 #else
 #define IF_DEBUG(X)	((void) 0)
 #endif
@@ -1892,6 +1892,7 @@ struct face
   bool_bf tty_italic_p : 1;
   bool_bf tty_reverse_p : 1;
   bool_bf tty_strike_through_p : 1;
+  bool_bf tty_overline_p : 1;
 
   /* True means that colors of this face may not be freed because they
      have been copied bitwise from a base face (see
@@ -3222,6 +3223,7 @@ struct image
 
 #ifdef USE_CAIRO
   void *cr_data;
+  void *cr_surface;
 #endif
 #ifdef HAVE_X_WINDOWS
   /* X images of the image, corresponding to the above Pixmaps.
@@ -3233,10 +3235,6 @@ struct image
 # if !defined USE_CAIRO && defined HAVE_XRENDER
   /* Picture versions of pixmap and mask for compositing.  */
   Picture picture, mask_picture;
-
-  /* We need to store the original image dimensions in case we have to
-     call XGetImage.  */
-  int original_width, original_height;
 # endif
 #endif	/* HAVE_X_WINDOWS */
 #ifdef HAVE_ANDROID
@@ -3253,9 +3251,6 @@ struct image
 #ifdef HAVE_HAIKU
   /* The affine transformation to apply to this image.  */
   double transform[3][3];
-
-  /* The original width and height of the image.  */
-  int original_width, original_height;
 
   /* Whether or not bilinear filtering should be used to "smooth" the
      image.  */
@@ -3296,7 +3291,17 @@ struct image
      valid, respectively. */
   bool_bf background_valid : 1, background_transparent_valid : 1;
 
-  /* Width and height of the image.  */
+  /* Refresh counter reflecting the current version of the image.
+     Always larger than zero for images which may need refreshing.
+     Right now it is only used by canvas images.  */
+  uint32_t refresh;
+
+  /* The original width and height of the image before transformations
+     like scaling or rotation.  */
+  int original_width, original_height;
+
+  /* Width and height of the image.  These values depend on
+     the :scale or :rotation image parameters.  */
   int width, height;
 
   /* The scale factor applied to the image.  */
@@ -3532,7 +3537,8 @@ enum
   TTY_CAP_DIM = 1 << 4,
   TTY_CAP_ITALIC = 1 << 5,
   TTY_CAP_STRIKE_THROUGH = 1 << 6,
-  TTY_CAP_UNDERLINE_STYLED = 1 << 7
+  TTY_CAP_UNDERLINE_STYLED = 1 << 7,
+  TTY_CAP_OVERLINE = 1 << 8
 };
 
 
@@ -3603,6 +3609,7 @@ int frame_mode_line_height (struct frame *);
 extern bool redisplaying_p;
 extern unsigned int redisplay_counter;
 extern bool display_working_on_window_p;
+extern int dont_resize_frames;
 extern void unwind_display_working_on_window (void);
 extern bool help_echo_showing_p;
 extern Lisp_Object help_echo_string, help_echo_window;
@@ -3626,6 +3633,7 @@ extern void get_font_ascent_descent (struct font *, int *, int *);
 
 #ifdef HAVE_WINDOW_SYSTEM
 
+extern void redraw_image_glyphs (Lisp_Object);
 extern void gui_get_glyph_overhangs (struct glyph *, struct frame *,
                                      int *, int *);
 extern struct font *font_for_underline_metrics (struct glyph_string *);
@@ -3714,6 +3722,8 @@ extern bool buffer_flipping_blocked_p (void);
 extern void update_redisplay_ticks (int, struct window *);
 
 /* Defined in image.c */
+
+extern uint32_t *canvas_data (Lisp_Object);
 
 #ifdef HAVE_WINDOW_SYSTEM
 

@@ -52,8 +52,10 @@ char *w32_getenv (const char *);
 # include <arpa/inet.h>
 # include <fcntl.h>
 # include <netinet/in.h>
+# include <sys/select.h>
 # include <sys/socket.h>
 # include <sys/un.h>
+# include <timespec.h>
 
 # define SOCKETS_IN_FILE_SYSTEM
 
@@ -74,6 +76,7 @@ char *w32_getenv (const char *);
 #include <pwd.h>
 #include <signal.h>
 #include <stdarg.h>
+#include <stdckdint.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -146,8 +149,9 @@ static char const *socket_name;
 /* If non-NULL, the filename of the authentication file.  */
 static char const *server_file;
 
-/* Seconds to wait before timing out (0 means wait forever).  */
-static uintmax_t timeout;
+/* Seconds to wait before timing out.  Negative means no --timeout so
+   use DEFAULT_TIMEOUT, 0 means wait forever.  */
+static intmax_t timeout = -1;
 
 /* If non-NULL, the tramp prefix emacs must use to find the files.  */
 static char const *tramp_prefix;
@@ -242,7 +246,7 @@ xstrdup (const char *s)
 }
 
 /* From sysdep.c */
-#if !defined HAVE_GET_CURRENT_DIR_NAME || defined BROKEN_GET_CURRENT_DIR_NAME
+#ifndef HAVE_GET_CURRENT_DIR_NAME
 
 char *get_current_dir_name (void);
 
@@ -429,7 +433,7 @@ w32_execvp (const char *path, char **argv)
   int i;
 
   /* Required to allow a .BAT script as alternate editor.  */
-  argv[0] = (char *) alternate_editor;
+  argv[0] = alternate_editor;
 
   for (i = 0; argv[i]; i++)
     if (strchr (argv[i], ' '))
@@ -539,10 +543,8 @@ decode_options (int argc, char **argv)
 	  break;
 
 	case 'w':
-	  timeout = strtoumax (optarg, &endptr, 10);
-	  if (timeout <= 0 ||
-	      ((timeout == INTMAX_MAX || timeout == INTMAX_MIN)
-	       && errno == ERANGE))
+	  timeout = strtoimax (optarg, &endptr, 10);
+	  if (timeout < 0 || endptr == optarg || *endptr)
 	    {
 	      fprintf (stderr, "Invalid timeout: \"%s\"\n", optarg);
 	      exit (EXIT_FAILURE);
@@ -743,34 +745,45 @@ fail (void)
       ptrdiff_t toks = 0;
 
       /* Unpack alternate_editor's space-separated tokens into new_argv.  */
-      for (char *tok = s; tok != NULL && *tok != '\0';)
+      for (char *tok = s;;)
         {
+	  /* Skip leading delimiters, and set separator, skipping any
+	     opening quote.  Break out of loop if no remaining tokens.  */
+	  while (*tok == ' ')
+	    tok++;
+	  if (!*tok)
+	    break;
+	  char sep = ' ';
+	  if (*tok == '"')
+	    {
+	      tok++;
+	      sep = '"';
+	    }
+
           /* Allocate new token.  */
           ++toks;
           new_argv = xrealloc (new_argv,
 			       new_argv_size + toks * sizeof (char *));
-
-          /* Skip leading delimiters, and set separator, skipping any
-             opening quote.  */
-          size_t skip = strspn (tok, " \"");
-          tok += skip;
-          char sep = (skip > 0 && tok[-1] == '"') ? '"' : ' ';
 
           /* Record start of token.  */
           new_argv[toks - 1] = tok;
 
           /* Find end of token and overwrite it with NUL.  */
           tok = strchr (tok, sep);
-          if (tok != NULL)
-            *tok++ = '\0';
+	  if (!tok)
+	    break;
+	  *tok++ = '\0';
         }
 
-      /* Append main_argv arguments to new_argv.  */
-      memcpy (&new_argv[toks], main_argv + optind, extra_args_size);
+      if (toks)
+	{
+	  /* Append main_argv arguments to new_argv.  */
+	  memcpy (&new_argv[toks], main_argv + optind, extra_args_size);
 
-      execvp (*new_argv, new_argv);
-      message (true, "%s: error executing alternate editor \"%s\"\n",
-	       progname, alternate_editor);
+	  execvp (*new_argv, new_argv);
+	  message (true, "%s: error executing alternate editor \"%s\": %s\n",
+		   progname, alternate_editor, strerror (errno));
+	}
     }
   exit (EXIT_FAILURE);
 }
@@ -958,6 +971,18 @@ initialize_sockets (void)
 
   atexit (close_winsock);
 }
+
+static intmax_t w32_timeout;
+/* Thread function to prevent 'connect' from hanging forever.  */
+static DWORD WINAPI
+w32_connect_timer (LPVOID param)
+{
+  HSOCKET sockfd = *(HSOCKET *)param;
+  Sleep (w32_timeout * 1000);
+  /* Closing the socket will cause 'connect' to error out.  */
+  CLOSE_SOCKET (sockfd);
+  return 0;
+}
 #endif /* WINDOWSNT */
 
 
@@ -1071,6 +1096,137 @@ cloexec_socket (int domain, int type, int protocol)
 #endif
 }
 
+/* Like connect(2), but possibly with a timeout, exiting if the timeout
+   is reached.  */
+
+static int
+connect_with_timeout (HSOCKET sockfd, const struct sockaddr *addr,
+		      int addr_len)
+{
+  if (timeout == 0)
+    return connect (sockfd, addr, addr_len);
+
+#ifndef WINDOWSNT
+  int flags = fcntl (sockfd, F_GETFL);
+  if (flags == -1 || fcntl (sockfd, F_SETFL, flags | O_NONBLOCK) == -1)
+    return -1;
+
+  const intmax_t limit = timeout < 0 ? DEFAULT_TIMEOUT : timeout;
+  const struct timespec interval = make_timespec (0, TIMESPEC_HZ / 20);
+
+  int rc, res = 0, xerrno = 0;
+  fd_set fdset;
+  struct timespec end = timespec_add (current_timespec (),
+				      make_timespec (limit, 0));
+
+  for (;;)
+    {
+      if (connect (sockfd, addr, addr_len) == 0)
+	goto done;
+      else if (errno == EAGAIN
+	       || (EWOULDBLOCK != EAGAIN && errno == EWOULDBLOCK))
+	{
+	  /* For connections to Unix domain sockets under the Linux
+	     kernel, we get EAGAIN if the listen queue is full.  */
+	  if (timespec_cmp (end, current_timespec ()) <= 0)
+	    goto timeout;
+	  pselect (0, NULL, NULL, NULL, &interval, NULL);
+	}
+      else if (errno != EINPROGRESS)
+	{
+	  res = -1;
+	  xerrno = errno;
+	  goto done;
+	}
+      else
+	break;
+    }
+
+  for (;;)
+    {
+      FD_ZERO (&fdset);
+      FD_SET (sockfd, &fdset);
+      struct timespec now = current_timespec ();
+      if (timespec_cmp (end, now) <= 0)
+	goto timeout;
+      struct timespec remaining = timespec_sub (end, now);
+      rc = pselect (sockfd + 1, NULL, &fdset, NULL, &remaining, NULL);
+      if (rc != -1 || errno != EINTR)
+	break;
+    }
+
+  switch (rc)
+    {
+    case -1:
+      res = -1;
+      xerrno = errno;
+      goto done;
+    case 0:
+      goto timeout;
+    default:
+      {
+	socklen_t xlen = sizeof (xerrno);
+	if (getsockopt (sockfd, SOL_SOCKET, SO_ERROR, &xerrno, &xlen)
+	    == -1)
+	  {
+	    res = -1;
+	    xerrno = errno;
+	    goto done;
+	  }
+	else if (xerrno)
+	  {
+	    res = -1;
+	    goto done;
+	  }
+	break;
+      }
+    }
+
+ done:
+  /* If we can't switch the socket flags back we have to abort because
+     other code later on assumes it's blocking.  */
+  if (fcntl (sockfd, F_SETFL, flags) == -1)
+    {
+      message (true, "%s: couldn't unset non-blocking on socket\n",
+	       progname);
+      exit (EXIT_FAILURE);
+    }
+  errno = xerrno;
+#else /* WINDOWSNT */
+  const intmax_t limit = timeout < 0 ? DEFAULT_TIMEOUT : timeout;
+  DWORD tid, exit_code;
+  int res = 0;
+
+  w32_timeout = limit;
+  /* This thread will interrupt 'connect' after timeout.  */
+  HANDLE htimer = CreateThread (NULL, 64 * 1024, w32_connect_timer,
+				(void *)&sockfd, 0x00010000, &tid);
+  bool timed_out = false;
+
+  if (connect (sockfd, addr, addr_len) != 0)
+    res = -1;
+  Sleep (10);	/* give the timer thread time to exit */
+  if (htimer
+      && GetExitCodeThread (htimer, &exit_code)
+      && exit_code == STILL_ACTIVE)
+    TerminateThread (htimer, 1);
+  else
+    timed_out = true;
+  CloseHandle (htimer);
+  if (timed_out)
+    goto timeout;
+#endif /* WINDOWSNT */
+  /* FIXME: Subtract time used up in this function from TIMEOUT?  */
+  return res;
+
+ timeout:
+  /* Timeout, but in the -a '' case we don't want to respond by starting
+     another server, so exit immediately.  */
+  message (true, "%s: Connection timed out after %jd %s\n",
+	   progname, limit, limit == 1 ? "second" : "seconds");
+  exit (EXIT_FAILURE);
+}
+
 static HSOCKET
 set_tcp_socket (const char *local_server_file)
 {
@@ -1101,7 +1257,7 @@ set_tcp_socket (const char *local_server_file)
     }
 
   /* Set up the socket.  */
-  if (connect (s, &server.sa, sizeof server.in) != 0)
+  if (connect_with_timeout (s, &server.sa, sizeof server.in) != 0)
     {
       sock_err_message ("connect");
       CLOSE_SOCKET (s);
@@ -1261,7 +1417,9 @@ connect_socket (int dirfd, char const *addr, int s, uid_t uid)
     }
 
   if (!sock_status)
-    sock_status = connect (s, &server.sa, sizeof server.un) == 0 ? 0 : errno;
+    sock_status = (connect_with_timeout (s, &server.sa,
+					 sizeof server.un) == 0
+		   ? 0 : errno);
 
   /* Fail immediately if we cannot change back to the initial working
      directory, as that can mess up the rest of execution.  */
@@ -1952,38 +2110,41 @@ start_daemon_and_retry_set_socket (void)
   return emacs_socket;
 }
 
+/* Set SOCKET's timeout to SECONDS.
+   If SECONDS is zero or out of range, do not set the timeout.
+   Silently ignore errors, as POSIX says it is implementation-defined as
+   to whether SO_RCVTIMEO works.  Although we could fall back on
+   non-blocking I/O if setsockopt fails, it's not worth the trouble.  */
 static void
-set_socket_timeout (HSOCKET socket, int seconds)
+set_socket_timeout (HSOCKET socket, intmax_t seconds)
 {
-  int ret;
+  if (seconds <= 0)
+    return;
 
 #ifndef WINDOWSNT
   struct timeval timeout;
-  timeout.tv_sec = seconds;
+  if (ckd_add (&timeout.tv_sec, seconds, 0))
+    return;
   timeout.tv_usec = 0;
-  ret = setsockopt (socket, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof timeout);
+  setsockopt (socket, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof timeout);
 #else
   DWORD timeout;
 
-  if (seconds > INT_MAX / 1000)
-    timeout = INT_MAX;
-  else
-    timeout = seconds * 1000;
-  ret = setsockopt (socket, SOL_SOCKET, SO_RCVTIMEO, (char *) &timeout, sizeof timeout);
+  if (ckd_mul (&timeout, seconds, 1000))
+    return;
+  setsockopt (socket, SOL_SOCKET, SO_RCVTIMEO, (char *) &timeout, sizeof timeout);
 #endif
-
-  if (ret < 0)
-    sock_err_message ("setsockopt");
 }
 
 static bool
 check_socket_timeout (ssize_t rl)
 {
 #ifndef WINDOWSNT
-  return (rl == -1)
-    && (errno == EAGAIN)
-    && (errno == EWOULDBLOCK);
-#else
+  if (rl != -1)
+    return false;
+  return errno == EAGAIN
+    || (EWOULDBLOCK != EAGAIN && errno == EWOULDBLOCK);
+#else /* WINDOWSNT */
   return (rl == SOCKET_ERROR)
     && (WSAGetLastError() == WSAETIMEDOUT);
 #endif
@@ -2210,7 +2371,7 @@ main (int argc, char **argv)
     }
   fflush (stdout);
 
-  set_socket_timeout (emacs_socket, timeout > 0 ? timeout : DEFAULT_TIMEOUT);
+  set_socket_timeout (emacs_socket, timeout < 0 ? DEFAULT_TIMEOUT : timeout);
   bool saw_response = false;
   ptrdiff_t nrecv = 0;
 
@@ -2236,7 +2397,7 @@ main (int argc, char **argv)
 	      if (timeout > 0)
 		{
 		  /* Don't retry if we were given a --timeout flag.  */
-		  fprintf (stderr, "\nServer not responding; timed out after %ju seconds",
+		  fprintf (stderr, "\nServer not responding; timed out after %jd seconds",
 			   timeout);
 		  retry = false;
 		}
@@ -2295,7 +2456,7 @@ main (int argc, char **argv)
             }
           else if (strprefix ("-print ", p))
             {
-              /* -print STRING: Print STRING, preceeded by a newline, on
+              /* -print STRING: Print STRING, preceded by a newline, on
                   the terminal. */
 	      if (!suppress_output)
 		{
@@ -2308,7 +2469,7 @@ main (int argc, char **argv)
           else if (strprefix ("-print-nonl ", p))
             {
               /* -print-nonl STRING: Print STRING on the terminal
-                 without a preceding newlin.  Used to continue a
+                 without a preceding newline.  Used to continue a
                  preceding -print command.  Nowadays used only for
                  servers in Emacs versions before 31.  */
 	      if (!suppress_output)

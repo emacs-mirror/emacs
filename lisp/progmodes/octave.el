@@ -485,7 +485,7 @@ Non-nil means always go to the next Octave code line after sending."
   (list
    ;; Fontify all builtin keywords.
    (cons (concat "\\_<" (regexp-opt octave-reserved-words) "\\_>")
-         'font-lock-keyword-face)
+         ''font-lock-keyword-face)
    ;; Note: 'end' also serves as the last index in an indexing expression,
    ;; and 'enumerate' is also a function.
    ;; Ref: https://www.mathworks.com/help/matlab/ref/end.html
@@ -502,11 +502,11 @@ Non-nil means always go to the next Octave code line after sending."
                    (put-text-property beg end 'face nil)))))
            nil))
    ;; Fontify all operators.
-   (cons octave-operator-regexp 'font-lock-builtin-face)
+   (cons octave-operator-regexp ''font-lock-builtin-face)
    ;; Fontify all function declarations.
    (list octave-function-header-regexp
-         '(1 font-lock-keyword-face)
-         '(3 font-lock-function-name-face nil t)))
+         '(1 'font-lock-keyword-face)
+         '(3 'font-lock-function-name-face nil t)))
   "Additional Octave expressions to highlight.")
 
 (defun octave-syntax-propertize-function (start end)
@@ -577,6 +577,7 @@ Key bindings:
               :forward-token  #'octave-smie-forward-token
               :backward-token #'octave-smie-backward-token)
   (setq-local smie-indent-basic 'octave-block-offset)
+  (setq-local editorconfig-indent-size-vars '(octave-block-offset))
   (add-hook 'smie-indent-functions #'octave-indent-comment nil t)
 
   (setq-local smie-blink-matching-triggers
@@ -709,7 +710,7 @@ mode, include \"-q\" and \"--traditional\"."
 
 (defvar inferior-octave-font-lock-keywords
   (list
-   (cons inferior-octave-prompt 'font-lock-type-face))
+   (cons inferior-octave-prompt ''font-lock-type-face))
   ;; Could certainly do more font locking in inferior Octave ...
   "Additional expressions to highlight in Inferior Octave mode.")
 

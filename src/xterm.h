@@ -447,6 +447,16 @@ struct x_display_info
      window manager because it is not trusted by the X server.  */
   bool untrusted;
 
+  /* True if an I/O error was seen on this display.  */
+  bool io_error;
+
+  /* True if an uncaught X protocol error was seen on this display.  */
+  bool xproto_error;
+
+  /* Error message for X protocol error, saved for deferred teardown.
+     Must be big enough to hold x_error_quitter's buffer (verified there).  */
+  char xproto_error_message[1024];
+
   /* The Screen this connection is connected to.  */
   Screen *screen;
 
@@ -1842,7 +1852,7 @@ extern Atom x_intern_cached_atom (struct x_display_info *, const char *,
 				  bool);
 extern void x_intern_atoms (struct x_display_info *, char **, int, Atom *);
 extern char *x_get_atom_name (struct x_display_info *, Atom, bool *)
-  ATTRIBUTE_MALLOC ATTRIBUTE_DEALLOC_FREE;
+  ATTRIBUTE_MALLOC ATTRIBUTE_DEALLOC (xfree, 1);
 
 #ifdef HAVE_GTK3
 extern void x_scroll_bar_configure (GdkEvent *);

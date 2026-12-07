@@ -232,14 +232,15 @@ non-@code{nil}.
 @defopt backup-by-copying-when-privileged-mismatch
 This variable, if non-@code{nil}, specifies the same behavior as
 @code{backup-by-copying-when-mismatch}, but only for certain user-id
-and group-id values: namely, those less than or equal to a certain number.
+and (if the system supports it) group-id values: namely,
+those less than or equal to a certain number.
 You set this variable to that number.
 
 Thus, if you set @code{backup-by-copying-when-privileged-mismatch}
 to 0, backup by copying is done for the superuser and group 0 only,
 when necessary to prevent a change in the owner of the file.
 
-The default is 200.
+The default is 999, except on macOS, where it is 500.
 @end defopt
 
 @node Numbered Backups

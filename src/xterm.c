@@ -1163,6 +1163,10 @@ static bool x_alloc_nearest_color_1 (Display *, Colormap, XColor *);
 static void x_raise_frame (struct frame *);
 static void x_lower_frame (struct frame *);
 static int x_io_error_quitter (Display *);
+#ifdef X_DEFER_TEARDOWN
+static void x_io_error_exit_handler (Display *, void *);
+#endif
+static void x_connection_closed (Display *, const char *, bool);
 static struct terminal *x_create_terminal (struct x_display_info *);
 static void x_frame_rehighlight (struct x_display_info *);
 
@@ -1178,7 +1182,7 @@ static void x_horizontal_scroll_bar_report_motion (struct frame **, Lisp_Object 
 						   enum scroll_bar_part *,
 						   Lisp_Object *, Lisp_Object *,
 						   Time *);
-static bool x_handle_net_wm_state (struct frame *, const XPropertyEvent *);
+static bool x_handle_net_wm_state (struct frame *, Window);
 static void x_check_fullscreen (struct frame *);
 static void x_check_expected_move (struct frame *, int, int);
 static void x_sync_with_move (struct frame *, int, int, bool);
@@ -6285,8 +6289,8 @@ x_cr_destroy_fringe_bitmap (int which)
 
 static void
 x_cr_draw_image (struct frame *f, GC gc, cairo_pattern_t *image,
-		 int src_x, int src_y, int width, int height,
-		 int dest_x, int dest_y, bool overlay_p)
+		 cairo_surface_t *surface, int src_x, int src_y, int width,
+		 int height, int dest_x, int dest_y, bool overlay_p)
 {
   cairo_t *cr = x_begin_cr_clip (f, gc);
 
@@ -6301,12 +6305,17 @@ x_cr_draw_image (struct frame *f, GC gc, cairo_pattern_t *image,
 
   cairo_translate (cr, dest_x - src_x, dest_y - src_y);
 
-  cairo_surface_t *surface;
-  cairo_pattern_get_surface (image, &surface);
-  cairo_format_t format = cairo_image_surface_get_format (surface);
+  cairo_surface_t *image_surface;
+  cairo_pattern_get_surface (image, &image_surface);
+  cairo_format_t format = cairo_image_surface_get_format (image_surface);
+
   if (format != CAIRO_FORMAT_A8 && format != CAIRO_FORMAT_A1)
     {
-      cairo_set_source (cr, image);
+      if (surface)
+	cairo_set_source_surface (cr, surface, 0, 0);
+      else
+	cairo_set_source (cr, image);
+
       cairo_fill (cr);
     }
   else
@@ -7908,7 +7917,7 @@ x_draw_fringe_bitmap (struct window *w, struct glyph_row *row,
 	     daemon Emacs.  Create the missing pattern now.  */
 	  gui_define_fringe_bitmap (f, p->which);
 	}
-      x_cr_draw_image (f, gc, fringe_bmp[p->which], 0, p->dh,
+      x_cr_draw_image (f, gc, fringe_bmp[p->which], NULL, 0, p->dh,
 		       p->wd, p->h, p->x, p->y, p->overlay_p);
       XSetForeground (display, gc, gcv.foreground);
       XSetBackground (display, gc, gcv.background);
@@ -10186,7 +10195,7 @@ x_draw_image_foreground (struct glyph_string *s)
   if (s->img->cr_data)
     {
       x_set_glyph_string_clipping (s);
-      x_cr_draw_image (s->f, s->gc, s->img->cr_data,
+      x_cr_draw_image (s->f, s->gc, s->img->cr_data, s->img->cr_surface,
 		       s->slice.x, s->slice.y, s->slice.width, s->slice.height,
 		       x, y, true);
       if (!s->img->mask)
@@ -10771,7 +10780,7 @@ x_get_scale_factor (struct x_display_info *dpyinfo,
 
 */
 static void
-x_draw_underwave (struct glyph_string *s, int decoration_width)
+x_draw_underwave (struct glyph_string *s, int decoration_width, int thickness)
 {
   struct x_display_info *dpyinfo;
   /* Adjust for scale/HiDPI.  */
@@ -10780,14 +10789,14 @@ x_draw_underwave (struct glyph_string *s, int decoration_width)
   dpyinfo = FRAME_DISPLAY_INFO (s->f);
   x_get_scale_factor (dpyinfo, &scale_x, &scale_y);
 
-  int wave_height = 3 * scale_y, wave_length = 2 * scale_x;
+  int wave_height = 3 * scale_y * thickness, wave_length = 2 * scale_x * thickness;
 
 #ifdef USE_CAIRO
   x_draw_horizontal_wave (s->f, s->gc, s->x, s->ybase - wave_height + 3,
 			  decoration_width, wave_height, wave_length);
 #else  /* not USE_CAIRO */
   Display *display;
-  int dx, dy, x0, y0, width, x1, y1, x2, y2, xmax, thickness = scale_y;;
+  int dx, dy, x0, y0, width, x1, y1, x2, y2, xmax;
   bool odd;
   XRectangle wave_clip, string_clip, final_clip;
 
@@ -11037,6 +11046,15 @@ x_draw_glyph_string (struct glyph_string *s)
 
   if (!s->for_overlaps)
     {
+      struct font *font = font_for_underline_metrics (s);
+      unsigned long scaled_thickness;
+
+      /* Get the underline thickness.  Default is 1 pixel.  */
+      if (font && font->underline_thickness > 0)
+	scaled_thickness = font->underline_thickness;
+      else
+	scaled_thickness = 1;
+
       int area_x, area_y, area_width, area_height;
       int area_max_x, decoration_width;
 
@@ -11059,23 +11077,25 @@ x_draw_glyph_string (struct glyph_string *s)
       /* Draw underline.  */
       if (s->face->underline)
         {
+	  unsigned long thickness = (underline_line_scaling_flag
+				     ? scaled_thickness : 1);
           if (s->face->underline == FACE_UNDERLINE_WAVE)
             {
               if (s->face->underline_defaulted_p)
-                x_draw_underwave (s, decoration_width);
+                x_draw_underwave (s, decoration_width, thickness);
               else
                 {
                   Display *display = FRAME_X_DISPLAY (s->f);
                   XGCValues xgcv;
                   XGetGCValues (display, s->gc, GCForeground, &xgcv);
                   XSetForeground (display, s->gc, s->face->underline_color);
-                  x_draw_underwave (s, decoration_width);
+                  x_draw_underwave (s, decoration_width, thickness);
                   XSetForeground (display, s->gc, xgcv.foreground);
                 }
             }
           else if (s->face->underline >= FACE_UNDERLINE_SINGLE)
             {
-              unsigned long thickness, position;
+              unsigned long position;
 
               if (s->prev
 		  && (s->prev->face->underline != FACE_UNDERLINE_WAVE
@@ -11091,7 +11111,6 @@ x_draw_glyph_string (struct glyph_string *s)
                 }
               else
                 {
-		  struct font *font = font_for_underline_metrics (s);
 		  unsigned long minimum_offset;
 		  bool underline_at_descent_line;
 		  bool use_underline_position_properties;
@@ -11114,11 +11133,6 @@ x_draw_glyph_string (struct glyph_string *s)
 		  use_underline_position_properties
 		    = !(NILP (val) || BASE_EQ (val, Qunbound));
 
-                  /* Get the underline thickness.  Default is 1 pixel.  */
-                  if (font && font->underline_thickness > 0)
-                    thickness = font->underline_thickness;
-                  else
-                    thickness = 1;
                   if (underline_at_descent_line)
 		    position = ((s->height - thickness)
 				- (s->ybase - s->y)
@@ -11191,7 +11205,7 @@ x_draw_glyph_string (struct glyph_string *s)
       /* Draw overline.  */
       if (s->face->overline_p)
 	{
-	  unsigned long dy = 0, h = 1;
+	  unsigned long dy = 0, h = overline_line_scaling_flag ? scaled_thickness : 1;
 
 	  if (s->face->overline_color_defaulted_p)
 	    x_fill_rectangle (s->f, s->gc, s->x, s->y + dy,
@@ -11220,7 +11234,7 @@ x_draw_glyph_string (struct glyph_string *s)
 	  int glyph_height = s->first_glyph->ascent + s->first_glyph->descent;
 	  /* Strike-through width and offset from the glyph string's
 	     top edge.  */
-          unsigned long h = 1;
+          unsigned long h = strike_through_line_scaling_flag ? scaled_thickness : 1;
           unsigned long dy = (glyph_height - h) / 2;
 
 	  if (s->face->strike_through_color_defaulted_p)
@@ -11724,6 +11738,16 @@ x_scroll_run (struct window *w, struct run *run)
 	height = bottom_y - from_y;
       else
 	height = run->height;
+
+      /* Don't draw over the display parts above if destination is off
+         the top of the current window.  */
+      if (to_y < y)
+	{
+	  int d = y - to_y;
+	  height -= d;
+	  to_y += d;
+	  from_y += d;
+	}
     }
   else
     {
@@ -17997,36 +18021,6 @@ static void xembed_send_message (struct frame *f, Time,
                                  enum xembed_message,
                                  long detail, long data1, long data2);
 
-static void
-x_net_wm_state (struct frame *f, Window window)
-{
-  int value = FULLSCREEN_NONE;
-  Lisp_Object lval = Qnil;
-  bool sticky = false, shaded = false;
-
-  x_get_current_wm_state (f, window, &value, &sticky, &shaded);
-
-  switch (value)
-    {
-    case FULLSCREEN_WIDTH:
-      lval = Qfullwidth;
-      break;
-    case FULLSCREEN_HEIGHT:
-      lval = Qfullheight;
-      break;
-    case FULLSCREEN_BOTH:
-      lval = Qfullboth;
-      break;
-    case FULLSCREEN_MAXIMIZED:
-      lval = Qmaximized;
-      break;
-    }
-
-  store_frame_param (f, Qfullscreen, lval);
-  store_frame_param (f, Qsticky, sticky ? Qt : Qnil);
-  store_frame_param (f, Qshaded, shaded ? Qt : Qnil);
-}
-
 /* Flip back buffers on F if it has undrawn content.  */
 
 static void
@@ -19613,7 +19607,7 @@ handle_one_xevent (struct x_display_info *dpyinfo,
 	  /* This should never happen with embedded windows.  */
 	  && !FRAME_X_EMBEDDED_P (f))
 	{
-          bool not_hidden = x_handle_net_wm_state (f, &event->xproperty);
+          bool not_hidden = x_handle_net_wm_state (f, event->xproperty.window);
 
 	  if (not_hidden && FRAME_ICONIFIED_P (f))
 	    {
@@ -19838,12 +19832,8 @@ handle_one_xevent (struct x_display_info *dpyinfo,
 	    }
 	  else
 	    {
-	      Window root;
-	      unsigned int dummy_uint;
-
-	      XGetGeometry (FRAME_X_DISPLAY (f), FRAME_OUTER_WINDOW (f),
-			    &root, &f->left_pos, &f->top_pos,
-			    &dummy_uint, &dummy_uint, &dummy_uint, &dummy_uint);
+	      f->left_pos = event->xreparent.x;
+	      f->top_pos = event->xreparent.y;
 	    }
 
           x_set_frame_alpha (f);
@@ -20134,8 +20124,8 @@ handle_one_xevent (struct x_display_info *dpyinfo,
              first time, i.e. from the command line.  */
           if (!f->output_data.x->has_been_visible)
 	    {
-
-	      x_check_fullscreen (f);
+	      if (!FRAME_PARENT_FRAME (f))
+		x_check_fullscreen (f);
 #ifndef USE_GTK
 	      /* For systems that cannot synthesize `skip_taskbar' for
 		 unmapped windows do the following.  */
@@ -21589,11 +21579,11 @@ handle_one_xevent (struct x_display_info *dpyinfo,
 		     && configureEvent.xconfigure.height <= 1)))
 	{
 #ifdef USE_GTK
-	  /* For GTK+ don't call x_net_wm_state for the scroll bar
+	  /* For GTK+ don't call x_handle_net_wm_state for the scroll bar
 	     window.  (Bug#24963, Bug#25887) */
 	  if (configureEvent.xconfigure.window == FRAME_X_WINDOW (f))
 #endif
-	    x_net_wm_state (f, configureEvent.xconfigure.window);
+	    x_handle_net_wm_state (f, configureEvent.xconfigure.window);
 
 #if defined USE_X_TOOLKIT || defined USE_GTK
           /* Tip frames are pure X window, set size for them.  */
@@ -21658,12 +21648,8 @@ handle_one_xevent (struct x_display_info *dpyinfo,
 		x_real_positions (f, &f->left_pos, &f->top_pos);
 	      else
 		{
-		  Window root;
-		  unsigned int dummy_uint;
-
-		  XGetGeometry (FRAME_X_DISPLAY (f), FRAME_OUTER_WINDOW (f),
-				&root, &f->left_pos, &f->top_pos,
-				&dummy_uint, &dummy_uint, &dummy_uint, &dummy_uint);
+		  f->left_pos = configureEvent.xconfigure.x;
+		  f->top_pos = configureEvent.xconfigure.y;
 		}
 
 	      if (!FRAME_TOOLTIP_P (f)
@@ -25693,6 +25679,30 @@ XTread_socket (struct terminal *terminal, struct input_event *hold_quit)
       x_io_error_quitter (dpyinfo->display);
     }
 
+#ifdef X_DEFER_TEARDOWN
+  /* This is a safe place to call x_connection_closed since we are not
+     inside a GLib prepare/check/dispatch or an Xlib error handler.  */
+  if (dpyinfo->display && (dpyinfo->io_error || dpyinfo->xproto_error))
+    {
+      if (dpyinfo->io_error)
+	{
+	  char const *server = DisplayString (dpyinfo->display);
+	  static char const fmt[] = "Connection lost to X server '%s'";
+	  USE_SAFE_ALLOCA;
+	  char *buf = SAFE_ALLOCA (sizeof fmt - sizeof "%s"
+				   + strlen (server) + 1);
+	  sprintf (buf, fmt, server);
+	  x_connection_closed (dpyinfo->display, buf, true);
+	  SAFE_FREE ();
+	}
+      else
+	{
+	  x_connection_closed (dpyinfo->display,
+			       dpyinfo->xproto_error_message, false);
+	}
+    }
+#endif
+
 #ifndef USE_GTK
   while (XPending (dpyinfo->display))
     {
@@ -26894,17 +26904,43 @@ x_connection_closed (Display *dpy, const char *error_message, bool ioerror)
          XSync inside the error handler apparently hangs Emacs.  On
          current Xt versions, this isn't needed either.  */
 #ifdef USE_GTK
-      /* A long-standing GTK bug prevents proper disconnect handling
-	 <https://gitlab.gnome.org/GNOME/gtk/issues/221>.  Once,
-	 the resulting Glib error message loop filled a user's disk.
-	 To avoid this, kill Emacs unconditionally on disconnect.  */
+      /* With GTK, neither closing the display nor unwinding the stack
+	 is safe from inside the Xlib error handlers.
+
+	 For I/O errors, the error may be raised from
+	 g_main_context_prepare or g_main_context_check, which share a
+	 recursion counter that is incremented/decremented around
+	 callbacks.  Exiting via longjmp (as 'error' does) leaves the
+	 counter incremented, producing an endless flood of warnings
+	 about recursive GLib calls.
+
+	 For uncaught X protocol errors, we are called from _XError,
+	 which may be nested inside _XReply, in which case the
+	 teardown's own requests would lead to a deadlock.
+
+	 With X_DEFER_TEARDOWN, x_io_error_quitter and x_error_quitter
+	 only record the error and return (XSetIOErrorExitHandler
+	 prevents Xlib from exiting), and XTread_socket calls us later
+	 from a safe point.  Without it, kill Emacs, since we cannot
+	 recover.  */
+#ifdef X_DEFER_TEARDOWN
+      /* xg_display_close closes the connection's descriptor.  Mark it
+	 as closed (-1) so x_delete_terminal does not close it again
+	 (Bug#19147).  This also makes x_delete_terminal skip
+	 delete_keyboard_wait_descriptor, so do that here.  */
+      if (dpyinfo->connection >= 0)
+	delete_keyboard_wait_descriptor (dpyinfo->connection);
+      xg_display_close (dpy);
+      dpyinfo->connection = -1;
+#else
       shut_down_emacs (0, Qnil);
       fprintf (stderr, "%s\n\
-When compiled with GTK, Emacs cannot recover from X disconnects.\n\
-This is a GTK bug: https://gitlab.gnome.org/GNOME/gtk/issues/221\n\
+This Emacs was built with GTK against libX11 older than 1.8.14, so it\n\
+cannot recover from losing an X display.\n\
 For details, see etc/PROBLEMS.\n",
 	       error_msg);
       emacs_abort ();
+#endif /* !X_DEFER_TEARDOWN */
 #endif /* USE_GTK */
 
       /* Indicate that this display is dead.  */
@@ -26974,9 +27010,13 @@ For details, see etc/PROBLEMS.\n",
   unbind_to (idx, Qnil);
   clear_waiting_for_input ();
 
-  /* Here, we absolutely have to use a non-local exit (e.g. signal, throw,
-     longjmp), because returning from this function would get us back into
-     Xlib's code which will directly call `exit'.  */
+  /* We have to use a non-local exit (e.g. signal, throw, longjmp).
+     Without X_DEFER_TEARDOWN, returning from this function would get us
+     back into Xlib's code, which will directly call 'exit'.
+
+     With X_DEFER_TEARDOWN, we are called from XTread_socket instead,
+     but we still need to unwind to top level since the frames and
+     terminal for this display are gone.  */
   current_display = NULL;
   error ("%s", error_msg);
 }
@@ -27064,7 +27104,9 @@ x_error_handler (Display *display, XErrorEvent *event)
 
 /* This is the usual handler for X protocol errors.
    It kills all frames on the display that we got the error for.
-   If that was the only one, it prints an error message and kills Emacs.  */
+   If that was the only one, it prints an error message and kills Emacs.
+   With X_DEFER_TEARDOWN, it only records the error and the teardown
+   happens the next time XTread_socket runs for this display.  */
 
 /* .gdbinit puts a breakpoint here, so make sure it is not inlined.  */
 
@@ -27075,6 +27117,11 @@ x_error_quitter (Display *display, XErrorEvent *event)
 		      + INT_STRLEN_BOUND (unsigned long)
 		      + INT_STRLEN_BOUND (XID)
 		      + INT_STRLEN_BOUND (int)];
+#ifdef X_DEFER_TEARDOWN
+  /* Check that the buffer in dpyinfo is big enough.  */
+  static_assert (sizeof ((struct x_display_info *) 0)->xproto_error_message
+		 >= sizeof buf1);
+#endif
 
   /* Ignore BadName errors.  They can happen because of fonts
      or colors that are not defined.  */
@@ -27093,17 +27140,40 @@ x_error_quitter (Display *display, XErrorEvent *event)
 	   "This is a bug!  Please report this to bug-gnu-emacs@gnu.org!\n",
 	   buf, event->request_code, event->serial, event->resourceid,
 	   event->minor_code);
+#ifdef X_DEFER_TEARDOWN
+  /* Xlib permits an X error handler to return, unlike the I/O error
+     handler.  Record the error for XTread_socket (see
+     x_connection_closed), keeping only the first one, since the display
+     is going away anyway.  */
+  struct x_display_info *dpyinfo = x_display_info_for_display (display);
+  if (dpyinfo && !dpyinfo->io_error && !dpyinfo->xproto_error)
+    {
+      strcpy (dpyinfo->xproto_error_message, buf1);
+      dpyinfo->xproto_error = true;
+    }
+#else
   x_connection_closed (display, buf1, false);
+#endif
 }
 
 
 /* This is the handler for X IO errors, always.
    It kills all frames on the display that we lost touch with.
-   If that was the only one, it prints an error message and kills Emacs.  */
+   If that was the only one, it prints an error message and kills Emacs.
+   With X_DEFER_TEARDOWN, it only records the error and the teardown
+   happens the next time XTread_socket runs for this display.  */
 
 static int NO_INLINE
 x_io_error_quitter (Display *display)
 {
+#ifdef X_DEFER_TEARDOWN
+  /* See comments at x_connection_closed for why teardown cannot run
+     from here.  Instead, record the error here and close the connection
+     later, from a safe point in XTread_socket.  */
+  struct x_display_info *dpyinfo = x_display_info_for_display (display);
+  if (dpyinfo)
+    dpyinfo->io_error = true;
+#else
   char const *server = DisplayString (display);
   static char const fmt[] = "Connection lost to X server '%s'";
   USE_SAFE_ALLOCA;
@@ -27111,9 +27181,20 @@ x_io_error_quitter (Display *display)
   sprintf (buf, fmt, server);
   x_connection_closed (display, buf, true);
   SAFE_FREE ();
-
+#endif
   return 0;
 }
+
+#ifdef X_DEFER_TEARDOWN
+/* If X_DEFER_TEARDOWN is enabled, Xlib calls this after the I/O error
+   handler returns, instead of its default behavior (exit).  Doing
+   nothing here allows x_io_error_quitter to return so that
+   XTread_socket can tear down the display later.  */
+static void
+x_io_error_exit_handler (Display *dpy, void *data)
+{
+}
+#endif
 
 
 /* Changing the font of the frame.  */
@@ -28000,6 +28081,9 @@ x_get_current_wm_state (struct frame *f,
   *size_state = FULLSCREEN_NONE;
   *shaded = false;
 
+  if (FRAME_PARENT_FRAME (f))
+    return !FRAME_ICONIFIED_P (f);
+
   block_input ();
 
 #ifdef USE_XCB
@@ -28122,7 +28206,8 @@ do_ewmh_fullscreen (struct frame *f)
 		  || cur == FULLSCREEN_MAXIMIZED)
 		set_wm_state (frame, false, dpyinfo->Xatom_net_wm_state_fullscreen,
 			      dpyinfo->Xatom_net_wm_state_maximized_vert);
-	      if (cur != FULLSCREEN_MAXIMIZED || x_frame_normalize_before_maximize)
+	      if ((cur != FULLSCREEN_MAXIMIZED  && cur != FULLSCREEN_BOTH)
+		  || x_frame_normalize_before_maximize)
 		set_wm_state (frame, true,
 			      dpyinfo->Xatom_net_wm_state_maximized_horz, None);
 	    }
@@ -28142,7 +28227,8 @@ do_ewmh_fullscreen (struct frame *f)
 		  || cur == FULLSCREEN_MAXIMIZED)
 		set_wm_state (frame, false, dpyinfo->Xatom_net_wm_state_fullscreen,
 			      dpyinfo->Xatom_net_wm_state_maximized_horz);
-	      if (cur != FULLSCREEN_MAXIMIZED || x_frame_normalize_before_maximize)
+	      if ((cur != FULLSCREEN_MAXIMIZED && cur != FULLSCREEN_BOTH)
+		  || x_frame_normalize_before_maximize)
 		set_wm_state (frame, true,
 			      dpyinfo->Xatom_net_wm_state_maximized_vert, None);
 	    }
@@ -28219,14 +28305,18 @@ XTfullscreen_hook (struct frame *f)
 
 
 static bool
-x_handle_net_wm_state (struct frame *f, const XPropertyEvent *event)
+x_handle_net_wm_state (struct frame *f, Window window)
 {
   int value = FULLSCREEN_NONE;
   Lisp_Object lval;
   bool sticky = false, shaded = false;
-  bool not_hidden = x_get_current_wm_state (f, event->window,
+  bool not_hidden = x_get_current_wm_state (f, window,
 					    &value, &sticky,
 					    &shaded);
+
+  /* Child frame could be hidden, but not any of the states below.  */
+  if (FRAME_PARENT_FRAME (f))
+    return not_hidden;
 
   lval = Qnil;
   switch (value)
@@ -28311,8 +28401,8 @@ x_check_fullscreen (struct frame *f)
 	change_frame_size (f, width, height, false, true, false);
     }
 
-  /* `x_net_wm_state' might have reset the fullscreen frame parameter,
-     restore it. */
+  /* `x_handle_net_wm_state' might have reset the fullscreen frame
+     parameter, restore it. */
   store_frame_param (f, Qfullscreen, lval);
 }
 
@@ -28542,6 +28632,29 @@ x_set_window_size_1 (struct frame *f, bool change_gravity,
     }
 }
 
+/* Resizing an occluding window (such as a child frame) immediately
+   triggers a fill with background color on the exposed area on the
+   parent when the X server receives the corresponding command
+   (XResizeWindow, XMoveResizeWindow, etc), according to the X protocol.
+   But only if the window has a background assigned.
+
+   This creates flickering, so change the background pixmap to None.  */
+static void
+x_suspend_background_fills (struct frame *f)
+{
+  Display *dpy = FRAME_X_DISPLAY (f);
+
+  XSetWindowBackgroundPixmap (dpy, FRAME_X_WINDOW (f), None);
+}
+
+/* No automatic fill happens when the background is restored.  */
+static void
+x_restore_background_fills (struct frame *f)
+{
+  Display *dpy = FRAME_X_DISPLAY (f);
+
+  XSetWindowBackground (dpy, FRAME_X_WINDOW (f), FRAME_BACKGROUND_PIXEL (f));
+}
 
 /* Change the size of frame F's X window to WIDTH and HEIGHT pixels.  If
    CHANGE_GRAVITY, change to top-left-corner window gravity for this
@@ -28554,6 +28667,9 @@ x_set_window_size (struct frame *f, bool change_gravity,
 {
   block_input ();
 
+  if (FRAME_PARENT_FRAME (f))
+    x_suspend_background_fills (FRAME_PARENT_FRAME (f));
+
 #ifdef USE_GTK
   if (FRAME_GTK_WIDGET (f))
     xg_frame_set_char_size (f, width, height);
@@ -28564,6 +28680,9 @@ x_set_window_size (struct frame *f, bool change_gravity,
   if (!FRAME_PARENT_FRAME (f))
     x_clear_under_internal_border (f);
 #endif /* not USE_GTK */
+
+  if (FRAME_PARENT_FRAME (f))
+    x_restore_background_fills (FRAME_PARENT_FRAME (f));
 
   /* If cursor was outside the new size, mark it as off.  */
   mark_window_cursors_off (XWINDOW (f->root_window));
@@ -28626,6 +28745,9 @@ x_set_window_size_and_position (struct frame *f, int width, int height)
 {
   block_input ();
 
+  if (FRAME_PARENT_FRAME (f))
+    x_suspend_background_fills (FRAME_PARENT_FRAME (f));
+
 #ifdef USE_GTK
   if (FRAME_GTK_WIDGET (f))
     xg_frame_set_size_and_position (f, width, height);
@@ -28637,6 +28759,9 @@ x_set_window_size_and_position (struct frame *f, int width, int height)
 
   if (!FRAME_PARENT_FRAME (f))
     x_clear_under_internal_border (f);
+
+  if (FRAME_PARENT_FRAME (f))
+    x_restore_background_fills (FRAME_PARENT_FRAME (f));
 
   /* If cursor was outside the new size, mark it as off.  */
   mark_window_cursors_off (XWINDOW (FRAME_ROOT_WINDOW (f)));
@@ -28913,25 +29038,6 @@ x_get_focus_frame (struct frame *f)
   return lisp_focus;
 }
 
-/* Return the toplevel parent of F, if it is a child frame.
-   Otherwise, return NULL.  */
-
-static struct frame *
-x_get_toplevel_parent (struct frame *f)
-{
-  struct frame *parent;
-
-  if (!FRAME_PARENT_FRAME (f))
-    return NULL;
-
-  parent = FRAME_PARENT_FRAME (f);
-
-  while (FRAME_PARENT_FRAME (parent))
-    parent = FRAME_PARENT_FRAME (parent);
-
-  return parent;
-}
-
 static void
 x_set_input_focus (struct x_display_info *dpyinfo, Window window,
 		   Time time)
@@ -29055,17 +29161,21 @@ x_focus_frame (struct frame *f, bool noactivate)
 	     may not work if its parent is not activated.  */
 	  && !FRAME_PARENT_FRAME (f)
 	  /* If the focus is being transferred from a child frame to
-	     its toplevel parent, also use SetInputFocus.  */
+	     another frame, also use SetInputFocus.  */
 	  && (!dpyinfo->x_focus_frame
-	      || (x_get_toplevel_parent (dpyinfo->x_focus_frame)
-		  != f))
-	  && x_wm_supports (f, dpyinfo->Xatom_net_active_window))
+	      || !FRAME_PARENT_FRAME (dpyinfo->x_focus_frame))
+	  && !EQ (focus_follows_mouse, Qauto_raise))
 	{
 	  /* When window manager activation is possible, use it
 	     instead.  The window manager is expected to perform any
 	     necessary actions such as raising the frame, moving it to
 	     the current workspace, and mapping it, etc, before moving
-	     input focus to the frame.  */
+	     input focus to the frame.
+
+	     Don't use window manager activation when giving focus to a
+	     frame when the mouse would auto-raise it.  At least xfwm
+	     won't give a frame focus via x_ewmh_activate_frame in that
+	     case.  */
 	  x_ewmh_activate_frame (f);
 	  goto out;
 	}
@@ -29397,6 +29507,9 @@ x_make_frame_invisible (struct frame *f)
      by hand again (they have already done that once for this window.)  */
   x_wm_set_size_hint (f, 0, true);
 
+  if (FRAME_PARENT_FRAME (f))
+    x_suspend_background_fills (FRAME_PARENT_FRAME (f));
+
 #ifdef USE_GTK
   if (FRAME_GTK_OUTER_WIDGET (f))
     gtk_widget_hide (FRAME_GTK_OUTER_WIDGET (f));
@@ -29413,6 +29526,9 @@ x_make_frame_invisible (struct frame *f)
 	unblock_input ();
 	error ("Can't notify window manager of window withdrawal");
       }
+
+  if (FRAME_PARENT_FRAME (f))
+    x_restore_background_fills (FRAME_PARENT_FRAME (f));
 
   /* Don't perform the synchronization if the network connection is
      slow, and the user says it is unwanted.  */
@@ -29766,6 +29882,21 @@ x_free_frame_resources (struct frame *f)
       dpyinfo->n_protected_windows = 0;
 #endif
     }
+#ifdef X_DEFER_TEARDOWN
+  else /* dpyinfo->display == 0  */
+    {
+      /* The display is disconnected (see x_connection_closed) but the
+	 process survives, so the frame's GTK widgets must still be
+	 destroyed.  Otherwise, a leftover GtkWindow stays in the
+	 GtkWindowGroup, holding a finalized GdkScreen.
+	 gtk_widget_destroy is safe here since libX11 1.8.14 or newer
+	 discards requests on a dead display (older versions could
+	 spin in _XData32 or crash in _XGetRequest once the output
+	 buffer filled).  */
+      tear_down_x_back_buffer (f);
+      xg_free_frame_widgets (f);
+    }
+#endif
 
 #ifdef HAVE_GTK3
   if (FRAME_OUTPUT_DATA (f)->scrollbar_background_css_provider)
@@ -29802,9 +29933,10 @@ x_free_frame_resources (struct frame *f)
   /* Consider a frame being unfocused with no following FocusIn event
      while an older focus from another seat exists.  The client
      pointer should then revert to the other seat, so handle potential
-     focus changes.  */
+     focus changes.  But not on a dead display - every frame is being
+     deleted so there is nothing for the focus to revert to.  */
 
-  if (dpyinfo->supports_xi2)
+  if (dpyinfo->supports_xi2 && dpyinfo->display)
     xi_handle_focus_change (dpyinfo);
 #endif /* !USE_X_TOOLKIT && (!USE_GTK || HAVE_GTK3) */
 #endif /* HAVE_XINPUT2 */
@@ -29820,11 +29952,8 @@ x_destroy_window (struct frame *f)
 {
   struct x_display_info *dpyinfo = FRAME_DISPLAY_INFO (f);
 
-  /* If a display connection is dead, don't try sending more
-     commands to the X server.  */
-  if (dpyinfo->display != 0)
-    x_free_frame_resources (f);
-
+  /* x_free_frame_resources is safe to call on a dead display.  */
+  x_free_frame_resources (f);
   xfree (f->output_data.x->saved_menu_event);
 
 #ifdef HAVE_X_I18N
@@ -30426,23 +30555,30 @@ x_free_pixmap (struct frame *f, Emacs_Pixmap pixmap)
  ***********************************************************************/
 
 #ifdef USE_X_TOOLKIT
+# if GNUC_PREREQ (5, 1, 0)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdiscarded-qualifiers"
+# endif
 static XrmOptionDescRec emacs_options[] = {
-  {(char *) "-geometry", (char *) ".geometry", XrmoptionSepArg, NULL},
-  {(char *) "-iconic", (char *) ".iconic", XrmoptionNoArg, (XtPointer) "yes"},
+  {"-geometry", ".geometry", XrmoptionSepArg, NULL},
+  {"-iconic", ".iconic", XrmoptionNoArg, (XtPointer) "yes"},
 
-  {(char *) "-internal-border-width",
-   (char *) "*EmacsScreen.internalBorderWidth", XrmoptionSepArg, NULL},
-  {(char *) "-ib", (char *) "*EmacsScreen.internalBorderWidth",
+  {"-internal-border-width",
+   "*EmacsScreen.internalBorderWidth", XrmoptionSepArg, NULL},
+  {"-ib", "*EmacsScreen.internalBorderWidth",
    XrmoptionSepArg, NULL},
-  {(char *) "-T", (char *) "*EmacsShell.title", XrmoptionSepArg, NULL},
-  {(char *) "-wn", (char *) "*EmacsShell.title", XrmoptionSepArg, NULL},
-  {(char *) "-title", (char *) "*EmacsShell.title", XrmoptionSepArg, NULL},
-  {(char *) "-iconname", (char *) "*EmacsShell.iconName",
+  {"-T", "*EmacsShell.title", XrmoptionSepArg, NULL},
+  {"-wn", "*EmacsShell.title", XrmoptionSepArg, NULL},
+  {"-title", "*EmacsShell.title", XrmoptionSepArg, NULL},
+  {"-iconname", "*EmacsShell.iconName",
    XrmoptionSepArg, NULL},
-  {(char *) "-in", (char *) "*EmacsShell.iconName", XrmoptionSepArg, NULL},
-  {(char *) "-mc", (char *) "*pointerColor", XrmoptionSepArg, NULL},
-  {(char *) "-cr", (char *) "*cursorColor", XrmoptionSepArg, NULL}
+  {"-in", "*EmacsShell.iconName", XrmoptionSepArg, NULL},
+  {"-mc", "*pointerColor", XrmoptionSepArg, NULL},
+  {"-cr", "*cursorColor", XrmoptionSepArg, NULL}
 };
+# if GNUC_PREREQ (5, 1, 0)
+#  pragma GCC diagnostic pop
+# endif
 
 /* Whether atimer for Xt timeouts is activated or not.  */
 
@@ -30769,11 +30905,13 @@ x_term_init (Lisp_Object display_name, char *xrm_option, char *resource_name)
     int argc = 0;
     char *argv[3];
 
-    argv[0] = (char *) "";
+    static char const mt[] = "";
+    argv[0] = (char *) mt;
     argc = 1;
     if (xrm_option)
       {
-	argv[argc++] = (char *) "-xrm";
+	static char const xrmopt[] = "-xrm";
+	argv[argc++] = (char *) xrmopt;
 	argv[argc++] = xrm_option;
       }
     turn_on_atimers (false);
@@ -30954,6 +31092,10 @@ x_term_init (Lisp_Object display_name, char *xrm_option, char *resource_name)
   dpyinfo->connection = ConnectionNumber (dpyinfo->display);
 #ifdef USE_XCB
   dpyinfo->xcb_connection = xcb_conn;
+#endif
+#ifdef X_DEFER_TEARDOWN
+  /* Override Xlib default "exit after error handler returns" behavior.  */
+  XSetIOErrorExitHandler (dpy, x_io_error_exit_handler, NULL);
 #endif
 
   /* https://lists.gnu.org/r/emacs-devel/2015-11/msg00194.html  */
@@ -31584,7 +31726,7 @@ x_term_init (Lisp_Object display_name, char *xrm_option, char *resource_name)
     dpy = dpyinfo->display;
     d.addr = (XPointer) &dpy;
     d.size = sizeof (Display *);
-    fr.addr = (char *) XtDefaultFont;
+    fr.addr = (void *) XtDefaultFont;
     fr.size = sizeof (XtDefaultFont);
     to.size = sizeof (Font *);
     to.addr = (XPointer) &font;
@@ -32158,8 +32300,10 @@ x_delete_terminal (struct terminal *terminal)
   if (dpyinfo->modmap)
     XFreeModifiermap (dpyinfo->modmap);
 
-  /* No more input on this descriptor.  */
-  delete_keyboard_wait_descriptor (dpyinfo->connection);
+  /* No more input on this descriptor.  x_connection_closed may
+     have already closed it.  */
+  if (dpyinfo->connection >= 0)
+    delete_keyboard_wait_descriptor (dpyinfo->connection);
   /* Mark as dead. */
   dpyinfo->connection = -1;
 
@@ -32353,6 +32497,13 @@ static struct textconv_interface text_conversion_interface =
 void
 init_xterm (void)
 {
+#if defined(HAVE_XWIDGETS) && !defined(HAVE_PGTK)
+  /* Emacs uses off-screen gtk widgets for webkit views, which do not support
+     DMABUF or Compositing Mode; webkit aborts unless we disable those.  */
+    xputenv ("WEBKIT_DISABLE_DMABUF_RENDERER=1");
+    xputenv ("WEBKIT_DISABLE_COMPOSITING_MODE=1");
+#endif
+
 #ifndef HAVE_XINPUT2
   /* Emacs can handle only core input events when built without XI2
      support, so make sure Gtk doesn't use Xinput or Xinput2

@@ -718,15 +718,15 @@ POSITION is at the end of OBJECT, both car and cdr are nil.  */)
 DEFUN ("next-char-property-change", Fnext_char_property_change,
        Snext_char_property_change, 1, 2, 0,
        doc: /* Return the position of next text property or overlay change.
-This scans characters forward in the current buffer from POSITION till
-it finds a change in some text property, or the beginning or end of an
-overlay, and returns the position of that.
+This scans overlay and text properties in the current buffer at or
+after POSITION till it finds the first change in some text property,
+or the beginning or end of an overlay, and returns the position of that.
 If none is found, and LIMIT is nil or omitted, the function
 returns (point-max).
 
 If the optional second argument LIMIT is non-nil, the function doesn't
-search past position LIMIT, and returns LIMIT if nothing is found
-before LIMIT.  LIMIT is a no-op if it is greater than (point-max).  */)
+look at properties after position LIMIT, and returns LIMIT if nothing is
+found before LIMIT.  LIMIT is a no-op if it is greater than (point-max).  */)
   (Lisp_Object position, Lisp_Object limit)
 {
   Lisp_Object temp;
@@ -744,15 +744,16 @@ before LIMIT.  LIMIT is a no-op if it is greater than (point-max).  */)
 DEFUN ("previous-char-property-change", Fprevious_char_property_change,
        Sprevious_char_property_change, 1, 2, 0,
        doc: /* Return the position of previous text property or overlay change.
-Scans characters backward in the current buffer from POSITION till it
-finds a change in some text property, or the beginning or end of an
-overlay, and returns the position of that.
+This scans overlay and text properties in the current buffer at or before
+POSITION till it finds the first change in some text property,
+or the beginning or end of an overlay, and returns the position of that.
 If none is found, and LIMIT is nil or omitted, the function
 returns (point-min).
 
 If the optional second argument LIMIT is non-nil, the function doesn't
-search before position LIMIT, and returns LIMIT if nothing is found
-before LIMIT.  LIMIT is a no-op if it is less than (point-min).  */)
+look at properties before position LIMIT, and returns LIMIT if nothing
+is found at positions after LIMIT.  LIMIT is a no-op if it is less
+than (point-min).  */)
   (Lisp_Object position, Lisp_Object limit)
 {
   Lisp_Object temp;
@@ -771,16 +772,17 @@ before LIMIT.  LIMIT is a no-op if it is less than (point-min).  */)
 DEFUN ("next-single-char-property-change", Fnext_single_char_property_change,
        Snext_single_char_property_change, 2, 4, 0,
        doc: /* Return the position of next text property or overlay change for a specific property.
-Scans characters forward from POSITION till it finds
+Scans overlay and text properties at or after POSITION till it finds
 a change in the PROP property, then returns the position of the change.
 If the optional third argument OBJECT is a buffer (or nil, which means
 the current buffer), POSITION is a buffer position (integer or marker).
 If OBJECT is a string, POSITION is a 0-based index into it.
 
-In a string, scan runs to the end of the string, unless LIMIT is non-nil.
-In a buffer, scan runs to end of buffer, unless LIMIT is non-nil.
-If the optional fourth argument LIMIT is non-nil, don't search
-past position LIMIT; return LIMIT if nothing is found before LIMIT.
+In a string, the function looks for property changes up to the end of
+the string, unless LIMIT is non-nil.
+In a buffer, the function looks up to end of buffer, unless LIMIT is non-nil.
+If the optional fourth argument LIMIT is non-nil, don't consider property
+changes past position LIMIT; return LIMIT if nothing is found before LIMIT.
 However, if OBJECT is a buffer and LIMIT is beyond the end of the
 buffer, this function returns `point-max', not LIMIT.
 
@@ -858,17 +860,19 @@ DEFUN ("previous-single-char-property-change",
        Fprevious_single_char_property_change,
        Sprevious_single_char_property_change, 2, 4, 0,
        doc: /* Return the position of previous text property or overlay change for a specific property.
-Scans characters backward from POSITION till it finds
+Scans overlay and text properties at or before POSITION till it finds
 a change in the PROP property, then returns the position of the change.
 If the optional third argument OBJECT is a buffer (or nil, which means
 the current buffer), POSITION is a buffer position (integer or marker).
 If OBJECT is a string, POSITION is a 0-based index into it.
 
-In a string, scan runs to the start of the string, unless LIMIT is non-nil.
-In a buffer, if LIMIT is nil or omitted, it runs to (point-min), and the
-value cannot be less than that.
-If the optional fourth argument LIMIT is non-nil, don't search back past
-position LIMIT; return LIMIT if nothing is found before reaching LIMIT.
+In a string, the function looks for property changes up to the beginning
+of the string, unless LIMIT is non-nil.
+In a buffer, if LIMIT is nil or omitted, the function looks up to (point-min),
+and the value cannot be less than that.
+If the optional fourth argument LIMIT is non-nil, don't examine property
+changes before position LIMIT; return LIMIT if nothing is found for
+positions greater than LIMIT.
 
 The property values are compared with `eq'.
 If the property is constant all the way to the start of OBJECT, return the
@@ -952,7 +956,7 @@ first valid position in OBJECT.  */)
 DEFUN ("next-property-change", Fnext_property_change,
        Snext_property_change, 1, 3, 0,
        doc: /* Return the position of next property change.
-Scans characters forward from POSITION in OBJECT till it finds
+Scans text properties at or after POSITION in OBJECT till it finds
 a change in some text property, then returns the position of the change.
 If the optional second argument OBJECT is a buffer (or nil, which means
 the current buffer), POSITION is a buffer position (integer or marker).
@@ -961,7 +965,7 @@ Return nil if LIMIT is nil or omitted, and the property is constant all
 the way to the end of OBJECT; if the value is non-nil, it is a position
 greater than POSITION, never equal.
 
-If the optional third argument LIMIT is non-nil, don't search
+If the optional third argument LIMIT is non-nil, don't examine properties
 past position LIMIT; return LIMIT if nothing is found before LIMIT.  */)
   (Lisp_Object position, Lisp_Object object, Lisp_Object limit)
 {
@@ -1017,7 +1021,7 @@ past position LIMIT; return LIMIT if nothing is found before LIMIT.  */)
 DEFUN ("next-single-property-change", Fnext_single_property_change,
        Snext_single_property_change, 2, 4, 0,
        doc: /* Return the position of next property change for a specific property.
-Scans characters forward from POSITION till it finds
+Scans text properties at or after POSITION in OBJECT till it finds
 a change in the PROP property, then returns the position of the change.
 If the optional third argument OBJECT is a buffer (or nil, which means
 the current buffer), POSITION is a buffer position (integer or marker).
@@ -1027,8 +1031,9 @@ Return nil if LIMIT is nil or omitted, and the property is constant all
 the way to the end of OBJECT; if the value is non-nil, it is a position
 greater than POSITION, never equal.
 
-If the optional fourth argument LIMIT is non-nil, don't search
-past position LIMIT; return LIMIT if nothing is found before LIMIT.  */)
+If the optional fourth argument LIMIT is non-nil, don't examine changes
+in PROP property past position LIMIT; return LIMIT if nothing is found
+before LIMIT.  */)
   (Lisp_Object position, Lisp_Object prop, Lisp_Object object, Lisp_Object limit)
 {
   register INTERVAL i, next;
@@ -1066,7 +1071,7 @@ past position LIMIT; return LIMIT if nothing is found before LIMIT.  */)
 DEFUN ("previous-property-change", Fprevious_property_change,
        Sprevious_property_change, 1, 3, 0,
        doc: /* Return the position of previous property change.
-Scans characters backwards from POSITION in OBJECT till it finds
+Scans text properties at or after POSITION in OBJECT till it finds
 a change in some text property, then returns the position of the change.
 If the optional second argument OBJECT is a buffer (or nil, which means
 the current buffer), POSITION is a buffer position (integer or marker).
@@ -1075,8 +1080,9 @@ Return nil if LIMIT is nil or omitted, and the property is constant all
 the way to the start of OBJECT; if the value is non-nil, it is a position
 less than POSITION, never equal.
 
-If the optional third argument LIMIT is non-nil, don't search
-back past position LIMIT; return LIMIT if nothing is found until LIMIT.  */)
+If the optional third argument LIMIT is non-nil, don't examine properties
+before position LIMIT; return LIMIT if nothing is found for positions
+after LIMIT.  */)
   (Lisp_Object position, Lisp_Object object, Lisp_Object limit)
 {
   register INTERVAL i, previous;
@@ -1114,7 +1120,7 @@ back past position LIMIT; return LIMIT if nothing is found until LIMIT.  */)
 DEFUN ("previous-single-property-change", Fprevious_single_property_change,
        Sprevious_single_property_change, 2, 4, 0,
        doc: /* Return the position of previous property change for a specific property.
-Scans characters backward from POSITION till it finds
+Scans text properties at or before POSITION in OBJECT till it finds
 a change in the PROP property, then returns the position of the change.
 If the optional third argument OBJECT is a buffer (or nil, which means
 the current buffer), POSITION is a buffer position (integer or marker).
@@ -1124,8 +1130,8 @@ Return nil if LIMIT is nil or omitted, and the property is constant all
 the way to the start of OBJECT; if the value is non-nil, it is a position
 less than POSITION, never equal.
 
-If the optional fourth argument LIMIT is non-nil, don't search
-back past position LIMIT; return LIMIT if nothing is found until LIMIT.  */)
+If the optional fourth argument LIMIT is non-nil, don't examine PROP property
+before position LIMIT; return LIMIT if nothing is found before LIMIT.  */)
   (Lisp_Object position, Lisp_Object prop, Lisp_Object object, Lisp_Object limit)
 {
   register INTERVAL i, previous;

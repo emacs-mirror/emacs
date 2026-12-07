@@ -1907,7 +1907,7 @@ Argument BOUND is a buffer position limiting searching."
   (define-obsolete-face-alias 'prolog-builtin-face
     'font-lock-builtin-face "28.1")
   (defvar prolog-warning-face 'font-lock-warning-face
-    "Face name to use for built in predicates.")
+    "Face name to use for warnings.")
   (defvar prolog-builtin-face 'font-lock-builtin-face
     "Face name to use for built in predicates.")
   (defvar prolog-redo-face 'prolog-redo-face
@@ -1922,26 +1922,26 @@ Argument BOUND is a buffer position limiting searching."
         ;; "Native" Prolog patterns
         (head-predicates
          (list (format "^\\(%s\\)\\((\\|[ \t]*:-\\)" prolog-atom-regexp)
-               1 'font-lock-function-name-face))
+               1 ''font-lock-function-name-face))
                                        ;(list (format "^%s" prolog-atom-regexp)
                                        ;      0 font-lock-function-name-face))
         (head-predicates-1
          (list (format "\\.[ \t]*\\(%s\\)" prolog-atom-regexp)
-               1 'font-lock-function-name-face))
+               1 ''font-lock-function-name-face))
         (variables
          '("\\<\\([_A-Z][a-zA-Z0-9_]*\\)"
-           1 font-lock-variable-name-face))
+           1 'font-lock-variable-name-face))
         (important-elements
          (list (if (eq prolog-system 'mercury)
                    "[][}{;|]\\|\\\\[+=]\\|<?=>?"
                  "[][}{!;|]\\|\\*->")
-               0 'font-lock-keyword-face))
+               0 ''font-lock-keyword-face))
         (important-elements-1
-         '("[^-*]\\(->\\)" 1 font-lock-keyword-face))
+         '("[^-*]\\(->\\)" 1 'font-lock-keyword-face))
         (predspecs                      ; module:predicate/cardinality
          (list (format "\\<\\(%s:\\|\\)%s/[0-9]+"
                        prolog-atom-regexp prolog-atom-regexp)
-               0 'font-lock-function-name-face 'prepend))
+               0 ''font-lock-function-name-face 'prepend))
         (keywords                       ; directives (queries)
          (list
           (if (eq prolog-system 'mercury)
@@ -1956,23 +1956,23 @@ Argument BOUND is a buffer position limiting searching."
              "^[?:]- *\\("
              (regexp-opt prolog-keywords-i)
              "\\)\\>"))
-          1 prolog-builtin-face))
+          1 'prolog-builtin-face))
         ;; SICStus specific patterns
         (sicstus-object-methods
          (if (eq prolog-system 'sicstus)
              '(prolog-font-lock-object-matcher
-               1 font-lock-function-name-face)))
+               1 'font-lock-function-name-face)))
         ;; Mercury specific patterns
         (types
          (if (eq prolog-system 'mercury)
              (list
               (regexp-opt prolog-types-i 'words)
-              0 'font-lock-type-face)))
+              0 ''font-lock-type-face)))
         (modes
          (if (eq prolog-system 'mercury)
              (list
               (regexp-opt prolog-mode-specificators-i 'words)
-              0 'font-lock-constant-face)))
+              0 ''font-lock-constant-face)))
         (directives
          (if (eq prolog-system 'mercury)
              (list
@@ -1981,7 +1981,7 @@ Argument BOUND is a buffer position limiting searching."
         ;; Inferior mode specific patterns
         (prompt
          ;; FIXME: Should be handled by comint already.
-         (list (prolog-prompt-regexp) 0 'font-lock-keyword-face))
+         (list (prolog-prompt-regexp) 0 ''font-lock-keyword-face))
         (trace-exit
          ;; FIXME: Add to compilation-error-regexp-alist instead.
          (cond
@@ -2014,10 +2014,10 @@ Argument BOUND is a buffer position limiting searching."
          (cond
           ((eq prolog-system 'sicstus)
            '("[ \t]*[0-9]+[ \t]+[0-9]+[ \t]*\\(Call\\):"
-             1 font-lock-function-name-face))
+             1 'font-lock-function-name-face))
           ((eq prolog-system 'swi)
            '("[ \t]*\\(Call\\):[ \t]*([ \t0-9]*)"
-             1 font-lock-function-name-face))
+             1 'font-lock-function-name-face))
           (t nil)))
         (trace-exception
          ;; FIXME: Add to compilation-error-regexp-alist instead.
@@ -2042,9 +2042,9 @@ Argument BOUND is a buffer position limiting searching."
          (cond
           ((eq prolog-system 'sicstus)
            '("{\\([A-Z]* ?ERROR:.*\\)}[ \t]*$"
-             1 font-lock-comment-face append))
+             1 'font-lock-comment-face append))
           ((eq prolog-system 'swi)
-           '("^[[]WARNING:[^]]*[]]$" 0 font-lock-comment-face append))
+           '("^[[]WARNING:[^]]*[]]$" 0 'font-lock-comment-face append))
           (t nil)))
         (error-warning-messages
          ;; FIXME: Add to compilation-error-regexp-alist instead.

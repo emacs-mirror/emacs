@@ -123,6 +123,9 @@ Amin Bandali
 	ERC
 	    lisp/erc/*
 	    doc/misc/erc.texi
+	lisp/net/browse-url.el
+	lisp/net/eww.el
+	lisp/url/*
 
 Andrea Corallo
 	Lisp native compiler
@@ -258,6 +261,11 @@ Stephane Marks
 
 Elías Gabriel Pérez
 	lisp/progmodes/hideshow.el
+
+F. Jason Park
+	ERC
+	    lisp/erc/*
+	    doc/misc/erc.texi
 
 ==============================================================================
 2. Areas that someone is willing to maintain, although he would not
@@ -433,7 +441,7 @@ Modus themes
 Org Mode
 	Maintainer: Org Mode developers
 	Website: https://orgmode.org/
-	Repository: https://git.savannah.gnu.org/git/emacs/org-mode.git
+	Repository: https://https.git.savannah.nongnu.org/git/org-mode.git
 	Mailing list: emacs-orgmode@gnu.org
 	Bug Reports: M-x org-submit-bug-report
 	Notes: Org Mode is maintained as a separate project that is

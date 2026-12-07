@@ -127,11 +127,9 @@ from the return value of this function."
               (encode-coding-region (point-min) (point-max)
                                     buffer-file-coding-system
                                     dest))
-            (when-let* ((app1 (cdr (assq #xffe1 (exif--parse-jpeg)))))
-              (exif--parse-exif-chunk app1))))
+            (exif--find-exif-chunk)))
       (save-excursion
-        (when-let* ((app1 (cdr (assq #xffe1 (exif--parse-jpeg)))))
-          (exif--parse-exif-chunk app1))))))
+        (exif--find-exif-chunk)))))
 
 (defun exif-field (field data)
   "Return raw FIELD from Exif DATA.
@@ -148,6 +146,12 @@ DATA is the result of calling `exif-parse-file' or `exif-parse-buffer'."
 If the orientation isn't present in the data, return nil."
   (let ((code (exif-field 'orientation exif)))
     (cadr (assq code exif--orientation))))
+
+(defun exif--find-exif-chunk ()
+  (cl-loop for (key . data) in (exif--parse-jpeg)
+           when (and (eq key #xffe1)
+                     (string-prefix-p (string ?E ?x ?i ?f ?\0 ?\0) data))
+           return (exif--parse-exif-chunk data)))
 
 (defun exif--parse-jpeg ()
   (unless (= (exif--read-number-be 2) #xffd8) ; SOI (start of image)
@@ -206,27 +210,26 @@ If the orientation isn't present in the data, return nil."
          (cl-loop repeat (exif--read-number 2 le)
                   for tag = (exif--read-number 2 le)
                   for format = (exif--read-number 2 le)
-                  for field-format = (exif--field-format format)
-                  ;; The actual length is the number in this field
-                  ;; times the "inherent" length of the field format
-                  ;; (i.e., "long integer" (4 bytes) or "ascii" (1
-                  ;; byte)).
-                  for length = (* (exif--read-number 4 le)
-                                  (cdr field-format))
+                  for (format-type . format-length) = (exif--field-format
+                                                       format)
+                  ;; The actual length is the number in this field times
+                  ;; the "inherent" length of the field format (i.e.,
+                  ;; "long integer" (4 bytes) or "ascii" (1 byte)).
+                  for length = (* (exif--read-number 4 le) format-length)
                   for value = (exif--read-number 4 le)
                   collect (list
                            :tag tag
                            :tag-name (cadr (assq tag exif-tag-alist))
                            :format format
-                           :format-type (car field-format)
+                           :format-type format-type
                            :value (exif--process-value
                                    (if (> length 4)
                                        ;; If the length of the data is
                                        ;; more than 4 bytes, then it's
                                        ;; actually stored after this
-                                       ;; directory, and the value
-                                       ;; here is just the offset to
-                                       ;; use to find the data.
+                                       ;; directory, and the value here
+                                       ;; is just the offset to use to
+                                       ;; find the data.
                                        (progn
                                          (when (> (+ (1+ value) length)
                                                   (point-max))
@@ -235,14 +238,16 @@ If the orientation isn't present in the data, return nil."
                                          (buffer-substring
                                           (1+ value)
                                           (+ (1+ value) length)))
-                                     ;; The value is stored directly
-                                     ;; in the directory.
-                                     (if (eq (car field-format) 'ascii)
+                                     ;; The value is stored directly in
+                                     ;; the directory.
+                                     (if (eq format-type 'ascii)
                                          (exif--direct-ascii-value
                                           value (1- length) le)
-                                       value))
-                                   (car field-format)
-                                   le)))))
+                                       (if (and (not le) (memq format-type
+                                                               '(byte short)))
+                                           (ash value (- (* 8 length) 32))
+                                         value)))
+                                   format-type le)))))
     (let ((next (exif--read-number 4 le)))
       (if (> next 0)
           ;; There's more than one directory; if so, jump to it and

@@ -123,8 +123,11 @@ wrong_length_argument (Lisp_Object a1, Lisp_Object a2, Lisp_Object a3)
   if (NILP (a3))
     xsignal2 (Qwrong_length_argument, size1, size2);
   else
-    xsignal3 (Qwrong_length_argument, size1, size2,
-	      make_fixnum (bool_vector_size (a3)));
+    {
+      CHECK_BOOL_VECTOR (a3);
+      xsignal3 (Qwrong_length_argument, size1, size2,
+		make_fixnum (bool_vector_size (a3)));
+    }
 }
 
 AVOID

@@ -1166,25 +1166,25 @@ This gets refreshed in every phrases command.")
 
 (defvar reftex-index-phrases-font-lock-keywords
   (list
-   (cons reftex-index-phrases-comment-regexp 'font-lock-comment-face)
+   (cons reftex-index-phrases-comment-regexp ''font-lock-comment-face)
    (list reftex-index-phrases-macrodef-regexp
-         '(1 font-lock-type-face)
-         '(2 font-lock-keyword-face)
+         '(1 'font-lock-type-face)
+         '(2 'font-lock-keyword-face)
          '(3 'secondary-selection)
-         '(4 font-lock-function-name-face)
+         '(4 'font-lock-function-name-face)
          '(5 'secondary-selection)
-         '(6 font-lock-string-face))
+         '(6 'font-lock-string-face))
    (list reftex-index-phrases-phrase-regexp1
-         '(1 font-lock-keyword-face)
+         '(1 'font-lock-keyword-face)
          '(2 'secondary-selection)
-         '(3 font-lock-string-face)
+         '(3 'font-lock-string-face)
          '(4 'secondary-selection))
    (list reftex-index-phrases-phrase-regexp2
-         '(1 font-lock-keyword-face)
+         '(1 'font-lock-keyword-face)
          '(2 'secondary-selection)
-         '(3 font-lock-string-face)
+         '(3 'font-lock-string-face)
          '(4 'secondary-selection)
-         '(5 font-lock-function-name-face))
+         '(5 'font-lock-function-name-face))
    '("^\t$" . 'secondary-selection))
   "Font lock keywords for `reftex-index-phrases-mode'.")
 (defvar reftex-index-phrases-font-lock-defaults
@@ -1819,7 +1819,7 @@ Treats the logical `and' for index phrases."
      (mapconcat (lambda (x)
                   (format macro-fmt
                           (format (if mathp reftex-index-math-format "%s") x)))
-                index-keys "")
+                index-keys)
    (if repeat (reftex-index-simplify-phrase match) ""))))
 
 (defun reftex-query-index-phrase-globally (files &rest args)
@@ -2068,7 +2068,7 @@ Does not do a `save-excursion'."
   "Offer a list of possible index macros and have the user select one."
   (let* ((prompt (concat "Select macro: ["
                          (mapconcat (lambda (x) (char-to-string (car x)))
-                                    reftex-index-phrases-macro-data "")
+                                    reftex-index-phrases-macro-data)
                          "] "))
          (help (concat "Select an indexing macro\n========================\n"
                        (mapconcat (lambda (x)

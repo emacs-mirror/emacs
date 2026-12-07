@@ -557,46 +557,46 @@ Adapted from `font-lock-match-c-style-declaration-item-and-skip-to-next'."
 (defvar vera-font-lock-keywords
   (list
    ;; highlight keywords
-   (list vera-keywords-regexp 1 'font-lock-keyword-face)
+   (list vera-keywords-regexp 1 ''font-lock-keyword-face)
    ;; highlight types
-   (list vera-types-regexp 1 'font-lock-type-face)
+   (list vera-types-regexp 1 ''font-lock-type-face)
    ;; highlight RVM types
-   (list vera-rvm-types-regexp 1 'font-lock-type-face)
+   (list vera-rvm-types-regexp 1 ''font-lock-type-face)
    ;; highlight constants
-   (list vera-constants-regexp 1 'font-lock-constant-face)
+   (list vera-constants-regexp 1 ''font-lock-constant-face)
    ;; highlight RVM constants
-   (list vera-rvm-constants-regexp 1 'font-lock-constant-face)
+   (list vera-rvm-constants-regexp 1 ''font-lock-constant-face)
    ;; highlight q_values
-   (list vera-q-values-regexp 1 'font-lock-constant-face)
+   (list vera-q-values-regexp 1 ''font-lock-constant-face)
    ;; highlight predefined functions, tasks and methods
    (list vera-functions-regexp 1 'vera-font-lock-function)
    ;; highlight predefined RVM functions
    (list vera-rvm-functions-regexp 1 'vera-font-lock-function)
    ;; highlight functions
-   '("\\<\\(\\w+\\)\\s-*(" 1 font-lock-function-name-face)
+   '("\\<\\(\\w+\\)\\s-*(" 1 'font-lock-function-name-face)
    ;; highlight various declaration names
    '("^\\s-*\\(port\\|program\\|task\\)\\s-+\\(\\w+\\)\\>"
-     2 font-lock-function-name-face)
+     2 'font-lock-function-name-face)
    '("^\\s-*bind\\s-+\\(\\w+\\)\\s-+\\(\\w+\\)\\>"
-     (1 font-lock-function-name-face) (2 font-lock-function-name-face))
+     (1 'font-lock-function-name-face) (2 'font-lock-function-name-face))
    ;; highlight interface declaration names
    '("^\\s-*\\(class\\|interface\\)\\s-+\\(\\w+\\)\\>"
      2 vera-font-lock-interface)
    ;; highlight variable name definitions
    (list (concat "^\\s-*" vera-types-regexp "\\s-*\\(\\[[^]]+\\]\\s-+\\)?")
-	 '(vera-font-lock-match-item nil nil (1 font-lock-variable-name-face)))
+	 '(vera-font-lock-match-item nil nil (1 'font-lock-variable-name-face)))
    (list (concat "^\\s-*" vera-rvm-types-regexp "\\s-*\\(\\[[^]]+\\]\\s-+\\)?")
-	 '(vera-font-lock-match-item nil nil (1 font-lock-variable-name-face)))
+	 '(vera-font-lock-match-item nil nil (1 'font-lock-variable-name-face)))
    ;; highlight numbers
    '("\\([0-9]*'[bdoh][[:xdigit:]xXzZ_]+\\)" 1 vera-font-lock-number)
    ;; highlight filenames in #include directives
    '("^#\\s-*include\\s-*\\(<[^>\"\n]*>?\\)"
-     1 font-lock-string-face)
+     1 'font-lock-string-face)
    ;; highlight directives and directive names
    '("^#\\s-*\\(\\w+\\)\\>[ \t!]*\\(\\w+\\)?"
-     (1 font-lock-builtin-face) (2 font-lock-variable-name-face nil t))
+     (1 'font-lock-builtin-face) (2 'font-lock-variable-name-face nil t))
    ;; highlight `@', `$' and `#'
-   '("\\([@$#]\\)" 1 font-lock-keyword-face)
+   '("\\([@$#]\\)" 1 'font-lock-keyword-face)
    ;; highlight @ and # definitions
    '("@\\s-*\\(\\w*\\)\\(\\s-*,\\s-*\\(\\w+\\)\\)?\\>[^.]"
      (1 vera-font-lock-number) (3 vera-font-lock-number nil t))

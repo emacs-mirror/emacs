@@ -126,16 +126,16 @@ the tail of the list."
 ;;--------------------------------------------------------------------
 
 (defvar decipher-font-lock-keywords
-  '(("^:.*"  . font-lock-keyword-face)
-    ("^>.*"  . font-lock-string-face)
-    ("^%!.*" . font-lock-constant-face)
-    ("^%.*"  . font-lock-comment-face)
+  '(("^:.*"  . 'font-lock-keyword-face)
+    ("^>.*"  . 'font-lock-string-face)
+    ("^%!.*" . 'font-lock-constant-face)
+    ("^%.*"  . 'font-lock-comment-face)
     ("\\`(\\([a-z]+\\) +\\([A-Z]+\\)"
-     (1 font-lock-string-face)
-     (2 font-lock-keyword-face))
+     (1 'font-lock-string-face)
+     (2 'font-lock-keyword-face))
     ("^)\\([A-Z ]+\\)\\([a-z ]+\\)"
-     (1 font-lock-keyword-face)
-     (2 font-lock-string-face)))
+     (1 'font-lock-keyword-face)
+     (2 'font-lock-string-face)))
   "Font Lock keywords for Decipher mode.")
 
 (defvar-keymap decipher-mode-map
@@ -559,8 +559,7 @@ you have determined the keyword."
                 (concat
                  (char-to-string (car a))
                  (char-to-string (cdr a))))
-              decipher-alphabet
-              "")))
+              decipher-alphabet)))
 
 (defun decipher-resync ()
   "Reprocess the buffer using the alphabet from the top.
@@ -820,8 +819,7 @@ TOTAL is the total number of letters in the ciphertext."
                   (cond ((> x 99) (incf total) "XX")
                         ((> x 0)  (incf total) (format "%2d" x))
                         (t        "  ")))
-                counts
-                "")
+                counts)
      (format "%4d" (if (> (aref counts 26) 0)
                        (1- total)    ;Don't count space
                      total)))))

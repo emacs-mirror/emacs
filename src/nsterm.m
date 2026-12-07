@@ -446,10 +446,11 @@ ev_modifiers_helper (unsigned int flags, unsigned int left_mask,
 /* This is a piece of code which is common to all the event handling
    methods.  Maybe it should even be a function.  */
 #define EV_TRAILER(e)						\
-  {								\
-    XSETFRAME (emacs_event->frame_or_window, emacsframe);	\
-    EV_TRAILER2 (e);						\
-  }
+  if (emacs_event->kind != NO_EVENT)				\
+    {								\
+      XSETFRAME (emacs_event->frame_or_window, emacsframe);	\
+      EV_TRAILER2 (e);						\
+    }
 
 #define EV_TRAILER2(e)                                                  \
   {                                                                     \
@@ -839,6 +840,30 @@ ns_frame_scale_factor (struct frame *f)
 #endif
 }
 
+/* Since redisplay can call arbitrary Lisp that may signal, we guard
+   against calling it while waiting_for_input is set, in which state any
+   signal causes an immediate abort.
+
+   If there is IO going on when redisplay is run here Emacs
+   crashes.  I think it's because this code will always be run
+   within the run loop and for whatever reason processing input
+   is dangerous.  This technique was stolen wholesale from
+   nsmenu.m and seems to work.
+
+   Use of this function probably implies a deeper bug that's hard to
+   fix.  */
+static void
+ns_safe_redisplay ()
+{
+  bool owfi = waiting_for_input;
+  waiting_for_input = 0;
+  block_input ();
+
+  redisplay ();
+
+  unblock_input ();
+  waiting_for_input = owfi;
+}
 
 /* ==========================================================================
 
@@ -1651,8 +1676,13 @@ ns_make_frame_visible (struct frame *f)
           unblock_input ();
         }
 
-      /* Making a frame invisible seems to break the parent->child
-         relationship, so reinstate it.  */
+      /* A child window cannot remain attached while hidden.  Per Apple's
+         documentation, "Calling orderOut(_:) on a child window causes the
+         window to be removed from its parent window before being removed"
+         (https://developer.apple.com/documentation/appkit/nswindow/orderout(_:)),
+         and ns_make_frame_invisible hides the frame with -orderOut:.  The
+         parent->child relationship is therefore broken while invisible, so
+         reinstate it now that we are making the frame visible again.  */
       if ([window parentWindow] == nil && FRAME_PARENT_FRAME (f) != NULL)
         {
           block_input ();
@@ -2851,7 +2881,6 @@ ns_scroll_run (struct window *w, struct run *run)
 
   NSTRACE ("ns_scroll_run");
 
-  /* begin copy from other terms */
   /* Get frame-relative bounding box of the text display area of W,
      without mode lines.  Include in this box the left and right
      fringe of W.  */
@@ -2869,6 +2898,15 @@ ns_scroll_run (struct window *w, struct run *run)
 	height = bottom_y - from_y;
       else
 	height = run->height;
+
+      /* If the destination is off the top of the current window, don't
+	 draw over the window above.  */
+      if (to_y < y) {
+	int d = y - to_y;
+	height -= d;
+	to_y += d;
+	from_y += d;
+      }
     }
   else
     {
@@ -2879,7 +2917,6 @@ ns_scroll_run (struct window *w, struct run *run)
       else
 	height = run->height;
     }
-  /* end copy from other terms */
 
   if (height == 0)
       return;
@@ -5023,6 +5060,7 @@ ns_send_appdefined (int value)
   if (send_appdefined)
     {
       NSEvent *nxev;
+      NSWindow *dest;
 
       /* We only need one NX_APPDEFINED event to stop NXApp from running.  */
       send_appdefined = NO;
@@ -5035,11 +5073,28 @@ ns_send_appdefined (int value)
           timed_entry = nil;
         }
 
+      /* Address the event to a window that actually exists.  With no main
+         window -- miniaturized, or mid handover of key/main status -- the
+         window number would be 0 and AppKit would silently discard the
+         event.  That is fatal here: send_appdefined has just been cleared
+         and timed_entry invalidated, so nothing would ever end [NSApp run]
+         again, and Emacs would hang forever with its UI unresponsive.  */
+      dest = [NSApp mainWindow];
+      if (dest == nil)
+        dest = [NSApp keyWindow];
+      if (dest == nil)
+        for (NSWindow *cand in [NSApp windows])
+          if ([cand windowNumber] > 0)
+            {
+              dest = cand;
+              break;
+            }
+
       nxev = [NSEvent otherEventWithType: NSEventTypeApplicationDefined
                                 location: NSMakePoint (0, 0)
                            modifierFlags: 0
                                timestamp: 0
-                            windowNumber: [[NSApp mainWindow] windowNumber]
+                            windowNumber: [dest windowNumber]
                                  context: [NSApp context]
                                  subtype: 0
                                    data1: value
@@ -5171,7 +5226,7 @@ ns_read_socket (struct terminal *terminal, struct input_event *hold_quit)
 static int
 ns_select_1 (int nfds, fd_set *readfds, fd_set *writefds,
 	     fd_set *exceptfds, struct timespec *timeout,
-	     sigset_t *sigmask, BOOL run_loop_only)
+	     sigset_t *sigmask)
 /* --------------------------------------------------------------------------
      Replacement for select, checking for events
    -------------------------------------------------------------------------- */
@@ -5228,7 +5283,7 @@ ns_select_1 (int nfds, fd_set *readfds, fd_set *writefds,
      There must be something about running external processes like
      tramp that interferes with the modal menu code.
 
-     See bugs 24472, 37557, 37922.  */
+     See bugs 24472, 37557, 37299.  */
 
   // [outerpool release];
   // outerpool = [[NSAutoreleasePool alloc] init];
@@ -5337,7 +5392,7 @@ ns_select (int nfds, fd_set *readfds, fd_set *writefds,
 	   sigset_t *sigmask)
 {
   return ns_select_1 (nfds, readfds, writefds, exceptfds,
-		      timeout, sigmask, NO);
+		      timeout, sigmask);
 }
 
 #ifdef HAVE_PTHREAD
@@ -5809,6 +5864,13 @@ ns_displays_reconfigured (CGDirectDisplayID display,
 			  CGDisplayChangeSummaryFlags flags,
 			  void *user_info)
 {
+  /* This is the "hey we're about to start changing the display setup"
+     flag.  Return early, otherwise the display querying below will get
+     inconsistent results.  We get another callback once the
+     reconfiguration has finished.  */
+  if (flags & kCGDisplayBeginConfigurationFlag)
+    return;
+
   struct input_event ie;
   union buffered_input_event *ev;
   Lisp_Object new_monitors;
@@ -6128,13 +6190,15 @@ ns_term_init (Lisp_Object display_name)
 #endif
                             NSPasteboardTypeURL, nil] retain];
 
-  /* If fullscreen is in init/default-frame-alist, focus isn't set
-     right for fullscreen windows, so set this.  */
-  [NSApp activateIgnoringOtherApps:YES];
-
   NSTRACE_MSG ("Call NSApp run");
-
   [NSApp run];
+
+#if defined (NS_IMPL_COCOA) && MAC_OS_X_VERSION_MAX_ALLOWED >= 140000
+  [NSApp activate];
+#else
+  [NSApp activateIgnoringOtherApps:YES];
+#endif
+
   ns_do_open_file = YES;
 
 #ifdef NS_IMPL_GNUSTEP
@@ -6145,8 +6209,10 @@ ns_term_init (Lisp_Object display_name)
 
 #ifdef NS_IMPL_COCOA
   /* Begin listening for display reconfiguration, so we can run the
-     appropriate hooks.  FIXME: is this called when the resolution of
-     a monitor changes?  */
+     appropriate hooks.  Reconfiguration is normally adding or removing
+     a monitor.  The registered callback is also called when the
+     resolution, scaling, refresh rate, pixel encoding, or color depth
+     of a monitor changes.  */
 
   CGDisplayRegisterReconfigurationCallback (ns_displays_reconfigured,
 					    NULL);
@@ -7144,7 +7210,7 @@ ns_create_font_panel_buttons (id target, SEL select, SEL cancel_action)
 	 && [[fm fontPanel: YES] isVisible]
 #endif
 	 )
-    ns_select_1 (0, NULL, NULL, NULL, &timeout, NULL, YES);
+    ns_select_1 (0, NULL, NULL, NULL, &timeout, NULL);
   unblock_input ();
 
   if (font_panel_result)
@@ -8261,7 +8327,10 @@ ns_in_echo_area (void)
             old_title = 0;
           }
       }
-    else if (fs_state == FULLSCREEN_NONE && ! maximizing_resize
+    /* Redraw the window title with new dimensions only when actively
+       being resized by a user.  */
+    else if ([[self window] inLiveResize]
+	     && fs_state == FULLSCREEN_NONE && ! maximizing_resize
              && [[self window] title] != NULL)
       {
         char *size_title;
@@ -9307,6 +9376,16 @@ static void cancel_ns_deferred_UAZoomChangeFocus_timer ()
   NSTRACE_RECT ("Source", srcRect);
   NSTRACE_POINT ("Destination", dest);
 
+  /* If the destination is off the top of the pixel buffer, fix the
+     source and destination to copy only to y = 0.  */
+  if (dest.y < 0)
+    {
+      int d = dest.y;
+      dest.y = 0;
+      srcRect.origin.y -= d;
+      srcRect.size.height += d;
+    }
+
   NSRect dstRect = NSMakeRect (dest.x, dest.y, NSWidth (srcRect),
                                NSHeight (srcRect));
 
@@ -9363,22 +9442,9 @@ static void cancel_ns_deferred_UAZoomChangeFocus_timer ()
    appears to be safe to call redisplay here.  */
 - (void)layoutSublayersOfLayer:(CALayer *)layer
 {
-  if (!redisplaying_p && FRAME_GARBAGED_P (emacsframe))
-    {
-      /* If there is IO going on when redisplay is run here Emacs
-         crashes.  I think it's because this code will always be run
-         within the run loop and for whatever reason processing input
-         is dangerous.  This technique was stolen wholesale from
-         nsmenu.m and seems to work.  */
-      bool owfi = waiting_for_input;
-      waiting_for_input = 0;
-      block_input ();
-
-      redisplay ();
-
-      unblock_input ();
-      waiting_for_input = owfi;
-    }
+  if (!redisplaying_p && FRAME_GARBAGED_P (emacsframe)
+      && [[self window] inLiveResize])
+    ns_safe_redisplay();
 }
 #endif
 
@@ -9482,7 +9548,7 @@ static void cancel_ns_deferred_UAZoomChangeFocus_timer ()
   safe_calln (Vns_drag_motion_function, frame,
 	      make_fixnum (x), make_fixnum (y));
 
-  redisplay ();
+  ns_safe_redisplay();
 #endif
 
   unbind_to (count, Qnil);
@@ -9823,14 +9889,6 @@ static void cancel_ns_deferred_UAZoomChangeFocus_timer ()
       if ([self respondsToSelector:@selector(setTabbingMode:)])
         [self setTabbingMode:NSWindowTabbingModeDisallowed];
 #endif
-      /* Always show the toolbar below the window title.  This is needed
-	 on Mac OS 11+ where the toolbar style is decided by the system
-	 (which is unpredictable) and the newfangled "compact" toolbar
-	 may be chosen (which is undesirable).  */
-#if defined (NS_IMPL_COCOA) && MAC_OS_X_VERSION_MAX_ALLOWED >= 110000
-      if ([self respondsToSelector:@selector(setToolbarStyle:)])
-	[self setToolbarStyle: NSWindowToolbarStyleExpanded];
-#endif
     }
 
   return self;
@@ -9947,7 +10005,7 @@ static void cancel_ns_deferred_UAZoomChangeFocus_timer ()
 
 #ifdef NS_IMPL_COCOA
 #if MAC_OS_X_VERSION_MIN_REQUIRED < 1070
-      if ([ourView respondsToSelector:@selector (toggleFullScreen)])
+      if ([ourView respondsToSelector:@selector (toggleFullScreen:)])
 #endif
           /* If we are the descendent of a fullscreen window and we
              have no new parent, go fullscreen.  */
@@ -9972,15 +10030,22 @@ static void cancel_ns_deferred_UAZoomChangeFocus_timer ()
 
 #ifdef NS_IMPL_COCOA
 #if MAC_OS_X_VERSION_MIN_REQUIRED < 1070
-      if ([ourView respondsToSelector:@selector (toggleFullScreen)])
+      if ([ourView respondsToSelector:@selector (toggleFullScreen:)])
 #endif
 	/* Child frames must not be fullscreen.  */
 	if ([ourView fsIsNative] && [ourView isFullscreen])
 	  [ourView toggleFullScreen:self];
 #endif
 
-      [parentWindow addChildWindow:self
-                           ordered:NSWindowAbove];
+      /* -addChildWindow: also orders the child window onto the screen, so
+         attaching a child frame Emacs considers invisible is what
+         resurrects a dismissed completion popup (corfu, company-box, ...)
+         when relationships are rebuilt.  Only attach a visible child; a
+         hidden one is re-attached by ns_make_frame_visible when it is
+         shown again.  */
+      if (FRAME_VISIBLE_P (ourFrame))
+        [parentWindow addChildWindow:self
+                             ordered:NSWindowAbove];
     }
 
   /* Check our child windows are configured correctly.  */
