@@ -276,7 +276,6 @@ extern void pdumper_record_wd (const char *);
 
 void init_pdumper_once (void);
 void syms_of_pdumper (void);
-bool dump_loaded_p (void);
 
 #ifdef HAVE_MPS
 struct pdumper_object_it
@@ -290,8 +289,6 @@ struct pdumper_object_it
    while (p = pdumper_next_object (&it)) ... */
 void *pdumper_next_object (struct pdumper_object_it *it);
 #endif
-
-void dump_discard_mem (void *mem, size_t size);
 
 INLINE_HEADER_END
 #endif

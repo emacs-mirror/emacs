@@ -5170,7 +5170,7 @@ struct dump_memory_map
 
 /* Mark the pages as unneeded, potentially zeroing them, without
    releasing the address space reservation.  */
-void
+static void
 dump_discard_mem (void *mem, size_t size)
 {
 #if VM_SUPPORTED == VM_MS_WINDOWS
@@ -5700,7 +5700,7 @@ pdumper_next_object (struct pdumper_object_it *it)
 }
 #endif
 
-bool
+static bool
 dump_loaded_p (void)
 {
   return dump_public.start != 0;
