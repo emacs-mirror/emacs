@@ -1058,25 +1058,34 @@ This method does not support user names.
 @cindex method @option{distrobox}
 @cindex @option{distrobox} method
 @item @option{distrobox}
+@cindex method @option{encapsule}
+@cindex @option{encapsul} method
+@item @option{encapsule}
 
-Integration of Toolbox or Distrobox system containers, respectively.
-The host name may be either a container's name or ID, as returned by
-@samp{toolbox list -c} or @samp{distrobox list}.  Without a host name,
-the default Toolbox container for the host will be used.  There is no
-such default for Distrobox.
+Integration of Toolbox, Distrobox or Encapsule system containers,
+respectively.  The host name may be either a container's name or ID,
+as returned by @samp{toolbox list -c}, @samp{distrobox list} or
+@samp{encapsule list}.  In the latter case, the prefix
+@samp{encapsule-} is not part of the container name used in
+@value{tramp}.  Without a host name, the default Toolbox container for
+the host will be used.  There is no such default for Distrobox.  If
+there is only one Encapsule container running, it is the default host
+name for Encapsule.
 
-Contrary to the other container-based methods, these two methods start
-a created container, if it isn't running yet.
+Contrary to the other container-based methods, these methods start a
+created container, if it isn't running yet.
 
 @vindex tramp-toolbox-program
 @vindex tramp-distrobox-program
-If the @command{toolbox} or @command{distrobox} program isn't found in
-your @env{PATH} environment variable, you can tell @value{tramp} its
-absolute path via the user option @code{tramp-toolbox-program} or
-@code{tramp-distrobox-program}, respectively.
+@vindex tramp-encapsule-program
+If the @command{toolbox}, @command{distrobox} or @command{encapsule}
+program isn't found in your @env{PATH} environment variable, you can
+tell @value{tramp} its absolute path via the user option
+@code{tramp-toolbox-program}, @code{tramp-distrobox-program} or
+@code{tramp-encapsule-program}, respectively.
 
-These are optional methods, @pxref{Optional methods}.  They do not
-support user names.
+These are optional methods, @pxref{Optional methods}.
+@option{toolbox} and @option{distrobox} do not support user names.
 
 @cindex method @option{flatpak}
 @cindex @option{flatpak} method

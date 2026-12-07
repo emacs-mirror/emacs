@@ -7736,10 +7736,10 @@ This is used in tests which we don't want to tag
 	     (string-match-p (rx multibyte) default-directory)))))
 
 (defun tramp--test-box-p ()
-  "Check, whether the toolbox or distrobox method is used.
+  "Check, whether the toolbox, distrobox or encapsule method is used.
 This does not support `tramp-test46-asynchronous-requests'."
   (string-match-p
-   (rx bol (| "toolbox" "distrobox") eol)
+   (rx bol (| "toolbox" "distrobox" "encapsule") eol)
    (file-remote-p ert-remote-temporary-file-directory 'method)))
 
 (defun tramp--test-container-p ()

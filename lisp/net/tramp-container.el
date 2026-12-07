@@ -92,6 +92,18 @@
 ;;
 ;;
 ;;
+;; Open a file on an existing Encapsule container:
+;;
+;;     C-x C-f /encapsule:USER@CONTAINER:/path/to/file
+;;
+;; Where:
+;;     USER          is the user on the container to connect as (optional)
+;;     CONTAINER     is the container to connect to (optional).
+;;
+;; If the container is not running, it is started.
+;;
+;;
+;;
 ;; Open a file on a running Flatpak sandbox:
 ;;
 ;;     C-x C-f /flatpak:SANDBOX:/path/to/file
@@ -197,6 +209,15 @@ in the remote file name host part will override it."
   :link '(tramp-info-link :tag "Tramp manual" tramp-distrobox-program))
 
 ;;;###tramp-autoload
+(defcustom tramp-encapsule-program "encapsule"
+  "Name of the Encapsule client program."
+  :group 'tramp
+  :version "32.1"
+  :type '(choice (const "encapsule")
+                 (string))
+  :link '(tramp-info-link :tag "Tramp manual" tramp-encapsule-program))
+
+;;;###tramp-autoload
 (defcustom tramp-flatpak-program "flatpak"
   "Name of the Flatpak client program."
   :group 'tramp
@@ -257,6 +278,10 @@ This is for out-of-band connections.")
   "Tramp method name to connect to Distrobox containers.")
 
 ;;;###tramp-autoload
+(defconst tramp-encapsule-method "encapsule"
+  "Tramp method name to connect to Encapsule containers.")
+
+;;;###tramp-autoload
 (defconst tramp-flatpak-method "flatpak"
   "Tramp method name to connect to Flatpak sandboxes.")
 
@@ -280,7 +305,8 @@ The regexp should match at end of buffer."
 ;;;###tramp-autoload
 (defmacro tramp-skeleton-completion-function (method &rest body)
   "Skeleton for `tramp-*-completion-function' with multi-hop support.
-BODY is the backend specific code."
+BODY is the backend specific code.  If there is only one instance
+running for METHOD, it is added to `tramp-default-host-alist'."
   (declare (indent 1) (debug t))
   `(let* ((default-directory
 	   (or (and (member ,method tramp-completion-multi-hop-methods)
@@ -292,12 +318,24 @@ BODY is the backend specific code."
 		      'tramp-login-program)))
 	  (vec (when (tramp-tramp-file-p default-directory)
 		 (tramp-dissect-file-name default-directory)))
-	  non-essential)
-     ;; We don't use connection properties, because this information
-     ;; shouldn't be kept persistently.
-     (with-tramp-file-property
-	 vec (concat "/" ,method ":") "user-host-completions"
-       ,@body)))
+	  (tdha (default-toplevel-value 'tramp-default-host-alist))
+	  non-essential result)
+     (prog1
+	 (setq result
+	       ;; We don't use connection properties, because this
+	       ;; information shouldn't be kept persistently.
+	       (with-tramp-file-property
+		   vec (concat "/" ,method ":") "user-host-completions"
+		 ,@body))
+       ;; Add default host name.
+       (when (member
+	      ,method (list tramp-toolbox-method tramp-distrobox-method
+		            tramp-encapsule-method))
+	 (set-default-toplevel-value
+	  'tramp-default-host-alist
+	  (cons
+	   (list ,method nil (if (length= result 1) (cadar result) ""))
+	   (assoc-delete-all ,method tdha)))))))
 
 ;;;###tramp-autoload
 (defun tramp-container--completion-function (method)
@@ -522,6 +560,26 @@ see its function help for a description of the format."
 				 (rx bol (1+ (not space))
 				     (1+ space) "|" (1+ space)
 				     (group (1+ (not space))) space)
+				 line)
+			    (match-string 1 line)))
+			lines)))
+      (mapcar (lambda (name) (list nil name)) names))))
+
+;;;###tramp-autoload
+(defun tramp-encapsule--completion-function (method)
+  "List Encapsule containers available for connection.
+
+This function is used by `tramp-set-completion-function', please
+see its function help for a description of the format."
+  (tramp-skeleton-completion-function method
+    (when-let* ((raw-list (shell-command-to-string (concat program " list")))
+		(lines (string-lines raw-list 'omit))
+		;; We remove the "encapsule-" prefix from the name.
+		(names (seq-keep
+			(lambda (line)
+			  (when (string-match
+				 (rx bol "encapsule-" (group (1+ (not space)))
+				     (1+ space) "Up" space)
 				 line)
 			    (match-string 1 line)))
 			lines)))
@@ -790,6 +848,27 @@ see its function help for a description of the format."
   (add-to-list
    'tramp-actions-before-shell
    '(tramp-distrobox-no-container-regexp tramp-action-permission-denied)))
+
+;; TODO: Check `tramp-async-args' and `tramp-direct-async'.
+;;;###tramp-autoload
+(defun tramp-enable-encapsule-method ()
+  "Enable connection to Encapsule containers."
+  (add-to-list 'tramp-methods
+	       `(,tramp-encapsule-method
+		 (tramp-login-program ,tramp-encapsule-program)
+		 (tramp-login-args (("enter")
+				    ("%h") ("--user" "%u")
+				    ("--" "%l")))
+		 (tramp-remote-shell ,tramp-default-remote-shell)
+		 (tramp-remote-shell-login ("-l"))
+		 (tramp-remote-shell-args ("-c"))
+		 (tramp-completion-use-cache nil)))
+
+  (add-to-list 'tramp-completion-multi-hop-methods tramp-encapsule-method)
+
+  (tramp-set-completion-function
+   tramp-encapsule-method
+   `((tramp-encapsule--completion-function ,tramp-encapsule-method))))
 
 ;;;###tramp-autoload
 (defun tramp-enable-flatpak-method ()

@@ -545,6 +545,10 @@ output of the lines.
 This connection method accesses WSL containers on MS-Windows.
 
 +++
+*** New optional connection method "encapsule".
+It allows accessing system containers provided by Encapsule.
+
++++
 *** Tramp is more strict now in expanding the tilde "~USER".
 If this isn't possible, an error is raised.  This happens often in test
 functions, which use example file names like "/ssh:host:~user/file.txt".
@@ -611,7 +615,7 @@ weight in the United Kingdom and Ireland.
 *** 'speedbar-easymenu-definition-trailer' is a variable again.
 
 *** New named commands for a few keybindings.
-Specifically:
+
 - 'speedbar-switch-back-to-previous-display-mode' bound to 'r'.
 - 'speedbar-switch-to-quick-buffer-display-mode' bound to 'b'.
 - 'speedbar-switch-to-files-display-mode' bound to 'f'.
@@ -625,16 +629,15 @@ Specifically:
 +++
 *** Support for non-ASCII IMAP search queries.
 Historically, support for non-ASCII search queries relied on
-vendor-specific extensions.  The partial implementation of RFC 9755
-(Bug#81684) adds unified support for arbitrary UTF-8 characters in
-search queries.  The "UTF8=ACCEPT" extension is necessary for this
-to work.
+vendor-specific extensions.  The partial implementation of RFC 9755 adds
+unified support for arbitrary UTF-8 characters in search queries.  The
+"UTF8=ACCEPT" extension is necessary for this to work.
 
 +++
 *** New server variable 'nnimap-native-utf8'.
-If non-'nil', enables native UTF-8 support in nnimap via RFC 9755
-(Bug#81684).  The variable is configurable per server and has no effect
-if the remote IMAP server lacks the "UTF8=ACCEPT" extension.
+If non-nil, enables native UTF-8 support in nnimap via RFC 9755.  The
+variable is configurable per server and has no effect if the remote IMAP
+server lacks the "UTF8=ACCEPT" extension.
 
 ** D-Bus
 
@@ -654,7 +657,7 @@ which the defined analyzer should apply (or a single symbol, as before).
 This makes it easy to specify the same analyzer for multiple functions.
 
 *** New macro 'elisp-scope-define-function-spec'.
-This macro in a declarative alternative to
+This macro is a declarative alternative to
 'elisp-scope-define-function-analyzer'.  It lets you tell Emacs how to
 analyze the arguments of a function by declaring the specification of
 each argument, rather than implementing an analyzer function as you
@@ -668,15 +671,17 @@ warnings during byte compilation upon startup.  Now, the
 native-compilation, in that any ".dir-locals*" files are no longer
 natively compiled.
 
-** Tab-line
+** Tab line
 
 *** New functions to switch between tab groups.
 When the Tab line groups buffers, the user can switch between groups
 with 'tab-line-switch-to-next-group' and
 'tab-line-switch-to-prev-group'.  The default keybindings for these
 functions are:
-  'tab-line-switch-to-next-group' bound to 'C-x <UP>'
-  'tab-line-switch-to-prev-group' bound to 'C-x <DOWN>'
+
+- 'tab-line-switch-to-next-group' bound to 'C-x <UP>'
+- 'tab-line-switch-to-prev-group' bound to 'C-x <DOWN>'
+
 Both functions will automatically switch to the last buffer edited in
 that group.
 
