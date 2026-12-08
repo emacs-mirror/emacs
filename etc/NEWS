@@ -518,6 +518,16 @@ the HTML5 elements.
 The new command 'newsticker-treeview-copy-url', bound to 'w', adds the
 URL of the currently selected item in the list view to the kill ring.
 
+** Info
+
+---
+*** New command to copy the current Info node URL to kill ring.
+
+The new command 'Info-copy-current-node-url', bound to 'W' in
+Info buffers, copies the current Info node URL to the kill ring.
+This command is the web equivalent of the existing command
+'Info-copy-current-node-name', bound to 'w' in Info buffers.
+
 ** Rmail
 
 +++

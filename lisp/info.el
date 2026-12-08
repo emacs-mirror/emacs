@@ -1915,14 +1915,14 @@ of NODENAME; if none is found it then tries a case-insensitive match
     (Info-find-node (if (equal filename "") nil filename)
                     (if (equal nodename "") "Top" nodename) nil strict-case)))
 
-(defun Info-goto-node-web (node)
-  "Use `browse-url' to go to the gnu.org Web server's version of NODE.
-By default, go to the URL corresponding to the current Info node.
-
-This uses `Info-url-for-node' to determine the URL that corresponds to NODE."
-  (interactive (list (Info-read-node-name
-                      "Go to node (default current page): " Info-current-node))
-               Info-mode)
+(defun Info-node-url (node)
+  "Return the URL corresponding to NODE.
+NODE is a short node string such as stored in `Info-current-node.'"
+;; Retrieve the underlying manual name from the Info file name, and then
+;; call `Info-url-for-node' with this manual name and the argument NODE,
+;; to return the URL.  Existing facilities are used, including the
+;; correspondence between Info manuals and their Web URLs established by
+;; `Info-url-alist'.
   (let (filename)
     (string-match "\\s *\\((\\s *\\([^\t)]*\\)\\s *)\\s *\\|\\)\\(.*\\)"
 		  node)
@@ -1939,8 +1939,17 @@ This uses `Info-url-for-node' to determine the URL that corresponds to NODE."
                                                   Info-current-file))))
     (if (equal node "")
         (setq node "Top"))
-    (browse-url-button-open-url
-     (Info-url-for-node (format "(%s)%s" filename node)))))
+    (Info-url-for-node (format "(%s)%s" filename node))))
+
+(defun Info-goto-node-web (node)
+  "Use `browse-url' to go to the gnu.org Web server's version of NODE.
+By default, go to the URL corresponding to the current Info node.
+
+This uses `Info-url-for-node' to determine the URL that corresponds to NODE."
+  (interactive (list (Info-read-node-name
+                      "Go to node (default current page): " Info-current-node))
+               Info-mode)
+  (browse-url-button-open-url (Info-node-url node)))
 
 (defun Info-url-for-node (node)
   "Return the URL corresponding to NODE.
@@ -4415,6 +4424,7 @@ in a new Info buffer."
     ;; `w' for consistency with `dired-copy-filename-as-kill'.
     (define-key map "w" 'Info-copy-current-node-name)
     (define-key map "c" 'Info-copy-current-node-name)
+    (define-key-map "W" 'Info-copy-current-node-url)
     ;; `^' for consistency with `dired-up-directory'.
     (define-key map "^" 'Info-up)
     (define-key map "," 'Info-index-next)
@@ -4663,6 +4673,17 @@ With a zero prefix arg, put the name inside a function call to `info'."
     (kill-new node)
     (message "%s" node)))
 
+(defun Info-copy-current-node-url ()
+  "Copy current Info node URL to kill ring.
+This uses `Info-node-url' to determine the URL that corresponds to NODE.
+See `Info-copy-current-node-name' for the standard node name version."
+  (interactive)
+  (unless Info-current-node
+    (user-error "No current Info node"))
+  (let ((url (Info-node-url Info-current-node)))
+    (kill-new url)
+    (message "%s" url)))
+
 
 ;; Info mode is suitable only for specially formatted data.
 (put 'Info-mode 'mode-class 'special)
@@ -4779,6 +4800,7 @@ Advanced commands:
 1 .. 9	Pick first ... ninth item in node's menu.
 	  Every third `*' is highlighted to help pick the right number.
 \\[Info-copy-current-node-name]	Put name of current Info node in the kill ring.
+\\[Info-copy-current-node-url]	Put URL of current Info node in the kill ring.
 \\[clone-buffer]	Select a new cloned Info buffer in another window.
 \\[universal-argument] \\[info]	Move to new Info file with completion.
 \\[universal-argument] N \\[info]	Select Info buffer with prefix number in the name *info*<N>."
