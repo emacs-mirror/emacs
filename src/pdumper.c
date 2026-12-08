@@ -3045,7 +3045,6 @@ dump_obarray (struct dump_context *ctx, Lisp_Object object)
   const struct Lisp_Obarray *in_oa = XOBARRAY (object);
   struct Lisp_Obarray munged_oa = *in_oa;
   struct Lisp_Obarray *oa = &munged_oa;
-  /* FIXME: make sure igc_header is output */
   START_DUMP_PVEC (ctx, &in_oa->header, struct Lisp_Obarray, out);
   dump_pseudovector_lisp_fields (ctx, &out->header, &oa->header);
   DUMP_FIELD_COPY (out, oa, count);
@@ -6029,7 +6028,8 @@ dump_do_dump_relocation (const uintptr_t dump_base,
 	if (!comp_u->handle)
 	  error ("NULL handle in compilation unit %s", SSDATA (comp_u->file));
 #ifdef HAVE_MPS
-	/* FIXME/igc: needs finalization? */
+	/* symbol_name and native_c_name will be freed by
+	   finalize_subr.  */
 	subr->symbol_name = xstrdup (subr->symbol_name);
 	const char *c_name = xstrdup (subr->native_c_name);
 #else
