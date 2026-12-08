@@ -5247,6 +5247,7 @@ struct dump_memory_map
   void *private;
 };
 
+#ifndef HAVE_MPS
 /* Mark the pages as unneeded, potentially zeroing them, without
    releasing the address space reservation.  */
 static void
@@ -5269,6 +5270,7 @@ dump_discard_mem (void *mem, size_t size)
   (void) mprotect (mem, size, PROT_NONE);
 #endif
 }
+#endif	// HAVE_MPS
 
 static void
 dump_mmap_discard_contents (struct dump_memory_map *map)
