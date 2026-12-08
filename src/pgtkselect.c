@@ -220,7 +220,7 @@ pgtk_own_selection (Lisp_Object selection_name, Lisp_Object selection_value,
 	{
 	  if (SYMBOLP (AREF (targets, i)))
 	    gtargets[ntargets++].target
-	      = xstrdup (SSDATA (SYMBOL_NAME (AREF (targets, i))));
+	      = xlispstrdup (SYMBOL_NAME (AREF (targets, i)));
 	}
 
       gtk_selection_add_targets (FRAME_GTK_WIDGET (f),
@@ -1441,8 +1441,7 @@ lisp_data_to_selection_data (struct pgtk_display_info *dpyinfo,
 	type = QSTRING;
       cs->format = 8;
       cs->size = SBYTES (obj);
-      cs->data = xmalloc (SBYTES (obj) + 1);
-      memcpy (cs->data, SDATA (obj), SBYTES (obj) + 1);
+      cs->data = (unsigned char *) xlispstrdup (obj);
     }
   else if (SYMBOLP (obj))
     {
