@@ -234,6 +234,8 @@ enum
    EMACS_RELOC_LENGTH_BITS = DUMP_OFF_WIDTH - EMACS_RELOC_TYPE_BITS
   };
 
+static_assert (RELOC_EMACS_EMACS_LV < (1 << EMACS_RELOC_TYPE_BITS));
+
 struct emacs_reloc
 {
   ENUM_BF (emacs_reloc_type) type : EMACS_RELOC_TYPE_BITS;
@@ -582,7 +584,7 @@ struct dump_context
 
   /* List of hash tables that have been dumped.  */
   Lisp_Object hash_tables;
-#ifdef HAVE_MPS
+#if defined HAVE_MPS && !defined USE_EPHEMERON_POOL
   /* List of weak hash tables that have been dumped.  */
   Lisp_Object weak_hash_tables;
 #endif
@@ -2832,7 +2834,7 @@ static dump_off
 dump_hash_table_list (struct dump_context *ctx)
 {
   dump_off offset = ctx->offset;
-#ifdef HAVE_MPS
+#if defined HAVE_MPS && !defined USE_EPHEMERON_POOL
   if (!NILP (ctx->hash_tables) || !NILP (ctx->weak_hash_tables))
     offset = dump_object (ctx, CALLN (Fvconcat, ctx->hash_tables, ctx->weak_hash_tables));
 #else
