@@ -515,10 +515,10 @@
 	and without HAVE_MPS. !! Can one change that?
 	(print_preprocess): Use DOHASH for hash tables.
 	(print_vectorlike_unreadable): Change signature, take a
-	print_context argument. Adapt to print_object signature change.
+	print_context argument.  Adapt to print_object signature change.
 	(print_vectorlike_unreadable): Add case for
 	PVEC_MODULE_GLOBAL_REFERENCE
-	(print_vectorlike_unreadable) [HAVE_MPS] && !USE_EPHEMERON_POOL:
+	(print_vectorlike_unreadable) [HAVE_MPS && !USE_EPHEMERON_POOL]:
 	Add case for PVEC_WEAK_HASH_TABLE.
 	(enum print_entry_type, struct print_stack_entry, struct
 	print_stack): Move to lisp.h.
@@ -557,9 +557,9 @@
 	(pgtk_delete_display) [HAVE_MPS]: Use igc_xfree to free
 	touchpoints and dpyinfo.
 
-	* src/pgtkselect.c (pgtk_own_selection): xstrdup string data and
-	xfree later.
-	(lisp_data_to_selection_data): xmalloc and memcpy string data.
+	* src/pgtkselect.c (pgtk_own_selection): xlispstrdup string data
+	and xfree later.
+	(lisp_data_to_selection_data): xlispstrdup string data.
 
 	* src/pgtkmenu.c (menu_highlight_callback): Adapt to using
 	gc_handles for help.
