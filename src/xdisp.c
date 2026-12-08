@@ -500,10 +500,11 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #ifdef HAVE_WINDOW_SYSTEM
 #include TERM_HEADER
 #endif /* HAVE_WINDOW_SYSTEM */
+
 #ifdef HAVE_MPS
-#include "igc.h"
+# include "igc.h"
+# include "pdumper.h"
 #endif
-#include "pdumper.h"
 
 #ifndef FRAME_OUTPUT_DATA
 #define FRAME_OUTPUT_DATA(f) (NULL)

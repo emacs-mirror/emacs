@@ -29,10 +29,10 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "character.h"
 #include "buffer.h"
 #include "window.h"
-#include "pdumper.h"
 
 #ifdef HAVE_MPS
 # include "igc.h"
+# include "pdumper.h"
 #endif
 
 /* Record one cached position found recently by

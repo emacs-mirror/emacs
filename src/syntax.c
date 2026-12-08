@@ -27,10 +27,10 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "syntax.h"
 #include "intervals.h"
 #include "category.h"
-#include "pdumper.h"
 
 #ifdef HAVE_MPS
 # include "igc.h"
+# include "pdumper.h"
 #endif
 
 /* Make syntax table lookup grant data in gl_state.  */

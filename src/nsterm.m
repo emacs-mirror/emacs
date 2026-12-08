@@ -43,7 +43,6 @@ GNUstep port and post-20 update by Adrian Robert (arobert@cogsci.ucsd.edu)
 #include <ftoastr.h>
 
 #include "lisp.h"
-#include "igc.h"
 #include "blockinput.h"
 #include "sysselect.h"
 #include "nsterm.h"
@@ -62,6 +61,10 @@ GNUstep port and post-20 update by Adrian Robert (arobert@cogsci.ucsd.edu)
 #include "buffer.h"
 #include "font.h"
 #include "pdumper.h"
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 #ifdef NS_IMPL_GNUSTEP
 #include "process.h"

@@ -33,7 +33,6 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "blockinput.h"
 #include "xwidget.h"
 #include "dynlib.h"
-#include "pdumper.h"
 
 #ifdef HAVE_MPS
 # include "igc.h"

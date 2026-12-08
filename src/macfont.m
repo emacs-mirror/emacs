@@ -22,7 +22,6 @@ Original author: YAMAMOTO Mitsuharu
 #include <config.h>
 
 #include "lisp.h"
-#include "igc.h"
 #include "dispextern.h"
 #include "frame.h"
 #include "blockinput.h"
@@ -37,6 +36,10 @@ Original author: YAMAMOTO Mitsuharu
 #include "macfont.h"
 #include "macuvs.h"
 #include "pdumper.h"
+
+#ifdef HAVE_MPS
+# include "igc.h"
+#endif
 
 #include <libkern/OSByteOrder.h>
 
