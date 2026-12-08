@@ -178,8 +178,8 @@ static ptrdiff_t find_start_begv;
 static modiff_count find_start_modiff;
 
 
-static Lisp_Object skip_chars (bool, Lisp_Object, Lisp_Object);
-static Lisp_Object skip_syntaxes (bool, Lisp_Object, Lisp_Object);
+static Lisp_Object skip_chars (bool, Lisp_Object, EMACS_INT);
+static Lisp_Object skip_syntaxes (bool, Lisp_Object, EMACS_INT);
 static Lisp_Object scan_lists (EMACS_INT, EMACS_INT, EMACS_INT, bool);
 static void scan_sexps_forward (struct lisp_parse_state *,
                                 ptrdiff_t, ptrdiff_t, ptrdiff_t, EMACS_INT,
@@ -1620,6 +1620,31 @@ instead.  See Info node `(elisp) Word Motion' for details.  */)
   return val == orig_val ? Qt : Qnil;
 }
 
+static Lisp_Object
+skip_chars_common (bool forwardp,
+		   Lisp_Object(*fun)(bool, Lisp_Object, EMACS_INT),
+		   Lisp_Object string, Lisp_Object lim_arg)
+{
+  CHECK_STRING (string);
+
+  EMACS_INT lim;
+  if (NILP (lim_arg))
+    lim = forwardp ? ZV : BEGV;
+  else
+    {
+      lim = fix_position (lim_arg);
+      if (lim > ZV)
+	lim = ZV;
+      else if (lim < BEGV)
+	lim = BEGV;
+    }
+
+  if (forwardp ? (PT >= lim) : (PT <= lim))
+    return make_fixnum (0);
+
+  return fun (forwardp, string, lim);
+}
+
 DEFUN ("skip-chars-forward", Fskip_chars_forward, Sskip_chars_forward, 1, 2, 0,
        doc: /* Move point forward, stopping before a char not in STRING, or at pos LIM.
 STRING is like the inside of a `[...]' in a regular expression
@@ -1632,7 +1657,7 @@ Char classes, e.g. `[:alpha:]', are supported.
 Returns the distance traveled, either zero or positive.  */)
   (Lisp_Object string, Lisp_Object lim)
 {
-  return skip_chars (1, string, lim);
+  return skip_chars_common (true, skip_chars, string, lim);
 }
 
 DEFUN ("skip-chars-backward", Fskip_chars_backward, Sskip_chars_backward, 1, 2, 0,
@@ -1641,7 +1666,7 @@ See `skip-chars-forward' for details.
 Returns the distance traveled, either zero or negative.  */)
   (Lisp_Object string, Lisp_Object lim)
 {
-  return skip_chars (0, string, lim);
+  return skip_chars_common (false, skip_chars, string, lim);
 }
 
 DEFUN ("skip-syntax-forward", Fskip_syntax_forward, Sskip_syntax_forward, 1, 2, 0,
@@ -1652,7 +1677,7 @@ If SYNTAX starts with ^, skip characters whose syntax is NOT in SYNTAX.
 This function returns the distance traveled, either zero or positive.  */)
   (Lisp_Object syntax, Lisp_Object lim)
 {
-  return skip_syntaxes (1, syntax, lim);
+  return skip_chars_common (true, skip_syntaxes, syntax, lim);
 }
 
 DEFUN ("skip-syntax-backward", Fskip_syntax_backward, Sskip_syntax_backward, 1, 2, 0,
@@ -1664,14 +1689,14 @@ This function returns either zero or a negative number, and the absolute value
 of this is the distance traveled.  */)
   (Lisp_Object syntax, Lisp_Object lim)
 {
-  return skip_syntaxes (0, syntax, lim);
+  return skip_chars_common (false, skip_syntaxes, syntax, lim);
 }
 
 static Lisp_Object
-skip_chars (bool forwardp, Lisp_Object string, Lisp_Object lim)
+skip_chars (bool forwardp, Lisp_Object string, EMACS_INT lim)
 {
   int c;
-  char fastmap[0400];
+  char fastmap[0400] = { 0 };
   /* Store the ranges of non-ASCII characters.  */
   int *char_ranges UNINIT;
   int n_char_ranges = 0;
@@ -1687,24 +1712,9 @@ skip_chars (bool forwardp, Lisp_Object string, Lisp_Object lim)
   int len;
   USE_SAFE_ALLOCA;
 
-  CHECK_STRING (string);
-
-  if (NILP (lim))
-    XSETINT (lim, forwardp ? ZV : BEGV);
-  else
-    CHECK_FIXNUM_COERCE_MARKER (lim);
-
-  /* In any case, don't allow scan outside bounds of buffer.  */
-  if (XFIXNUM (lim) > ZV)
-    XSETFASTINT (lim, ZV);
-  if (XFIXNUM (lim) < BEGV)
-    XSETFASTINT (lim, BEGV);
-
   multibyte = (!NILP (BVAR (current_buffer, enable_multibyte_characters))
-	       && (XFIXNUM (lim) - PT != CHAR_TO_BYTE (XFIXNUM (lim)) - PT_BYTE));
+	       && (lim - PT != CHAR_TO_BYTE (lim) - PT_BYTE));
   string_multibyte = SBYTES (string) > SCHARS (string);
-
-  memset (fastmap, 0, sizeof fastmap);
 
   str = SDATA (string);
   size_byte = SBYTES (string);
@@ -1950,13 +1960,13 @@ skip_chars (bool forwardp, Lisp_Object string, Lisp_Object lim)
 
     if (forwardp)
       {
-	endp = (XFIXNUM (lim) == GPT) ? GPT_ADDR : CHAR_POS_ADDR (XFIXNUM (lim));
-	stop = (pos < GPT && GPT < XFIXNUM (lim)) ? GPT_ADDR : endp;
+	endp = (lim == GPT) ? GPT_ADDR : CHAR_POS_ADDR (lim);
+	stop = (pos < GPT && GPT < lim) ? GPT_ADDR : endp;
       }
     else
       {
-	endp = CHAR_POS_ADDR (XFIXNUM (lim));
-	stop = (pos >= GPT && GPT > XFIXNUM (lim)) ? GAP_END_ADDR : endp;
+	endp = CHAR_POS_ADDR (lim);
+	stop = (pos >= GPT && GPT > lim) ? GAP_END_ADDR : endp;
       }
 
     /* This code may look up syntax tables using functions that rely on the
@@ -2114,36 +2124,18 @@ skip_chars (bool forwardp, Lisp_Object string, Lisp_Object lim)
 
 
 static Lisp_Object
-skip_syntaxes (bool forwardp, Lisp_Object string, Lisp_Object lim)
+skip_syntaxes (bool forwardp, Lisp_Object string, EMACS_INT lim)
 {
   int c;
-  unsigned char fastmap[0400];
+  unsigned char fastmap[0400] = { 0 };
   bool negate = 0;
   ptrdiff_t i, i_byte;
   bool multibyte;
   ptrdiff_t size_byte;
   unsigned char *str;
 
-  CHECK_STRING (string);
-
-  if (NILP (lim))
-    XSETINT (lim, forwardp ? ZV : BEGV);
-  else
-    CHECK_FIXNUM_COERCE_MARKER (lim);
-
-  /* In any case, don't allow scan outside bounds of buffer.  */
-  if (XFIXNUM (lim) > ZV)
-    XSETFASTINT (lim, ZV);
-  if (XFIXNUM (lim) < BEGV)
-    XSETFASTINT (lim, BEGV);
-
-  if (forwardp ? (PT >= XFIXNAT (lim)) : (PT <= XFIXNAT (lim)))
-    return make_fixnum (0);
-
   multibyte = (!NILP (BVAR (current_buffer, enable_multibyte_characters))
-	       && (XFIXNUM (lim) - PT != CHAR_TO_BYTE (XFIXNUM (lim)) - PT_BYTE));
-
-  memset (fastmap, 0, sizeof fastmap);
+	       && (lim - PT != CHAR_TO_BYTE (lim) - PT_BYTE));
 
   if (SBYTES (string) > SCHARS (string))
     /* As this is very rare case (syntax spec is ASCII only), don't
@@ -2186,8 +2178,8 @@ skip_syntaxes (bool forwardp, Lisp_Object string, Lisp_Object lim)
 	while (true)
 	  {
 	    p = BYTE_POS_ADDR (pos_byte);
-	    endp = XFIXNUM (lim) == GPT ? GPT_ADDR : CHAR_POS_ADDR (XFIXNUM (lim));
-	    stop = pos < GPT && GPT < XFIXNUM (lim) ? GPT_ADDR : endp;
+	    endp = lim == GPT ? GPT_ADDR : CHAR_POS_ADDR (lim);
+	    stop = pos < GPT && GPT < lim ? GPT_ADDR : endp;
 
 	    do
 	      {
@@ -2218,8 +2210,8 @@ skip_syntaxes (bool forwardp, Lisp_Object string, Lisp_Object lim)
     else
       {
 	p = BYTE_POS_ADDR (pos_byte);
-	endp = CHAR_POS_ADDR (XFIXNUM (lim));
-	stop = pos >= GPT && GPT > XFIXNUM (lim) ? GAP_END_ADDR : endp;
+	endp = CHAR_POS_ADDR (lim);
+	stop = pos >= GPT && GPT > lim ? GAP_END_ADDR : endp;
 
 	if (multibyte)
 	  {
