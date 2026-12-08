@@ -1794,5 +1794,28 @@ The argument names are important."
       (search-forward "c")
       (replace-match "ccc")))))
 
+(ert-deftest with-delayed-message ()
+  ;; `current-message' doesn't work in batch mode :-(
+  (skip-when noninteractive)
+  (pcase-dolist (`(,temp ,sleep ,before ,want-in-body ,want-after)
+                 '((nil 0.1 nil nil nil)
+                   (nil 0.1 "Before" "Before" "Before")
+                   (nil 0.5 nil "Delayed" "Delayed")
+                   (nil 0.5 "Before" "Delayed" "Delayed")
+                   (t 0.1 nil nil nil)
+                   (t 0.1 "Before" "Before" "Before")
+                   (t 0.5 nil "Delayed" nil)
+                   (t 0.5 "Before" "Delayed" "Before")))
+    (ert-info ((symbol-name temp) :prefix "Temporary: ")
+      (ert-info ((number-to-string sleep) :prefix "Sleep for: ")
+        (ert-info ((prin1-to-string before) :prefix "Before: ")
+          (message "Never used")
+          (with-delayed-message (0.3 "Delayed" temp)
+            (message before)
+            (should (equal (current-message) before))
+            (sleep-for sleep)
+            (should (equal (current-message) want-in-body)))
+          (should (equal (current-message) want-after)))))))
+
 (provide 'subr-tests)
 ;;; subr-tests.el ends here

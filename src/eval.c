@@ -1222,7 +1222,8 @@ usage: (while TEST BODY...)  */)
 
 struct funcall_with_delayed_message_data
 {
-  Lisp_Object *message;
+  Lisp_Object *message, before;
+  bool temp, restore;
   struct atimer *timer;
 };
 
@@ -1233,7 +1234,10 @@ with_delayed_message_display (struct atimer *timer)
     = timer->client_data;
   if (data->timer)
     {
+      if (data->temp)
+	data->before = Fcurrent_message ();
       message3 (*data->message);
+      data->restore = true;
       data->timer = NULL;
     }
 }
@@ -1248,18 +1252,24 @@ with_delayed_message_cancel (void *datap)
       cancel_atimer (data->timer);
       data->timer = NULL;
     }
+  if (data->temp && data->restore)
+    message3 (data->before);
 }
 
 DEFUN ("funcall-with-delayed-message",
        Ffuncall_with_delayed_message, Sfuncall_with_delayed_message,
-       3, 3, 0,
+       3, 4, 0,
        doc: /* Like `funcall', but display MESSAGE if FUNCTION takes longer than TIMEOUT.
 TIMEOUT is a number of seconds, and can be an integer or a floating
 point number.
 
 If FUNCTION takes less time to execute than TIMEOUT seconds, MESSAGE
-is not displayed.  */)
-  (Lisp_Object timeout, Lisp_Object message, Lisp_Object function)
+is not displayed.
+
+If TEMP is non-nil, restore the previous message after FUNCTION
+finishes, if any.  */)
+  (Lisp_Object timeout, Lisp_Object message, Lisp_Object function,
+   Lisp_Object temp)
 {
   specpdl_ref count = SPECPDL_INDEX ();
 
@@ -1269,7 +1279,7 @@ is not displayed.  */)
   /* Set up the atimer.  */
   struct timespec interval = dtotimespec (XFLOATINT (timeout));
   struct funcall_with_delayed_message_data data
-    = { .message = &message };
+    = { .message = &message, .temp = ! NILP (temp) };
   data.timer = start_atimer (ATIMER_RELATIVE, interval,
 			     with_delayed_message_display,
 			     &data);

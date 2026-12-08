@@ -7884,13 +7884,16 @@ constant time, but this one has to traverse the whole of OBJECT."
   "Like `progn', but display MESSAGE if BODY takes longer than TIMEOUT seconds.
 The MESSAGE form will be evaluated immediately, but the resulting
 string will be displayed only if BODY takes longer than TIMEOUT seconds.
+If TEMP is non-nil, restore the previous message after BODY finishes,
+if any.
 
-\(fn (TIMEOUT MESSAGE) &rest BODY)"
+\(fn (TIMEOUT MESSAGE &optional TEMP) &rest BODY)"
   (declare (indent 1)
            (debug ((form form) def-body)))
   `(funcall-with-delayed-message ,(car args) ,(cadr args)
                                  (lambda ()
-                                   ,@body)))
+                                   ,@body)
+                                 ,(caddr args)))
 
 (defun function-alias-p (func &optional _noerror)
   "Return nil if FUNC is not a function alias.
