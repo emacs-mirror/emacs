@@ -754,201 +754,212 @@ The value depends on `grep-command', `grep-template',
 	 (defaults (assq nil grep-host-defaults-alist))
          (quot-braces (shell-quote-argument "{}" remote))
          (quot-scolon (shell-quote-argument ";" remote))
+         (hello-file nil)
+         (ensure-hello-file (lambda ()
+                            (or hello-file
+                                (setq hello-file (grep-hello-file)))))
 	 ;; Windows shells need the program file name after the pipe
 	 ;; symbol be quoted if they use forward slashes as directory
 	 ;; separators.
          (quot-xargs-program
           (if (and (memq system-type '(ms-dos windows-nt)) (not remote))
               (format "\"%s\"" xargs-program) xargs-program)))
-    ;; There are different defaults on different hosts.  They must be
-    ;; computed for every host once.
-    (dolist (setting '(grep-command grep-template
-		       grep-use-null-device grep-find-command
-                       grep-use-null-filename-separator
-                       grep-find-template grep-find-use-xargs
-		       grep-highlight-matches))
-      (set setting
-	   (cadr (or (assq setting host-defaults)
-		     (assq setting defaults)))))
+    (unwind-protect
+        (progn
+          ;; There are different defaults on different hosts.  They must be
+          ;; computed for every host once.
+          (dolist (setting '(grep-command grep-template
+		                          grep-use-null-device grep-find-command
+                                          grep-use-null-filename-separator
+                                          grep-find-template grep-find-use-xargs
+		                          grep-highlight-matches))
+            (set setting
+	         (cadr (or (assq setting host-defaults)
+		           (assq setting defaults)))))
 
-    ;; Solaris /usr/bin/grep lacks -E, standardized in POSIX.2-1992!
-    ;; If "grep" lacks -E, try one of the other standard Solaris greps.
-    ;; Only Solaris still has this problem, so do slow checks only there.
-    (when (and (equal grep-program "grep")
-	       (string-match-p "-solaris" system-configuration)
-	       (/= 1 (call-process "grep" nil nil nil "-E x")))
-      (let ((exec-path '("/usr/sfw/bin" "/usr/xpg4/bin")))
-	(when-let* ((g (executable-find "grep")))
-	  (setq grep-program g))))
+          ;; Solaris /usr/bin/grep lacks -E, standardized in POSIX.2-1992!
+          ;; If "grep" lacks -E, try one of the other standard Solaris greps.
+          ;; Only Solaris still has this problem, so do slow checks only there.
+          (when (and (equal grep-program "grep")
+	             (string-match-p "-solaris" system-configuration)
+	             (/= 1 (call-process "grep" nil nil nil "-E x")))
+            (let ((exec-path '("/usr/sfw/bin" "/usr/xpg4/bin")))
+	      (when-let* ((g (executable-find "grep")))
+	        (setq grep-program g))))
 
-    (unless (or (not grep-use-null-device) (eq grep-use-null-device t))
-      (setq grep-use-null-device
-	    (with-temp-buffer
-	      (let ((hello-file (grep-hello-file)))
-                (prog1
-		    (not
-		     (and (if grep-command
-			      ;; `grep-command' is already set, so
-			      ;; use that for testing.
+          (unless (or (not grep-use-null-device) (eq grep-use-null-device t))
+            (setq grep-use-null-device
+	          (with-temp-buffer
+	            (let ((hello-file (funcall ensure-hello-file)))
+                      (not
+		       (and (if grep-command
+			        ;; `grep-command' is already set, so
+			        ;; use that for testing.
+			        (grep-probe
+                                 grep-command
+			         `(nil t nil "^Copyright"
+                                       ,(file-local-name hello-file))
+			         #'process-file-shell-command)
+			      ;; otherwise use `grep-program'
 			      (grep-probe
-                               grep-command
-			       `(nil t nil "^Copyright"
-                                     ,(file-local-name hello-file))
-			       #'process-file-shell-command)
-			    ;; otherwise use `grep-program'
-			    (grep-probe
-                             grep-program
-			     `(nil t nil "-nH" "^Copyright"
-                                   ,(file-local-name hello-file))))
-		          (progn
-			    (goto-char (point-min))
-			    (looking-at
-			     (concat (regexp-quote (file-local-name hello-file))
-				     ":[0-9]+:Copyright")))))
-                  (when (file-remote-p hello-file) (delete-file hello-file)))))))
-
-    (when (eq grep-use-null-filename-separator 'auto-detect)
-      (setq grep-use-null-filename-separator
-            (with-temp-buffer
-              (let* ((hello-file (grep-hello-file))
-                     (args `("--null" "-ne" "^Copyright"
-                             ,(file-local-name hello-file))))
-                (if grep-use-null-device
-                    (setq args (append args (list (null-device))))
-                  (push "-H" args))
-                (prog1
-                    (and (grep-probe grep-program `(nil t nil ,@args))
-                         (progn
-                           (goto-char (point-min))
-                           (looking-at
-                            (concat (regexp-quote (file-local-name hello-file))
-                                    "\0[0-9]+:Copyright"))))
-                  (when (file-remote-p hello-file) (delete-file hello-file)))))))
-
-    (when (eq grep-highlight-matches 'auto-detect)
-      (setq grep-highlight-matches
-	    (with-temp-buffer
-              ;; The "grep --help" exit status varies; pay no attention to it.
-              (grep-probe grep-program '(nil t nil "--help"))
-	      (goto-char (point-min))
-	      (and (let ((case-fold-search nil))
-                     (re-search-forward (rx "--color" (not (in "a-z"))) nil t))
-	           ;; Windows and DOS pipes fail `isatty' detection in Grep.
-		   (if (memq system-type '(windows-nt ms-dos))
-		       'always 'auto)))))
-
-    (unless (and grep-command grep-find-command
-		 grep-template grep-find-template)
-      (let ((grep-options
-	     (concat (if grep-use-null-device "-n" "-nH")
-                     (if grep-use-null-filename-separator " --null")
-                     (when (grep-probe grep-program
-                                       `(nil nil nil "-e" "foo" ,(null-device))
-                                       nil 1)
-                       " -e"))))
-	(unless grep-command
-	  (setq grep-command
-		(format "%s %s %s " grep-program
-                        (or
-                         (and grep-highlight-matches
-                              (grep-probe
                                grep-program
-                               `(nil nil nil "--color" "x" ,(null-device))
-                               nil 1)
-                              (if (eq grep-highlight-matches 'always)
-                                  "--color=always" "--color=auto"))
-                         "")
-                        grep-options)))
-	(unless grep-template
-	  (setq grep-template
-		(format "%s <X> <C> %s <R> <F>" grep-program grep-options)))
-	(unless grep-find-use-xargs
-	  (setq grep-find-use-xargs
-		(cond
-                 ;; For performance, we want:
-                 ;; A. Run grep on batches of files (instead of one grep per file)
-                 ;; B. If the directory is large and we need multiple batches,
-                 ;;    run find in parallel with a running grep.
-                 ;; "find | xargs grep" gives both A and B
-		 ((and
-                   (not (eq system-type 'windows-nt))
-		   (grep-probe
-                    find-program `(nil nil nil ,(null-device) "-print0"))
-		   (grep-probe xargs-program '(nil nil nil "-0" "echo")))
-		  'gnu)
-                 ;; "find -exec {} +" gives A but not B
-		 ((grep-probe find-program
-			      `(nil nil nil ,(null-device) "-exec" "echo"
-				    "{}" "+"))
-		  'exec-plus)
-                 ;; "find -exec {} ;" gives neither A nor B.
-		 (t
-		  'exec))))
-	(unless grep-find-command
-	  (setq grep-find-command
-		(cond ((eq grep-find-use-xargs 'gnu)
-		       (format "%s . -type f -print0 | %s -0 %s"
-			       find-program quot-xargs-program grep-command))
-		      ((eq grep-find-use-xargs 'gnu-sort)
-		       (format "%s . -type f -print0 | sort -z | %s -0 %s"
-			       find-program quot-xargs-program grep-command))
-		      ((memq grep-find-use-xargs '(exec exec-plus))
-		       (let ((cmd0 (format "%s . -type f -exec %s"
-					   find-program grep-command))
-			     (null (if grep-use-null-device
-				       (format "%s " (null-device))
-				     "")))
-			 (cons
-			  (if (eq grep-find-use-xargs 'exec-plus)
-			      (format "%s %s%s +" cmd0 null quot-braces)
-			    (format "%s %s %s%s"
-                                    cmd0 quot-braces null quot-scolon))
-			  (1+ (length cmd0)))))
-		      (t
-		       (format "%s . -type f -print | %s %s"
-			       find-program quot-xargs-program grep-command)))))
-	(unless grep-find-template
-	  (setq grep-find-template
-		(let ((gcmd (format "%s <C> %s <R>"
-				    grep-program grep-options))
-		      (null (if grep-use-null-device
-                                (format "%s " (null-device))
-                              "")))
-                  (cond ((eq grep-find-use-xargs 'gnu)
-                         (format "%s -H <D> <X> -type f <F> -print0 | %s -0 %s"
-                                 find-program quot-xargs-program gcmd))
-                        ((eq grep-find-use-xargs 'gnu-sort)
-                         (format "%s -H <D> <X> -type f <F> -print0 | sort -z | %s -0 %s"
-                                 find-program quot-xargs-program gcmd))
-                        ((eq grep-find-use-xargs 'exec)
-                         (format "%s -H <D> <X> -type f <F> -exec %s %s %s%s"
-                                 find-program gcmd quot-braces null quot-scolon))
-                        ((eq grep-find-use-xargs 'exec-plus)
-                         (format "%s -H <D> <X> -type f <F> -exec %s %s%s +"
-                                 find-program gcmd null quot-braces))
-                        (t
-                         (format "%s -H <D> <X> -type f <F> -print | %s %s"
-                                 find-program quot-xargs-program gcmd))))))
+			       `(nil t nil "-nH" "^Copyright"
+                                     ,(file-local-name hello-file))))
+		            (progn
+			      (goto-char (point-min))
+			      (looking-at
+			       (concat (regexp-quote (file-local-name hello-file))
+				       ":[0-9]+:Copyright")))))))))
 
-        (setq grep-quoting-style (and remote 'posix))))
+          (when (eq grep-use-null-filename-separator 'auto-detect)
+            (setq grep-use-null-filename-separator
+                  (with-temp-buffer
+                    (let* ((hello-file (funcall ensure-hello-file))
+                           (args `("--null" "-ne" "^Copyright"
+                                   ,(file-local-name hello-file))))
+                      (if grep-use-null-device
+                          (setq args (append args (list (null-device))))
+                        (push "-H" args))
+                      (and (grep-probe grep-program `(nil t nil ,@args))
+                           (progn
+                             (goto-char (point-min))
+                             (looking-at
+                              (concat (regexp-quote (file-local-name hello-file))
+                                      "\0[0-9]+:Copyright"))))))))
 
-    ;; Save defaults for this host.
-    (setq grep-host-defaults-alist
-	  (delete (assq host-id grep-host-defaults-alist)
-		  grep-host-defaults-alist))
-    (add-to-list
-     'grep-host-defaults-alist
-     (cons host-id
-	   `((grep-command ,grep-command)
-	     (grep-template ,grep-template)
-	     (grep-use-null-device ,grep-use-null-device)
-	     (grep-find-command ,grep-find-command)
-	     (grep-find-template ,grep-find-template)
-	     (grep-use-null-filename-separator
-	      ,grep-use-null-filename-separator)
-	     (grep-find-use-xargs ,grep-find-use-xargs)
-	     (grep-highlight-matches ,grep-highlight-matches)
-             (grep-quoting-style ,grep-quoting-style))))))
+          (when (eq grep-highlight-matches 'auto-detect)
+            (setq grep-highlight-matches
+	          (with-temp-buffer
+                    ;; The "grep --help" exit status varies; pay no attention to it.
+                    (grep-probe grep-program '(nil t nil "--help"))
+	            (goto-char (point-min))
+	            (and (let ((case-fold-search nil))
+                           (re-search-forward (rx "--color" (not (in "a-z"))) nil t))
+	                 ;; Windows and DOS pipes fail `isatty' detection in Grep.
+		         (if (memq system-type '(windows-nt ms-dos))
+		             'always 'auto)))))
+
+          (unless (and grep-command grep-find-command
+		       grep-template grep-find-template)
+            (let ((grep-options
+	           (concat (if grep-use-null-device "-n" "-nH")
+                           (if grep-use-null-filename-separator " --null")
+                           (when (grep-probe
+                                  grep-program
+                                  `(nil nil nil "-e" "^Copyright"
+                                        ,(file-local-name (funcall ensure-hello-file))))
+                             " -e"))))
+	      (unless grep-command
+	        (setq grep-command
+		      (format "%s %s %s " grep-program
+                              (or
+                               (and grep-highlight-matches
+                                    (grep-probe
+                                     grep-program
+                                     `(nil nil nil "--color" "^Copyright"
+                                           ,(file-local-name (funcall ensure-hello-file))))
+                                    (if (eq grep-highlight-matches 'always)
+                                        "--color=always" "--color=auto"))
+                               "")
+                              grep-options)))
+	      (unless grep-template
+	        (setq grep-template
+		      (format "%s <X> <C> %s <R> <F>" grep-program grep-options)))
+	      (unless grep-find-use-xargs
+	        (setq grep-find-use-xargs
+		      (cond
+                       ;; For performance, we want:
+                       ;; A. Run grep on batches of files (instead of one grep per file)
+                       ;; B. If the directory is large and we need multiple batches,
+                       ;;    run find in parallel with a running grep.
+                       ;; "find | xargs grep" gives both A and B
+		       ((and
+                         (not (eq system-type 'windows-nt))
+		         (grep-probe find-program
+                                     `(nil nil nil
+                                           ,(file-local-name (funcall ensure-hello-file))
+                                           "-print0"))
+		         (grep-probe xargs-program '(nil nil nil "-0" "echo")))
+		        'gnu)
+                       ;; "find -exec {} +" gives A but not B
+		       ((grep-probe find-program
+			            `(nil nil nil
+                                          ,(file-local-name (funcall ensure-hello-file))
+                                          "-exec" "echo" "{}" "+"))
+		        'exec-plus)
+                       ;; "find -exec {} ;" gives neither A nor B.
+		       (t
+		        'exec))))
+	      (unless grep-find-command
+	        (setq grep-find-command
+		      (cond ((eq grep-find-use-xargs 'gnu)
+		             (format "%s . -type f -print0 | %s -0 %s"
+			             find-program quot-xargs-program grep-command))
+		            ((eq grep-find-use-xargs 'gnu-sort)
+		             (format "%s . -type f -print0 | sort -z | %s -0 %s"
+			             find-program quot-xargs-program grep-command))
+		            ((memq grep-find-use-xargs '(exec exec-plus))
+		             (let ((cmd0 (format "%s . -type f -exec %s"
+					         find-program grep-command))
+			           (null (if grep-use-null-device
+				             (format "%s " (null-device))
+				           "")))
+			       (cons
+			        (if (eq grep-find-use-xargs 'exec-plus)
+			            (format "%s %s%s +" cmd0 null quot-braces)
+			          (format "%s %s %s%s"
+                                          cmd0 quot-braces null quot-scolon))
+			        (1+ (length cmd0)))))
+		            (t
+		             (format "%s . -type f -print | %s %s"
+			             find-program quot-xargs-program grep-command)))))
+	      (unless grep-find-template
+	        (setq grep-find-template
+		      (let ((gcmd (format "%s <C> %s <R>"
+				          grep-program grep-options))
+		            (null (if grep-use-null-device
+                                      (format "%s " (null-device))
+                                    "")))
+                        (cond ((eq grep-find-use-xargs 'gnu)
+                               (format "%s -H <D> <X> -type f <F> -print0 | %s -0 %s"
+                                       find-program quot-xargs-program gcmd))
+                              ((eq grep-find-use-xargs 'gnu-sort)
+                               (format "%s -H <D> <X> -type f <F> -print0 | sort -z | %s -0 %s"
+                                       find-program quot-xargs-program gcmd))
+                              ((eq grep-find-use-xargs 'exec)
+                               (format "%s -H <D> <X> -type f <F> -exec %s %s %s%s"
+                                       find-program gcmd quot-braces null quot-scolon))
+                              ((eq grep-find-use-xargs 'exec-plus)
+                               (format "%s -H <D> <X> -type f <F> -exec %s %s%s +"
+                                       find-program gcmd null quot-braces))
+                              (t
+                               (format "%s -H <D> <X> -type f <F> -print | %s %s"
+                                       find-program quot-xargs-program gcmd))))))
+
+              (setq grep-quoting-style (and remote 'posix))))
+
+          ;; Save defaults for this host.
+          (setq grep-host-defaults-alist
+	        (delete (assq host-id grep-host-defaults-alist)
+		        grep-host-defaults-alist))
+          (add-to-list
+           'grep-host-defaults-alist
+           (cons host-id
+	         `((grep-command ,grep-command)
+	           (grep-template ,grep-template)
+	           (grep-use-null-device ,grep-use-null-device)
+	           (grep-find-command ,grep-find-command)
+	           (grep-find-template ,grep-find-template)
+	           (grep-use-null-filename-separator
+	            ,grep-use-null-filename-separator)
+	           (grep-find-use-xargs ,grep-find-use-xargs)
+	           (grep-highlight-matches ,grep-highlight-matches)
+                   (grep-quoting-style ,grep-quoting-style)))))
+
+      ;; Delete the temporary file if it was created while probing
+      (when (and hello-file
+                 (file-remote-p hello-file))
+        (delete-file hello-file)))))
 
 (defun grep-tag-default ()
   (or (and transient-mark-mode mark-active
@@ -1389,10 +1400,14 @@ command before it's run."
 	(unless (or (not grep-use-directories-skip)
                     (eq grep-use-directories-skip t))
 	  (setq grep-use-directories-skip
-		(grep-probe grep-program
-			  `(nil nil nil "--directories=skip" "foo"
-				,(null-device))
-			  nil 1)))
+		(let ((hello-file (grep-hello-file)))
+                  (unwind-protect
+                      (grep-probe
+                       grep-program
+		       `(nil nil nil "--directories=skip" "^Copyright"
+			     ,(file-local-name hello-file)))
+                    (when (file-remote-p hello-file)
+                      (delete-file hello-file))))))
 	(setq command (grep-expand-template
 		       grep-template
 		       regexp
