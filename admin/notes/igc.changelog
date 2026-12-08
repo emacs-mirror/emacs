@@ -584,12 +584,17 @@
 	4a25ed300fec579f8fc75a53edbd9a6f74e2d44f in master by Paul Eggert.
 	(dump_igc_check_object_starts, dump_igc_start_obj)
 	(dump_igc_finish_obj) [HAVE_MPS]: New functions.
+	(ADDR_OF_GC_HEADER): New macro with different implemenations
+	depending on HAVE_MPS.
+	(cons_gc_header, pvec_gc_header, interval_gc_header)
+	(string_gc_header, itree_node_gc_header, float_gc_header)
+	(blv_gc_header, symbol_gc_header): New function
 	(dump_object_start_1, dump_object_finish_1): New functions.
 	(dump_object_start, dump_object_finish): Change signature, call
 	them and call dump_igc_start_obj and dump_igc_finish_obj if
 	HAVE_MPS.
-	(dump_enqueue_object): Reformat a function call.
-	(dump_fixup_type) [HAVE_MPS]: Add DUMP_FIXUP_CHARSET_CODE_SPACE_MASK.
+	(enum dump_fixup_type) [HAVE_MPS]: Add
+	DUMP_FIXUP_CHARSET_CODE_SPACE_MASK.
 	(dump_object_start_pseudovector): vectorlike_header is now a
 	struct, adapt to new signature of dump_object_start.
 	(START_DUMP_PVEC): vectorlike_header is now a struct.  Zero output
@@ -599,7 +604,10 @@
 	(dump_interval_tree): Ditto.
 	(dump_string): Ditto.
 	(dump_marker) [HAVE_MPS]: Adapt to changes in markers for igc.
-	(dump_interval_node): Adapt call to dump_start_object to new signature.
+	(dump_interval_node): Adapt call to dump_start_object to new
+	signature.
+	(dump_field_finalizer_ref) [HAVE_MPS]: Don't define.
+	(dump_finalizer) [HAVE_MPS]: Skip next and prev fields.
 	(dump_bignum) [HAVE_MPS]: Adapt call to dump_start_object to new
 	signature.
 	(dump_bignum): Return result of finish_dump_pvec.
@@ -620,19 +628,19 @@
 	(dump_obarray_buckets): Ditto.
 	(dump_obarray_buckets): New function.
 	(dump_obarray): Make sure igc_header is output.
-	(dump_buffer): Likewise.  !!  I think.
+	(dump_buffer): Likewise.
 	(dump_buffer): Push RELOC_BUFFER.
 	(dump_buffer) [HAVE_MPS]: Dump_own_text.markers differently.
 	(dump_bool_vector) [HAVE_MPS]: dump_igc_start/finish_obj.
 	(dump_subr): Adapt call to dump_start_object to new signature.
 	(dump_subr): Use dump_field_lv for command_modes.
-	(dump_vectorlike) [HAVE_MPS] && !USE_EPHEMERON_POOL: Add case for
+	(dump_vectorlike) [HAVE_MPS && !USE_EPHEMERON_POOL]: Add case for
 	PVEC_WEAK_HASH_TABLE.
-	(dump_vectorlike): Add case for PVEC_MODULE_GLOBAL_REFERENCE.  Use
-	snprintf instead of sprintf.
+	(dump_vectorlike): Add case for PVEC_MODULE_GLOBAL_REFERENCE.
 	(dump_charset): Use dump_object_start/finish_1.  Call
 	dump_igc_start/finish_obj explicitly if HAVE_MPS.  Push a
 	RELOC_CHARSET_TABLE.
+	(dump_finalizer_list_head_ptr) [HAVE_MPS]: Don't define.
 	(dump_cold_string) [HAVE_MPS]: Implementation for igc.  Call
 	dump_igc_finish_obj.
 	(dump_cold_charset) [HAVE_MPS]: Implementation for igc.
@@ -662,7 +670,7 @@
 	(dump_map_file_w32) [HAVE_MPS]: Ditto.
 	(dump_map_file_posix) [HAVE_MPS]: Ditto.
 	(dump_map_file) [HAVE_MPS]: Ditto.
-	(dump_discard_mem): Make externally visible.
+	(dump_discard_mem) [HAVE_MPS]: Ditto.
 	(dump_mmap_discard_contents) [HAVE_MPS]: Do nothing because MPS
 	doesn't use mmap.
 	(dump_mm_heap_cb_release) [HAVE_MPS]: Don't define.
@@ -673,7 +681,7 @@
 	(dump_do_dump_relocation) [HAVE_MPS]: Add cases for RELOC_BIGNUM,
 	RELOC_BUFFER, RELOC_CHARSET_CODE_SPACE_MASK, RELOC_CHARSET_TABLE.
 	(pdumper_load) [HAVE_MPS]: Call igc_on_pdump_loaded.
-	(pdumper_load) [HAVE_MPS] && !USE_EPHEMERON_POOL: Call
+	(pdumper_load) [HAVE_MPS && !USE_EPHEMERON_POOL]: Call
 	weak_hash_table_thaw.
 
 	* src/pdumper.h (struct pdumper_object_it) [HAVE_MPS]: New struct.
