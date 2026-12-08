@@ -7889,7 +7889,7 @@ if any.
 
 \(fn (TIMEOUT MESSAGE &optional TEMP) &rest BODY)"
   (declare (indent 1)
-           (debug ((form form) def-body)))
+           (debug ((form form &optional form) def-body)))
   `(funcall-with-delayed-message ,(car args) ,(cadr args)
                                  (lambda ()
                                    ,@body)
