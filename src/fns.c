@@ -1756,29 +1756,20 @@ internal_nthcdr (Lisp_Object n, Lisp_Object list, bool check_dotted)
      and any counting error is fixed up later.  */
   EMACS_INT large_num = EMACS_INT_MAX;
 
-  EMACS_INT num;
-  if (FIXNUMP (n))
-    {
-      num = XFIXNUM (n);
+  EMACS_INT num = (FIXNUMP (n) ? XFIXNUM (n)
+		   : mpz_sgn (*xbignum_val (n)) < 0 ? 0 : large_num);
 
-      /* Speed up small lists by omitting circularity and quit checking.  */
-      if (num <= SMALL_LIST_LEN_MAX)
-	{
-	  for (; 0 < num; num--, tail = XCDR (tail))
-	    if (! CONSP (tail))
-	      {
-		if (check_dotted)
-		  CHECK_LIST_END (tail, list);
-		return Qnil;
-	      }
-	  return tail;
-	}
-    }
-  else
+  /* Speed up for small NUM by omitting circularity and quit checking.  */
+  if (num <= SMALL_LIST_LEN_MAX)
     {
-      if (mpz_sgn (*xbignum_val (n)) < 0)
-	return tail;
-      num = large_num;
+      for (; 0 < num; num--, tail = XCDR (tail))
+	if (! CONSP (tail))
+	  {
+	    if (check_dotted)
+	      CHECK_LIST_END (tail, list);
+	    return Qnil;
+	  }
+      return tail;
     }
 
   EMACS_INT tortoise_num = num;
