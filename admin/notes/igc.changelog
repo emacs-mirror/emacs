@@ -212,12 +212,12 @@
 	(make_blv) [HAVE_MPS]: Use igc_make_blv.
 	(syms_of_data): DEFSYM Qmodule_global_reference.
 
-	* src/dbusbind.c (Fdbus__init_bus) [HAVE_MPS]: Use a gc-handle for
+	* src/dbusbind.c (Fdbus__init_bus): Use a gc-handle for
 	the data argument to callbacks.
-	(xd_read_queued_messages) [HAVE_MPS]: Use the value of the
+	(xd_read_queued_messages): Use the value of the
 	gc-handle as key to find the bus.
-	(xd_free_gc_handle) [HAVE_MPS]: New function.
-	(xd_close_bus) [HAVE_MPS]: Unref the connection after closing it.
+	(xd_free_gc_handle): New function.
+	(xd_close_bus): Unref the connection after closing it.
 
 	* src/dired.c (directory_files_internal): Use unbind_discard_to.
 
@@ -866,7 +866,6 @@
 
 	* src/process.h (GCALIGNED_STRUCT): vectorlike_header is now a
 	struct.
-	(struct Lisp_Process) [HAVE_GNUTLS]: Add member gnutls_proc.
 
 	* src/process.c (Fmake_pipe_process): Use unbing_discard_to.
 	(Fmake_serial_process, connect_network_socket)
