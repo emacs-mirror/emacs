@@ -3663,9 +3663,10 @@ igc_root_create_ambig (void *start, void *end, const char* label)
 }
 
 void
-igc_root_create_exact (Lisp_Object *start, Lisp_Object *end)
+igc_root_create_exact (Lisp_Object *start, Lisp_Object *end,
+		       const char *label)
 {
-  root_create_exact (global_igc, start, end, scan_exact, "exact");
+  root_create_exact (global_igc, start, end, scan_exact, label);
 }
 
 static void

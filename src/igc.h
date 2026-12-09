@@ -139,7 +139,8 @@ void igc_on_alloc_main_thread_bc (void);
 void igc_on_staticpros_complete (void);
 void igc_collect (bool incremental);
 void igc_root_create_ambig (void *start, void *end, const char *debug_name);
-void igc_root_create_exact (Lisp_Object *start, Lisp_Object *end);
+void igc_root_create_exact (Lisp_Object *start, Lisp_Object *end,
+			    const char *label);
 void igc_root_create_exact_ptr2 (void *var_addr, const char *label);
 #define igc_root_create_exact_ptr(var_addr) \
   igc_root_create_exact_ptr2 ((var_addr), "" #var_addr)
