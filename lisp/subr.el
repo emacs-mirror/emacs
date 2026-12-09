@@ -329,7 +329,7 @@ value of last one, or nil if there are none."
 Evaluate CONDITION at macro-expansion time.  If it is non-nil,
 expand the macro to evaluate all BODY forms sequentially and return
 the value of the last one, or nil if there are none."
-  (declare (indent 1) (debug t))
+  (declare (indent 1) (debug (sexp &rest sexp)))
   (if body
       (if (eval condition lexical-binding)
           (cons 'progn body)
@@ -353,7 +353,7 @@ value of last one, or nil if there are none."
 Evaluate CONDITION at macro-expansion time.  If it is nil,
 expand the macro to evaluate all BODY forms sequentially and return
 the value of the last one, or nil if there are none."
-  (declare (indent 1) (debug t))
+  (declare (indent 1) (debug (sexp &rest sexp)))
   (if body
       (if (eval condition lexical-binding)
           nil
@@ -464,7 +464,7 @@ Otherwise, return result of last form in BODY.
 
 CONDITION can also be a list of error conditions.
 The CONDITION argument is not evaluated.  Do not quote it."
-  (declare (debug t) (indent 1))
+  (declare (debug (sexp body)) (indent 1))
   (cond
    ((and (eq (car-safe condition) 'quote)
          (cdr condition) (null (cddr condition)))
@@ -8093,7 +8093,7 @@ HANDLERs can either transfer the control via a non-local exit,
 or return normally.  If a handler returns normally, the search for an
 error handler continues from where it left off."
   ;; FIXME: Completion support as in `condition-case'?
-  (declare (indent 1) (debug ((&rest (sexp form)) body)))
+  (declare (indent 1) (debug ((&rest (sexp form)) def-body)))
   (let ((args '()))
     (dolist (cond+handler handlers)
       (let ((handler (car (cdr cond+handler)))
