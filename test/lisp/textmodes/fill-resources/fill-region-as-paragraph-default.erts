@@ -115,3 +115,30 @@ abc def.
 =-=
 abc def. あいうえお。
 =-=-=
+
+Name: fill-region-as-paragraph-default - overshoot with wide characters (bug#3234)
+Code:
+  (lambda ()
+    (setq-local fill-column 10)
+    (fill-region-as-paragraph-default (point-min) (point-max)))
+
+=-=
+あいxうえおかきくけこ
+=-=
+あいxうえ
+おかきくけ
+こ
+=-=-=
+
+Name: fill-region-as-paragraph-default - overshoot with a wide character at end of paragraph (bug#82393)
+Code:
+  (lambda ()
+    (setq-local fill-column 5)
+    (fill-region-as-paragraph-default (point-min) (point-max)))
+
+=-=
+ABCD我
+=-=
+ABCD
+我
+=-=-=
