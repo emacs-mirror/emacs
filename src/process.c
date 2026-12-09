@@ -319,8 +319,6 @@ static Lisp_Object Vprocess_alist;
 static int proc_buffered_char[FD_SETSIZE];
 
 /* Table of `struct coding-system' for each process.  */
-/* FIXME/igc: this is a large structure containing only a few MPS
-   references, and never freed after allocation.  Use exact refs.  */
 static struct coding_system *proc_decode_coding_system[FD_SETSIZE];
 static struct coding_system *proc_encode_coding_system[FD_SETSIZE];
 

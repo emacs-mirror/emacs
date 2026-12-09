@@ -2032,6 +2032,9 @@ scan_xg_pending_quit_event (mps_ss_t ss, void *start, void *end,
 /* We scan coding_systems ambiguously because that makes fixing the
    cs->source field simpler.  The disadvantage is that more objects get
    pinned.  */
+/* FIXME: Stop relying on interior pointer pinnning.  Pin the object
+   referenced by cs->source in some other way so that we don't have to
+   fix it here and can scan the rest at RankEXACT.  */
 static mps_res_t
 scan_coding_system (mps_ss_t ss, void *start, void *end,
 		    void *closure)
