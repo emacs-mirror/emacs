@@ -859,10 +859,13 @@
 	(trace_equal) [HAVE_MPS]: Don't test with Ffunction_equal.
 	(trace_hash) [HAVE_MPS]: Hash differently using the fact that
 	things are pinned.
+	(profiler_cpu_interval): Change type to EMACS_INT to avoid
+	a staticpro.
 	(setup_cpu_timer) [HAVE_MPS]: Call igc_switch_specpdl_rank.
-	(Fprofiler_cpu_stop) [HAVE_MPS]:  Call igc_switch_specpdl_rank.
+	(Fprofiler_cpu_stop) [HAVE_MPS]: Call igc_switch_specpdl_rank.
+	Unbox sampling_interval.
+	(Fprofiler_cpu_log): Box profiler_cpu_interval.
 	(mark_profiler) [HAVE_MPS]: Don't define.
-	(syms_of_profiler): staticpro profiler_cpu_internal.
 
 	* src/process.h (GCALIGNED_STRUCT): vectorlike_header is now a
 	struct.
