@@ -828,14 +828,14 @@
 
 	* src/sysdep.c (read_commit_limit) [HAVE_MPS]: New function.
 
-	* src/syntax.c (uninitialized_interval) [HAVE_MPS]: Define
-	differently for MPS and old GC. !! Why?
+	* src/syntax.c (uninitialized_interval): Define differently so
+	that it's word aligned.
 	(protect_global_intervals) [HAVE_MPS]: New function.
 	(syms_of_syntax) [HAVE_MPS]: Call protect_global_intervals.
 
 	* src/sort.c (merge_markmem) [HAVE_MPS]: Empty function body.
 	(cleanup_mem) [HAVE_MPS]: Use igc_xfree instead of xfree.
-	(merge_getmem) [HAVE_MPS]: Ditto.  Use igc_xzalloc_ambig for keys
+	(merge_getmem) [HAVE_MPS]: Ditto.  Use igc_xalloc_lisp for keys
 	and allocated_bytes.
 
 	* src/sfntfont.c (sfnt_enum_font_1) [HAVE_MPS]: Alloc
