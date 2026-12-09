@@ -28,9 +28,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "keyboard.h"
 #include "pdumper.h"
 #include "process.h"
-#ifdef HAVE_MPS
 #include "gc-handles.h"
-#endif
 
 #ifndef O_RDONLY
 /* WINDOWSNT.  */
@@ -1129,14 +1127,12 @@ xd_toggle_watch (DBusWatch *watch, void *data)
     xd_remove_watch (watch, data);
 }
 
-#ifdef HAVE_MPS
 static void
 xd_free_gc_handle (void *data)
 {
   gc_handle gch = data;
   free_gc_handle (gch);
 }
-#endif
 
 /* Close connection to D-Bus BUS.  */
 static void
@@ -1166,10 +1162,8 @@ xd_close_bus (Lisp_Object bus)
       XD_DEBUG_MESSAGE ("Close connection to bus %s",
 			XD_OBJECT_TO_STRING (bus));
       dbus_connection_close (connection);
-#ifdef HAVE_MPS
       /* without this, xd_free_gc_handle doesn't get called  */
       dbus_connection_unref (connection);
-#endif
 
       xd_registered_buses = Fdelete (val, xd_registered_buses);
     }
@@ -1280,23 +1274,13 @@ this connection to those buses.  */)
 
       /* Add the watch functions.  We pass also the bus as data, in
 	 order to distinguish between the buses in xd_remove_watch.  */
-#ifdef HAVE_MPS
       gc_handle gch = gc_handle_for (bus);
-#endif
       if (!dbus_connection_set_watch_functions (connection,
 						xd_add_watch,
 						xd_remove_watch,
 						xd_toggle_watch,
-#ifdef HAVE_MPS
 						gch,
-						xd_free_gc_handle
-#else
-						XD_KEYWORDP (bus)
-						? (void *) XSYMBOL (bus)
-						: (void *) XSTRING (bus),
-						NULL
-#endif
-					       ))
+						xd_free_gc_handle))
 	XD_SIGNAL1 (build_string ("Cannot add watch functions"));
 
       /* Add bus to list of registered buses.  */
@@ -1998,22 +1982,15 @@ xd_read_queued_messages (int fd, void *data)
   Lisp_Object bus = Qnil;
   Lisp_Object key;
 
-#ifdef HAVE_MPS
   gc_handle gch = data;
   Lisp_Object key2 = gc_handle_value (gch);
-#endif
 
   /* Find bus related to fd.  */
   if (data != NULL)
     while (!NILP (busp))
       {
 	key = CAR_SAFE (CAR_SAFE (busp));
-#ifdef HAVE_MPS
 	if (EQ (key, key2))
-#else
-	if ((XD_KEYWORDP (key) && XSYMBOL (key) == data)
-	    || (STRINGP (key) && XSTRING (key) == data))
-#endif
 	  bus = key;
 	busp = CDR_SAFE (busp);
       }
