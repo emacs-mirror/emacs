@@ -180,6 +180,8 @@
 	(struct coding_system.safe_charsets_string) [HAVE_MPS]: Point to
 	the string instead of its the SDATA.  Using Lisp_Object as type
 	makes it clearer that this field needs to be traced.
+	(ALLOC_CONVERSION_WORK_AREA): Use SAFE_ALLOCA_NOPRO instead of
+	SAFE_ALLOCA.
 
 	* src/comp.h (struct Lisp_Native_Comp_Unit): vectorlike_header is
 	now a struct.
@@ -873,6 +875,8 @@
 	* src/process.c (Fmake_pipe_process): Use unbing_discard_to.
 	(Fmake_serial_process, connect_network_socket)
 	(Fmake_network_process, server_accept_connection): Ditto.
+	(read_process_output): Use SAFE_ALLOCA_NOPRO instead of
+	SAFE_ALLOCA.
 	(Fprocess_send_eof) [HAVE_MPS]: Use igc_alloc_coding_system.
 	(handle_child_signal_2): Renamed from handle_child_signal.
 	(handle_child_signal): New implementation.
