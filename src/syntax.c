@@ -241,11 +241,13 @@ SYNTAX_MATCH (int c)
 }
 
 /* A "dummy" value we never dereference, distinct from NULL.  */
+#define uninitialized_interval (((INTERVAL) NULL) + 2)
 #ifdef HAVE_MPS
-# define uninitialized_interval (((INTERVAL) NULL) + 2)
+/* Among other places, uninitialized_interval is used to initialize
+   gl_state.forward_i.  We scan gl_state.forward_i as exact_ptr root and
+   we assume that raw pointers are word aligned addresses.  Unaligned
+   addresses would trigger assertions in igc.c.  */
 static_assert ((size_t) uninitialized_interval % word_size == 0);
-#else
-# define uninitialized_interval ((INTERVAL) (intptr_t) 1u)
 #endif
 
 /* This should be called with FROM at the start of forward
