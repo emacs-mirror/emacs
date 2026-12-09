@@ -377,9 +377,8 @@ add_sample (struct profiler_log *plog, EMACS_INT count)
 
 #ifdef PROFILER_CPU_SUPPORT
 
-/* The sampling interval specified.  */
-/* FIXME/igc: Make this an EMACS_INT to avoid the staticpro.  */
-static Lisp_Object profiler_cpu_interval = LISPSYM_INITIALLY (Qnil);
+/* The sampling interval specified.  [In nanoseconds]  */
+static EMACS_INT profiler_cpu_interval = 0;
 
 /* The profiler timer and whether it was properly initialized, if
    POSIX timers are available.  */
@@ -517,7 +516,7 @@ See also `profiler-log-size' and `profiler-max-stack-depth'.  */)
     }
   else
     {
-      profiler_cpu_interval = sampling_interval;
+      profiler_cpu_interval = XFIXNUM (sampling_interval);
       profiler_cpu_running = status;
       if (! profiler_cpu_running)
 	error ("Unable to start profiler timer");
@@ -597,7 +596,7 @@ before returning.  */)
   Lisp_Object ret = export_log (&cpu);
 
   if (prof_cpu)
-    Fprofiler_cpu_start (profiler_cpu_interval);
+    Fprofiler_cpu_start (make_int (profiler_cpu_interval));
 
   return ret;
 }
@@ -771,8 +770,6 @@ to make room for new entries.  */);
   defsubr (&Sprofiler_cpu_stop);
   defsubr (&Sprofiler_cpu_running_p);
   defsubr (&Sprofiler_cpu_log);
-  profiler_cpu_interval = Qnil;
-  staticpro (&profiler_cpu_interval);
 #endif
   profiler_memory_running = false;
   defsubr (&Sprofiler_memory_start);
