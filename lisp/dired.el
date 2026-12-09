@@ -926,6 +926,7 @@ of the region if `dired-mark-region' is non-nil.  Otherwise, operate
 on the whole buffer.
 
 Return value is the number of files marked, or nil if none were marked."
+  (declare (debug t))
   `(let ((msg ,msg)
          (inhibit-read-only t) count
          (use-region-p (dired-mark--region-use-p))

@@ -517,6 +517,7 @@ FACES may be either a single face or a list of faces.
 
 (defmacro face-attribute-specified-or (value &rest body)
   "Return VALUE or, if it's `unspecified', the result of evaluating BODY."
+  (declare (debug t))
   (let ((temp (make-symbol "value")))
     `(let ((,temp ,value))
        (if (not (eq ,temp 'unspecified))
