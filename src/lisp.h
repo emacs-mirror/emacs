@@ -4894,6 +4894,7 @@ extern void parse_str_as_multibyte (const unsigned char *, ptrdiff_t,
 
 /* Defined in alloc.c.  */
 extern void run_finalizer_function (Lisp_Object function);
+extern ptrdiff_t hash_table_allocated_bytes;
 extern intptr_t garbage_collection_inhibited;
 extern void malloc_warning (const char *);
 extern AVOID memory_full (size_t);

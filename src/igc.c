@@ -5686,6 +5686,14 @@ make_fake_entry_pins (const char *name)
 		make_uint (global_igc->pins->capacity));
 }
 
+static Lisp_Object
+make_fake_entry_hash (const char *name)
+{
+  return list4 (build_string (name), Qnil,
+		make_uint (hash_table_allocated_bytes),
+	       Qnil);
+}
+
 DEFUN ("igc-info", Figc_info, Sigc_info, 0, 0, 0,
        doc: /* Return information about incremental GC.
 The return value is a list of elements describing the various
@@ -5738,6 +5746,7 @@ IGC statistics:
 		     mps_arena_spare_committed, a),
     make_fake_entry ("commit-limit", NULL, mps_arena_commit_limit, a),
     make_fake_entry ("committed", NULL, mps_arena_committed, a),
+    make_fake_entry_hash ("hash-table-allocated-bytes"),
     make_fake_entry_pins ("pins (used, capacity)"),
   };
   for (size_t i = 0; i < countof (fake_entries); i++)

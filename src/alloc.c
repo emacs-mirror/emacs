@@ -278,7 +278,7 @@ static struct gcstat
 
 /* Total size of ancillary arrays of all allocated hash-table and obarray
    objects, both dead and alive.  This number is always kept up-to-date.  */
-static ptrdiff_t hash_table_allocated_bytes = 0;
+ptrdiff_t hash_table_allocated_bytes = 0;
 
 #ifndef HAVE_MPS
 #ifdef GMALLOC_REL_ALLOC
