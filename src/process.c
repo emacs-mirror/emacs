@@ -6302,7 +6302,7 @@ read_process_output (Lisp_Object proc, int channel)
   char *chars;
 
   USE_SAFE_ALLOCA;
-  chars = SAFE_ALLOCA (sizeof coding->carryover + readmax);
+  chars = SAFE_ALLOCA_NOPRO (sizeof coding->carryover + readmax);
 
   if (carryover)
     /* See the comment above.  */
