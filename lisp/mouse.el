@@ -699,6 +699,22 @@ Some context functions add menu items below the separator."
     (when (featurep 'ns)
       (define-key map [C-mouse-1] nil)
       (define-key map [C-down-mouse-1] context-menu-entry))
+    (define-key map "`"
+                `(menu-item
+                  "" context-menu-open :filter
+                  ,(lambda (cmd)
+                     (and
+                      ;; If something local (e.g. the major mode) binds
+                      ;; something to backtick, we want to defer to it.
+                      (null (lookup-key
+                             (or (get-pos-property (point) 'local-map)
+                                 (current-local-map))
+                             "`"))
+                      ;; Otherwise, this binding is only for read-only
+                      ;; text.  For now we ignore `inhibit-read-only'.
+                      (or buffer-read-only
+                          (get-pos-property (point) 'read-only))
+                      cmd))))
     map)
   "Context Menu mode map.")
 

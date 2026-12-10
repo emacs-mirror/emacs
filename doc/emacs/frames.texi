@@ -408,17 +408,18 @@ This menu is for changing the default face within the window's buffer.
 @kindex S-F10
   Many GUI applications use @kbd{mouse-3} to display @dfn{context
 menus}: menus that provide access to various pertinent settings and
-actions for the location and context of the mouse click.  If you
-prefer this in Emacs over the default function of @kbd{mouse-3}, which
-is bound to the @code{mouse-save-then-kill} command (@pxref{Mouse
-Commands}), you can enable the minor mode @code{context-menu-mode}.
-Then Emacs will show context menus when you click @kbd{mouse-3}.  The
-exact contents of these context menus depends on the current major
-mode and the buffer contents around the place where you click the
-mouse.  To customize the contents of the context menu, you can use the
-variable @code{context-menu-functions} (@pxref{Major Mode
-Conventions,,, elisp, The Emacs Lisp Reference Manual}).
-You can also invoke the context menu by pressing @kbd{S-@key{F10}}.
+actions for the location and context of the mouse click.  If you prefer
+this in Emacs over the default function of @kbd{mouse-3}, which is bound
+to the @code{mouse-save-then-kill} command (@pxref{Mouse Commands}), you
+can enable the minor mode @code{context-menu-mode}.  Then Emacs will
+show context menus when you click @kbd{mouse-3}.  The exact contents of
+these context menus depends on the current major mode and the buffer
+contents around the place where you click the mouse.  To customize the
+contents of the context menu, you can use the variable
+@code{context-menu-functions} (@pxref{Major Mode Conventions,,, elisp,
+The Emacs Lisp Reference Manual}).  You can also invoke the context menu
+by typing @kbd{`} when point is at read-only text, or @kbd{S-@key{F10}}
+when point is anywhere.
 
 @node Mode Line Mouse
 @section Mode Line Mouse Commands

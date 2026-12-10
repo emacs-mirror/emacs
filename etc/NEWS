@@ -216,6 +216,9 @@ The default value for 'backup-by-copying-when-privileged-mismatch'
 is increased from 200 to 999 (500 on macOS).  The new value aligns
 with the range of user ids assigned by modern sysadmin tools.
 
++++
+** In 'context-menu-mode', "`" at read-only text invokes 'context-menu-open'.
+
 
 * Editing Changes in Emacs 32.1
 
