@@ -3005,12 +3005,16 @@ sentence or the first @samp{o} in @samp{foo}---if the same character
 occurs in two different places, the two occurrences in general have
 different properties.
 
-  Each property has a name and a value.  Both of these can be any Lisp
-object, but the name is normally a symbol.  Typically each property
-name symbol is used for a particular purpose; for instance, the text
-property @code{face} specifies the faces for displaying the character
-(@pxref{Special Properties}).  The usual way to access the property
-list is to specify a name and ask what value corresponds to it.
+  Each property has a @dfn{name}, which identifies it@footnote{
+We call it a ``name'', but it is actually the identifier of the
+property, since ``name'' in many cases implies a string or a symbol.},
+and a value.
+Both of these can be any Lisp object, but the name is normally a symbol.
+Typically each symbol that identifies a property is used for a
+particular purpose; for instance, the text property @code{face}
+specifies the typefaces for displaying the character (@pxref{Special
+Properties}).  The usual way to access the property list is to specify a
+name and ask what value corresponds to it.
 
   If a character has a @code{category} property, we call it the
 @dfn{property category} of the character.  It should be a symbol.  The
@@ -3209,6 +3213,18 @@ properties of a range of text:
 (add-text-properties @var{start} @var{end}
                      '(comment t face highlight))
 @end example
+
+And here's an example of using something other than a symbol to ``name''
+a property:
+
+@example
+(setq my-prop '(a . b))
+(add-text-properties @var{start} @var{end}
+                     '(my-cons 42 face highlight))
+@end example
+
+@noindent
+This is used rather rarely.
 @end defun
 
 @defun remove-text-properties start end props &optional object
