@@ -58,7 +58,9 @@ into help buttons that call `describe-text-category' or
     (let ((key (nth 0 elt))
 	  (value (nth 1 elt)))
       (insert (format "  %-20s "
-                      (propertize (symbol-name key)
+                      ;; Note: KEY does not have to be a symbol, it can
+                      ;; be any Lisp object.
+                      (propertize (format "%S" key)
                                   'face 'help-argument-name)))
       (cond ((eq key 'category)
 	     (insert-text-button
