@@ -5133,7 +5133,7 @@ format, use `\\[universal-argument] \\[dired]'.")
 
 (defvar dired-sort-by-name-regexp
   (concat "\\`\\(\\(\\`\\| +\\)\\(--[^ ]+\\|"
-	  "-[^- t" dired-ls-sorting-switches "]+[^- tSXU]+\\|"
+	  "-[^- t" dired-ls-sorting-switches "]+\\|"
           ;; Allow quoted strings
           "\"[^\"]*\"\\)\\)* *$")
   "Regexp recognized by Dired to set `by name' mode.")
