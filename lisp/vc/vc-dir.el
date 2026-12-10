@@ -2067,10 +2067,13 @@ These are the commands available for use in the file status buffer:
 
   (interactive
    (list
-    (let ((dir (read-directory-name "VC status for directory: "
-                                    (vc-root-dir) nil t
-                                    nil))
-          truename)
+    (let* ((root (vc-root-dir))
+           (dir (read-directory-name "VC status for directory: "
+                                     root (and root
+                                               (list root
+                                                     default-directory))
+                                     t))
+           truename)
       ;; Try to match the result of `vc-refresh-state' in a file buffer.
       ;; Otherwise if you do C-x v d -> C-x C-f -> C-x v d you may get a
       ;; new *vc-dir* buffer, different from the original.
@@ -2091,7 +2094,7 @@ These are the commands available for use in the file status buffer:
 	  nil t nil nil)))))
   (unless backend
     (setq backend (vc-responsible-backend dir)))
-  (let (pop-up-windows)		      ; based on cvs-examine; bug#6204
+  (let (pop-up-windows)                 ; based on cvs-examine; bug#6204
     (pop-to-buffer (vc-dir-prepare-status-buffer "*vc-dir*" dir backend)))
   (if (derived-mode-p 'vc-dir-mode)
       (vc-dir-refresh t)
