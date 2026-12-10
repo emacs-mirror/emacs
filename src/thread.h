@@ -202,6 +202,8 @@ struct thread_state
   sys_thread_t thread_id;
 
 #ifdef HAVE_MPS
+  /* Thread's may be protected by barriers.  We move the condvar to
+     unprotected memory to avoid problems with barriers.  */
   sys_cond_t *thread_condvar;
 #else
   /* The condition variable for this thread.  This is associated with
