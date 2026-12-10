@@ -351,8 +351,12 @@ where BUFFER-STRING is contents of the buffer with properties removed."
           "<div>\n  <p>x</p>\n</div>"
           "<div>\n  <p>\n    <b>x</b>\n</p></div>"
           "<div>\n  <p>\n    <b>x\n  </b></p>"
-          ;; Partial tag
+          ;; Partial tags
           "<div>\n  <"
+          "<div>\n</"
+          "<div>\n</div>"
+          "<div>\n  <p>\n  </p>\n</div>"
+          "<div>\n  <p>\n  </p>\n</"
           ;; Optional close tags
           "<div>\n  <p>\n  <p>"
           "<div>\n  <p>\n  <p>\n  </p>"
@@ -369,17 +373,15 @@ where BUFFER-STRING is contents of the buffer with properties removed."
           "<?xml?>\n<div>\n  <p>\n    <b>x\n  </b></p>"
           ;; Partial tag
           "<?xml?>\n<div>\n  <"
+          "<?xml?>\n<div>\n</"
+          "<?xml?>\n<div>\n</div>"
+          "<?xml?>\n<div>\n  <p>\n  </p>\n</div>"
+          "<?xml?>\n<div>\n  <p>\n  </p>\n</"
           ;; Optional close tags.  TODO: In XML mode, optional close
           ;; tags should not be considered.
           "<?xml?>\n<div>\n  <p>\n  <p>"
           "<?xml?>\n<div>\n  <p>\n  <p>\n  </p>"
           "<?xml?>\n<div>\n  <p>\n  <p>\n  </p>\n  ")))
-
-;; TODO: Those should not error out.
-(ert-deftest sgml-indent--failures ()
-  (dolist (content '("<div>\n</"
-                     "<div>\n  <p>\n  </p>\n</"))
-    (should-error (sgml-tests--indent content) :type 'scan-error)))
 
 (provide 'sgml-mode-tests)
 ;;; sgml-mode-tests.el ends here
