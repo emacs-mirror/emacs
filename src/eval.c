@@ -1280,6 +1280,11 @@ finishes, if any.  */)
 
   Lisp_Object before = Qnil;
 
+  /* We can't use a normal timer here, because FUNCTION might never call
+     `sit-for' or similar functions, in which case the timer would never
+     fire.  See https://debbugs.gnu.org/cgi/bugreport.cgi?bug=19776#25.
+     So we use an atimer.  */
+
   /* Set up the atimer.  */
   struct timespec interval = dtotimespec (XFLOATINT (timeout));
   struct funcall_with_delayed_message_data data
