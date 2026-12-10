@@ -23,9 +23,10 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 
 #include <X11/IntrinsicP.h>
 #include <X11/CoreP.h>
+#include "gc-handles.h"
 
 typedef struct {
-  struct frame **framep;		/* the *emacs* frame object */
+  gc_handle frame;		/* the *emacs* frame object */
 
   /* Resources that can't be done from lisp.
    */

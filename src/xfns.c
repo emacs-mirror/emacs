@@ -4253,20 +4253,14 @@ x_window (struct frame *f, long window_prompting)
   /* mappedWhenManaged to false tells to the paned window to not map/unmap
      the emacs screen when changing menubar.  This reduces flickering.  */
 
-  struct frame **framep;
-#ifdef HAVE_MPS
-  framep = igc_xzalloc_ambig (sizeof *framep, __func__);
-#else
-  framep = xmalloc (sizeof *framep);
-#endif
-  *framep = f;
+  gc_handle frame = gc_handle_for_pvec (&f->header);
 
   ac = 0;
   XtSetArg (al[ac], XtNmappedWhenManaged, 0); ac++;
   XtSetArg (al[ac], XtNshowGrip, 0); ac++;
   XtSetArg (al[ac], XtNallowResize, 1); ac++;
   XtSetArg (al[ac], XtNresizeToPreferred, 1); ac++;
-  XtSetArg (al[ac], XtNemacsFrame, framep); ac++;
+  XtSetArg (al[ac], XtNemacsFrame, frame); ac++;
   XtSetArg (al[ac], XtNvisual, FRAME_X_VISUAL (f)); ac++;
   XtSetArg (al[ac], XtNdepth, FRAME_DISPLAY_INFO (f)->n_planes); ac++;
   XtSetArg (al[ac], XtNcolormap, FRAME_X_COLORMAP (f)); ac++;
