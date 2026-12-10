@@ -1222,8 +1222,10 @@ usage: (while TEST BODY...)  */)
 
 struct funcall_with_delayed_message_data
 {
-  Lisp_Object *message, before;
-  bool temp, restore;
+  /* MESSAGE and BEFORE should be pointers to objects on the stack, so
+     that the garbage collector can find them.  */
+  Lisp_Object *message, *before;
+  bool restore;
   struct atimer *timer;
 };
 
@@ -1234,8 +1236,8 @@ with_delayed_message_display (struct atimer *timer)
     = timer->client_data;
   if (data->timer)
     {
-      if (data->temp)
-	data->before = Fcurrent_message ();
+      if (data->before != nullptr)
+	*data->before = Fcurrent_message ();
       message3 (*data->message);
       data->restore = true;
       data->timer = NULL;
@@ -1252,8 +1254,8 @@ with_delayed_message_cancel (void *datap)
       cancel_atimer (data->timer);
       data->timer = NULL;
     }
-  if (data->temp && data->restore)
-    message3 (data->before);
+  if (data->before != nullptr && data->restore)
+    message3 (*data->before);
 }
 
 DEFUN ("funcall-with-delayed-message",
@@ -1276,10 +1278,13 @@ finishes, if any.  */)
   CHECK_NUMBER (timeout);
   CHECK_STRING (message);
 
+  Lisp_Object before = Qnil;
+
   /* Set up the atimer.  */
   struct timespec interval = dtotimespec (XFLOATINT (timeout));
   struct funcall_with_delayed_message_data data
-    = { .message = &message, .temp = ! NILP (temp) };
+    = { .message = &message,
+	.before = NILP (temp) ? nullptr : &before };
   data.timer = start_atimer (ATIMER_RELATIVE, interval,
 			     with_delayed_message_display,
 			     &data);
