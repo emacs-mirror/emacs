@@ -691,11 +691,25 @@ Behaves electrically if `sgml-quick-keys' is non-nil."
    ((eq sgml-quick-keys 'indent)
     (insert-char ?/ 1)
     (indent-according-to-mode))
-   ((eq sgml-quick-keys 'close)
-    (delete-char -1)
-    (sgml-close-tag))
+   ((and (eq sgml-quick-keys 'close)
+         ;; If `sgml-slash--close-maybe' returns nil, fall through to
+         ;; `insert-char' case below.
+         (sgml-slash--close-maybe)))
    (t
     (insert-char ?/ arg))))
+
+(defun sgml-slash--close-maybe ()
+  "Assume preceding character is < and close tag."
+  (when-let* ((tag (save-excursion
+                     (backward-char)
+                     (and (eq 'text (car (sgml-lexical-context)))
+                          (sgml-close-tag--get-tag)))))
+    (insert "/" (sgml-tag-name tag))
+    ;; Use `self-insert-command' so that if `electric-pair-mode' is active its
+    ;; hooks get triggered.
+    (self-insert-command 1 ?>)
+    (indent-according-to-mode)
+    t))
 
 (defun sgml-slash-matching (arg)
   "Insert `/' and display any previous matching `/'.

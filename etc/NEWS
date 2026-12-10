@@ -507,6 +507,14 @@ non-nil, 'sgml-close-tag' won't insert optional end tags such as "</p>".
 
 *** Return value of 'sgml-close-tag' now indicates whether it closed an element.
 
+---
+*** 'sgml-slash' no longer closes elements other than tags.
+When 'sgml-quick-keys' is set to 'close', 'sgml-slash' command (bound to
+"/" by default) will only work on tags, e.g.: "<a><" becomes "<a></a>".
+Previously it worked in other context as well (e.g.: "<!-- <" becoming
+"<!-- -->") which could be surprising.  Non-tag context can still be
+closed via 'sgml-close-tag' command (bound to "C-c /" by default).
+
 *** The lists of unclosed and empty tags have been updated.
 The 'sgml-unclosed-tags' and 'sgml-empty-tags' lists now include all
 the HTML5 elements.

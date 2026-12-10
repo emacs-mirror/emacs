@@ -282,8 +282,8 @@ where BUFFER-STRING is contents of the buffer with properties removed."
   (pcase-dolist (`(,content . ,want)
                  '(("/etc" . "/etc/")
                    ("<b>x<" . "<b>x</b>")
-                   ("<" . "")           ; TODO: Should not delete <
-                   ("<b>x</b><" . "<b>x</b>"))) ; TODO: ditto
+                   ("<" . "</")
+                   ("<b>x</b><" . "<b>x</b></")))
     (sgml-with-content content
       (goto-char (point-max))
       (let ((sgml-quick-keys 'close))
@@ -292,9 +292,9 @@ where BUFFER-STRING is contents of the buffer with properties removed."
 
 (ert-deftest sgml-slash--non-text-context ()
   (pcase-dolist (`(,content . ,want)
-                 '(("<!-- <" . "<!--  -->")
-                   ("<![CDATA[ <" . "<![CDATA[ ]]>")
-                   ("<a href=foo<" . "<a href=foo />")))
+                 '(("<!-- <" . "<!-- </")
+                   ("<![CDATA[ <" . "<![CDATA[ </")
+                   ("<a href=foo<" . "<a href=foo</")))
     (sgml-with-content content
       (goto-char (point-max))
       (let ((sgml-quick-keys 'close))
@@ -310,8 +310,7 @@ where BUFFER-STRING is contents of the buffer with properties removed."
     (should (equal "<b>x<>" (buffer-substring (point-min) (point-max))))
     (let ((sgml-quick-keys 'close))
       (sgml-slash 1))
-    ;; TODO: Duplicate > should be removed.
-    (sgml-check-buffer-content "<b>x</b>>")))
+    (sgml-check-buffer-content "<b>x</b>")))
 
 (ert-deftest sgml-slash--close-with-electric-pair-nothing-to-close ()
   "With `electric-pair-mode' and nothing to close, \"<\" is kept."
@@ -320,8 +319,7 @@ where BUFFER-STRING is contents of the buffer with properties removed."
     (self-insert-command 1 ?<)
     (let ((sgml-quick-keys 'close))
       (sgml-slash 1))
-    ;; TODO: Should not delete <.
-    (sgml-check-buffer-content ">")))
+    (sgml-check-buffer-content "</>")))
 
 ;;; Indentation of unfinished close tags
 
