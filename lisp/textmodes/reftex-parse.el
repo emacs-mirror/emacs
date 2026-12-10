@@ -182,13 +182,13 @@ When allowed, do only a partial scan from FILE."
 ;; NB this is a global autoload - see reftex.el.
 ;;;###autoload
 (defun reftex-all-document-files (&optional relative)
-  "Return a list of all files belonging to the current document.
+  "Return an uniqified list of all files belonging to the current document.
 When RELATIVE is non-nil, give file names relative to directory
 of master file."
   (let* ((all (symbol-value reftex-docstruct-symbol))
          (master-dir (reftex--get-directory (reftex-TeX-master-file)))
          (re (concat "\\`" (regexp-quote master-dir)))
-        file-list tmp file)
+         file-list tmp file)
     (while (setq tmp (assoc 'bof all))
       (setq file (nth 1 tmp)
             all (cdr (memq tmp all)))
@@ -197,7 +197,7 @@ of master file."
            (string-match re file)
            (setq file (substring file (match-end 0))))
       (push file file-list))
-    (nreverse file-list)))
+    (delete-dups (nreverse file-list))))
 
 ;; Bound in the caller, reftex-do-parse.
 (defun reftex-parse-from-file (file docstruct master-dir)
