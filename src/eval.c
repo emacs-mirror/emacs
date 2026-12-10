@@ -1236,7 +1236,7 @@ with_delayed_message_display (struct atimer *timer)
     = timer->client_data;
   if (data->timer)
     {
-      if (data->before != nullptr)
+      if (data->before)
 	*data->before = Fcurrent_message ();
       message3 (*data->message);
       data->restore = true;
@@ -1254,7 +1254,7 @@ with_delayed_message_cancel (void *datap)
       cancel_atimer (data->timer);
       data->timer = NULL;
     }
-  if (data->before != nullptr && data->restore)
+  if (data->before && data->restore)
     message3 (*data->before);
 }
 
@@ -1284,7 +1284,7 @@ finishes, if any.  */)
   struct timespec interval = dtotimespec (XFLOATINT (timeout));
   struct funcall_with_delayed_message_data data
     = { .message = &message,
-	.before = NILP (temp) ? nullptr : &before };
+	.before = NILP (temp) ? NULL : &before };
   data.timer = start_atimer (ATIMER_RELATIVE, interval,
 			     with_delayed_message_display,
 			     &data);
