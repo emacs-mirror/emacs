@@ -32769,9 +32769,6 @@ syms_of_xterm (void)
   pdumper_do_now_and_after_load (protect_dnd_frames);
 #endif
 
-  /* Used by x_cr_export_frames.  */
-  DEFSYM (Qconcat, "concat");
-
   DEFSYM (Qvendor_specific_keysyms, "vendor-specific-keysyms");
   DEFSYM (Qlatin_1, "latin-1");
   DEFSYM (Qnow, "now");
