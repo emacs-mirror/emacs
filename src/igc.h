@@ -157,7 +157,6 @@ void igc_dump_check_object_starts (Lisp_Object relocs, void *dump_base,
 				   void *cold_start, void *heap_end);
 void *igc_make_dump (size_t nbytes);
 void igc_switch_specpdl_rank (bool ambig);
-Lisp_Object igc_discard_killed_buffers (Lisp_Object list);
 
 #ifdef HAVE_NTGUI
 /* Union that is expected to be aligned as MPS expects from stack bottom.  */

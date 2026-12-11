@@ -2337,12 +2337,7 @@ advisable to always check the return value for the occurrence of dead
 buffers before using it.  */)
   (Lisp_Object window)
 {
-#ifdef HAVE_MPS
-  struct window *w = decode_live_window (window);
-  return w->prev_buffers = igc_discard_killed_buffers (w->prev_buffers);
-#else
   return decode_live_window (window)->prev_buffers;
-#endif
 }
 
 DEFUN ("set-window-prev-buffers", Fset_window_prev_buffers,
@@ -2365,12 +2360,7 @@ DEFUN ("window-next-buffers", Fwindow_next_buffers, Swindow_next_buffers,
 WINDOW must be a live window and defaults to the selected one.  */)
   (Lisp_Object window)
 {
-#ifdef HAVE_MPS
-  struct window *w = decode_live_window (window);
-  return w->next_buffers = igc_discard_killed_buffers (w->next_buffers);
-#else
   return decode_live_window (window)->next_buffers;
-#endif
 }
 
 DEFUN ("set-window-next-buffers", Fset_window_next_buffers,

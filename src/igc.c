@@ -4771,26 +4771,6 @@ process_all_messages (void)
     ;
 }
 
-/* Discard entries for killed buffers from LIST and return the resulting
-   list.  Used in window-{next,prev}-buffers.  */
-
-Lisp_Object
-igc_discard_killed_buffers (Lisp_Object list)
-{
-  Lisp_Object *prev = &list;
-  for (Lisp_Object tail = list; CONSP (tail); tail = XCDR (tail))
-    {
-      Lisp_Object buf = XCAR (tail);
-      if (CONSP (buf))
-	buf = XCAR (buf);
-      if (BUFFERP (buf) && !BUFFER_LIVE_P (XBUFFER (buf)))
-	*prev = XCDR (tail);
-      else
-	prev = xcdr_addr (tail);
-    }
-  return list;
-}
-
 struct igc_buffer_it
 {
   Lisp_Object alist;
