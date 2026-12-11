@@ -26,6 +26,7 @@
 
 (require 'sgml-mode)
 (require 'ert)
+(require 'ert-x)
 
 (defmacro sgml-with-content (content &rest body)
   "Insert CONTENT into a temporary `sgml-mode' buffer and execute BODY on it.
@@ -274,6 +275,113 @@ where BUFFER-STRING is contents of the buffer with properties removed."
      "<?xml?><html>\n<p>\n<i>\n</i>"
      "<?xml?><html>\n<p>\n<i>\n</i></p>"
      "<?xml?><html>\n<p>\n<i>\n</i></p></html>")))
+
+;;; sgml-slash closing tags
+
+(ert-deftest sgml-slash--close-closes-open-tag ()
+  (pcase-dolist (`(,content . ,want)
+                 '(("/etc" . "/etc/")
+                   ("<b>x<" . "<b>x</b>")
+                   ("<" . "")           ; TODO: Should not delete <
+                   ("<b>x</b><" . "<b>x</b>"))) ; TODO: ditto
+    (sgml-with-content content
+      (goto-char (point-max))
+      (let ((sgml-quick-keys 'close))
+        (sgml-slash 1))
+      (sgml-check-buffer-content want))))
+
+(ert-deftest sgml-slash--non-text-context ()
+  (pcase-dolist (`(,content . ,want)
+                 '(("<!-- <" . "<!--  -->")
+                   ("<![CDATA[ <" . "<![CDATA[ ]]>")
+                   ("<a href=foo<" . "<a href=foo />")))
+    (sgml-with-content content
+      (goto-char (point-max))
+      (let ((sgml-quick-keys 'close))
+        (sgml-slash 1))
+      (sgml-check-buffer-content want))))
+
+(ert-deftest sgml-slash--close-with-electric-pair ()
+  "Closing a tag must not leave a duplicate \">\" with `electric-pair-mode'."
+  (sgml-with-content "<b>x"
+    (goto-char (point-max))
+    (electric-pair-local-mode 1)
+    (self-insert-command 1 ?<)
+    (should (equal "<b>x<>" (buffer-substring (point-min) (point-max))))
+    (let ((sgml-quick-keys 'close))
+      (sgml-slash 1))
+    ;; TODO: Duplicate > should be removed.
+    (sgml-check-buffer-content "<b>x</b>>")))
+
+(ert-deftest sgml-slash--close-with-electric-pair-nothing-to-close ()
+  "With `electric-pair-mode' and nothing to close, \"<\" is kept."
+  (sgml-with-content ""
+    (electric-pair-local-mode 1)
+    (self-insert-command 1 ?<)
+    (let ((sgml-quick-keys 'close))
+      (sgml-slash 1))
+    ;; TODO: Should not delete <.
+    (sgml-check-buffer-content ">")))
+
+;;; Indentation of unfinished close tags
+
+(defun sgml-tests--indent (content)
+  "Indent CONTENT in `html-mode' and return it."
+  (sgml-with-content (html-mode . content)
+    (setq-local sgml-basic-offset 2)
+
+    ;; Strip leading spaces on each line.
+    (while (not (eobp))
+      (beginning-of-line)
+      (delete-horizontal-space)
+      (forward-line 1))
+
+    ;; Re-indent.
+    (indent-region (point-min) (point-max))
+    (goto-char (point-max))
+    (indent-according-to-mode)
+
+    ;; Content should match initial state after re-indenting.
+    (sgml-check-buffer-content content)))
+
+(ert-deftest sgml-indent--html ()
+  (mapc #'sgml-tests--indent
+        '("<div>\n  "
+          "<div>\n</div>"
+          "<div>\n  <p>"
+          "<div>\n  <p>\n    "
+          "<div>\n  <p>x</p>\n</div>"
+          "<div>\n  <p>\n    <b>x</b>\n</p></div>"
+          "<div>\n  <p>\n    <b>x\n  </b></p>"
+          ;; Partial tag
+          "<div>\n  <"
+          ;; Optional close tags
+          "<div>\n  <p>\n  <p>"
+          "<div>\n  <p>\n  <p>\n  </p>"
+          "<div>\n  <p>\n  <p>\n  </p>\n  ")))
+
+(ert-deftest sgml-indent--xhtml ()
+  (mapc #'sgml-tests--indent
+        '("<?xml?>\n<div>\n  "
+          "<?xml?>\n<div>\n</div>"
+          "<?xml?>\n<div>\n  <p>"
+          "<?xml?>\n<div>\n  <p>\n    "
+          "<?xml?>\n<div>\n  <p>x</p>\n</div>"
+          "<?xml?>\n<div>\n  <p>\n    <b>x</b>\n</p></div>"
+          "<?xml?>\n<div>\n  <p>\n    <b>x\n  </b></p>"
+          ;; Partial tag
+          "<?xml?>\n<div>\n  <"
+          ;; Optional close tags.  TODO: In XML mode, optional close
+          ;; tags should not be considered.
+          "<?xml?>\n<div>\n  <p>\n  <p>"
+          "<?xml?>\n<div>\n  <p>\n  <p>\n  </p>"
+          "<?xml?>\n<div>\n  <p>\n  <p>\n  </p>\n  ")))
+
+;; TODO: Those should not error out.
+(ert-deftest sgml-indent--failures ()
+  (dolist (content '("<div>\n</"
+                     "<div>\n  <p>\n  </p>\n</"))
+    (should-error (sgml-tests--indent content) :type 'scan-error)))
 
 (provide 'sgml-mode-tests)
 ;;; sgml-mode-tests.el ends here
