@@ -709,11 +709,8 @@
 	* src/window.h (struct window): vectorlike_header
 	is now a struct.
 
-	* src/window.c (Fwindow_prev_buffers) [HAVE_MPS]: Use
-	igc_discard_killed_buffers. !! Don't remember 1 bit about that.
-	(Fwindow_next_buffers) [HAVE_MPS]: Ditto.
-	(window_discard_buffer_from_dead_windows) [HAVE_MPS &&
-	!USE_EPHEMERON_POOL]: Use weak hash table
+	* src/window.c (window_discard_buffer_from_dead_windows)
+	[HAVE_MPS && !USE_EPHEMERON_POOL]: Use weak hash table
 	window_dead_window_table.
 	(struct save_window_data, struct saved_window): vectorlike_header
 	is now a struct.
