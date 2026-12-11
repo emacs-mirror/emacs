@@ -3070,8 +3070,9 @@ Value is a vector of face attributes.  */)
 				&lface_id_to_name_size, 1,
 				MAX_FACE_ID, "lface-id-to-name");
 #else
-	  lface_id_to_name = xpalloc (lface_id_to_name, &lface_id_to_name_size,
-				      1, MAX_FACE_ID, sizeof *lface_id_to_name);
+	  lface_id_to_name
+	    = xpalloc (lface_id_to_name, &lface_id_to_name_size, 1,
+		       MAX_FACE_ID, sizeof *lface_id_to_name);
 #endif
 	}
 
@@ -4774,7 +4775,8 @@ free_realized_face (struct frame *f, struct face *face)
 #ifndef HAVE_MPS
       xfree (face);
 #endif
-      (void) 0;  /* prevent the above label being the end of a compound statement */
+      (void) 0;	  /* prevent the above label being the end of a compound
+		     statement */
     }
 }
 
@@ -7523,7 +7525,8 @@ init_xfaces (void)
 	  lface_id_to_name
 	    = igc_xalloc_lisp (next_lface_id, "lface-id-to-name");
 #else
-	  lface_id_to_name = xnmalloc (next_lface_id, sizeof *lface_id_to_name);
+	  lface_id_to_name
+	    = xnmalloc (next_lface_id, sizeof *lface_id_to_name);
 #endif
 	  /* Store the faces.  */
 	  struct Lisp_Hash_Table* table = XHASH_TABLE (Vface_new_frame_defaults);
