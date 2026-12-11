@@ -1263,7 +1263,8 @@ versions of xterm."
   (let* ((ncolors (display-color-cells))
 	 (color (car colors)))
     (if (> ncolors 0)
-	;; Clear the 8 default tty colors registered by startup.el
+	;; Clear the 8 default tty colors registered by startup.el /
+	;; `tty-create-frame-with-faces'.
 	(tty-color-clear))
     ;; Only register as many colors as are supported by the display.
     (while (and (> ncolors 0) colors)

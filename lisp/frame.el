@@ -2929,7 +2929,9 @@ If DISPLAY is omitted or nil, it defaults to the selected frame's display."
      ((eq frame-type 'pc)
       4)
      (t
-      (logb (length (tty-color-alist)))))))
+      (logb (length (tty-color-alist
+                     (if (framep display) display
+		       (car (frames-on-display-list display))))))))))
 
 (declare-function x-display-color-cells "xfns.c" (&optional terminal))
 

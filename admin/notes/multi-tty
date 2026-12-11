@@ -213,9 +213,6 @@ following:
 THINGS TO DO
 ------------
 
-** See if 'tty-defined-color-alist' needs to be terminal-local.
-   Update: Dan says it should be, so convert it.
-
 ** Mikhail Gusarov suggest to add a hook akin to
    'after-make-frame-functions' that is called whenever Emacs connects
    to a new terminal.  Good idea!

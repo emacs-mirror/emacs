@@ -219,6 +219,17 @@ with the range of user ids assigned by modern sysadmin tools.
 +++
 ** In 'context-menu-mode', "`" at read-only text invokes 'context-menu-open'.
 
++++
+** The 'tty-defined-color-alist' variable is obsolete.
+Emacs now initializes a colors alist for each terminal, so that
+different terminals can have different alists.
+Call 'tty-color-alist' to access a frame's alist.
+That function now normally returns nil for a graphical frame.
+Setting 'tty-defined-color-alist' no longer has any effect.
+
+If you have calls to 'tty-color-define' at the top level of your
+initialization file, move these into a function added to 'tty-setup-hook'.
+
 
 * Editing Changes in Emacs 32.1
 
