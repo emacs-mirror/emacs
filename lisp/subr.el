@@ -2416,7 +2416,11 @@ one will be removed."
           (function (alist-get (completing-read
                                 (format "%s hook to remove: "
                                         (if local "Buffer-local" "Global"))
-                                fn-alist
+                                (completion-table-with-metadata
+                                 fn-alist
+                                 '((category . remove-hook)
+                                   (display-sort-function . identity)
+                                   (cycle-sort-function . identity)))
                                 nil t nil 'set-variable-value-history)
                                fn-alist nil nil #'string=)))
      (list hook function local)))
