@@ -51,7 +51,7 @@
 	(produce_xwidget_glyph, append_stretch_glyph)
 	(append_glyphless_glyph): Init glyph->frame.
 	(protect_global_values) [HAVE_MPS]: New function.
-	(syms_of_xdisp) [HAVE_MPS]: Additional staticpros. Let pdumper
+	(syms_of_xdisp) [HAVE_MPS]: Additional staticpros.  Let pdumper
 	call protect_global_values after load.
 
 	* etc/emacs_lldb.py (Lisp_Object): Make it work with MPS/igc.
@@ -712,28 +712,25 @@
 	* src/window.c (Fwindow_prev_buffers) [HAVE_MPS]: Use
 	igc_discard_killed_buffers. !! Don't remember 1 bit about that.
 	(Fwindow_next_buffers) [HAVE_MPS]: Ditto.
-	(window_discard_buffer_from_dead_windows) [HAVE_MPS] &&
-	!USE_EPHEMERON_POOL: Use weak hash tabnle
+	(window_discard_buffer_from_dead_windows) [HAVE_MPS &&
+	!USE_EPHEMERON_POOL]: Use weak hash table
 	window_dead_window_table.
 	(struct save_window_data, struct saved_window): vectorlike_header
 	is now a struct.
 
-	* src/widgetprv.h (EmacsFramePart): Replace member frame with
-	struct frame **framep.
+	* src/widgetprv.h (EmacsFramePart): Change type of member frame
+	from struct frame * to gc_handle.
 
-	* src/widget.c (resources): EmacsFramePart member struct frame
-	*frame is now framep struct frame **framep.
+	* src/widget.c (resources): EmacsFramePart member frame is now a
+	gc-handle.
 	(get_default_char_pixel_size): Ditto.
 	(char_to_pixel_size): Ditto.
 	(set_frame_size): Ditto.
 	(update_various_frame_slots, update_from_various_frame_slots)
 	(EmacsFrameInitialize, EmacsFrameRealize, EmacsFrameDestroy): Ditto.
-	(EmacsFrameDestroy) [HAVE_MPS]: igc_xfree framep.
+	(EmacsFrameDestroy): free the gc-handle.
 	(EmacsFrameResize, EmacsFrameSetCharSize, EmacsFrameExpose)
-	(widget_store_internal_border): EmacsFramePart member struct frame
-	*frame is now framep struct frame **framep.
-
-	**frame is now struct frame **framep.
+	(widget_store_internal_border): Adjust to gc-handle.
 
 	* src/w32term.h (struct scroll_bar): vectorlike_header is now a
 	struct.
@@ -742,7 +739,9 @@
 	one_w32_display_info a root with igc_root_create_ambig.
 	(syms_of_w32term): staticpro one_w32_display_info.name_list.
 
-	* src/w32proc.c (timer_loop): !! No idea what this is about.
+	* src/w32proc.c (timer_loop): Use GetThreadContext to ensure that
+	the thread is suspended before calling the (emulated) signal
+	handler.
 
 	* src/w32menu.c (add_menu_item): Use gc_handles for help.
 
@@ -767,7 +766,7 @@
 	(struct Lisp_TS_Query): vectorlike_header is now a struct.
 
 	* src/thread.h (struct thread_state): vectorlike_header is now a
-	struct.Make m_getcjmp, thread_condvar, bc pointers for HAVE_MPS,
+	struct.  Make m_getcjmp, thread_condvar, bc pointers for HAVE_MPS,
 	and define getcjmp accordingly.
 	(lisp_mutex_t): Make condition a pointer for HAVE_MPS.
 	(struct Lisp_Mutex): vectorlike_header is now a struct.
@@ -984,7 +983,7 @@
 
 	* test/src/emacs-module-tests.el (mod-test-globref-make-test):
 	Call new module-gc function instead of garbage-collect.
-	(mod-test-unaligned-userptr): New tet.
+	(mod-test-unaligned-userptr): New test.
 	(module--test-assertion): Use module-define-gc-form.
 	(module--test-assertions--call-emacs-from-gc): Add
 	:expected-result, call module-gc instead od garbage-collect.
@@ -995,22 +994,19 @@
 	* test/src/emacs-module-resources/mod-test.c
 	(Fmod_test_address_to_userptr)
 	(Fmod_test_userptr_to_address): New functions.
-	(Fmod_test_address_to_userptr, Fmod_test_userptr_to_address): New
-	helpers. !! Helmut.
+	(emacs_module_init): Register them.
 
 	* test/src/editfns-tests.el (delete-region-undo-markers-1): Try to
-	overwrite a stray reference on the C stack. !! Ask Helmut.  Add
-	should checks for MPS.
-	(delete-region-undo-markers-2): Add checks for MPS.
+	overwrite a stray reference on the C stack.  Adjust for different
+	undo-list format with MPS.
+	(delete-region-undo-markers-2): Adjust for different undo-list
+	format with MPS.
 
 	* test/src/alloc-tests.el (alloc-tests-large-vector): New test.
 
-	* test/lisp/erc/erc-tests.el (erc-update-undo-list): !! Ask Helmut
-	Eller what he did :-).
-
-	* test/lisp/emacs-lisp/ert-tests.el
-	(ert-test-run-tests-batch-expensive): !! There are changes from
-	Pip.
+	* test/lisp/erc/erc-tests.el (erc-update-undo-list): The marker
+	adjustment element in the undo-list has a different form for the
+	MPS case; adjust the pattern accordingly.
 
 	* test/infra/test-jobs.yml (test-lib-src-inotify): !! Aslo from
 	Michael Albinus.
@@ -1027,7 +1023,7 @@
 
 	* src/xwidget.h (struct xwidget): vectorlike_header is now a
 	struct.
-	(struct xwidget_view=): Ditto.
+	(struct xwidget_view): Ditto.
 
 	* src/xterm.h (struct scroll_bar): vectorlike_header is now a
 	struct.
@@ -1077,19 +1073,17 @@
 	(menu_highlight_callback): Ditto.
 	(menubar_selection_callback): Ditto.
 	(leave_toolkit_menu): Take a frame argument instead of a void *.
-	(create_and_show_popup_menu): Adapt to change of
-	leave_toolkit_menu.
+	(create_and_show_popup_menu): Use record_unwind_protect instead of
+	record_unwind_protect_ptr as record_unwind_protect_ptr is
+	unsuitable for MPS managed objects.
 	(x_menu_show) [HAVE_MPS]: Don inhibit_garbage_collection.
 	(x_menu_show): Don't use SDATA of strings directly in menus, use
 	SAFE_ALLOCA_STRING or SAFE_ALLOCA.
 
-	* src/xftfont.c (struct xftfont_info): Use GC_HEADER.
-
-	* src/xfns.c: (x_window) [HAVE_MPS]: Alloc framep with
-	igc_xzalloc_ambig and store frame pointer in it.  Set XtEmacsFrame
-	to framep not the frame pointer.
-	(Fx_create_frame) [HAVE_MPS]: Create a root for
-	output_data.x->font.
+	* src/xfns.c: (x_window) [HAVE_MPS]: Create a gc-handle for the
+	frame and set XtEmacsFrame to it instead of the frame pointer.
+	(Fx_create_frame, x_create_tip_frame) [HAVE_MPS]: Create a root
+	for output_data.x->font.
 
 	* src/keymap.c (current_minor_maps) [HAVE_MPS]: Alloc with
 	igc_xalloc_lisp; free with igc_xfree.
