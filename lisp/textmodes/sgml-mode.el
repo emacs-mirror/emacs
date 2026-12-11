@@ -1738,11 +1738,11 @@ LCON is the lexical context, if any."
        (goto-char (match-end 0)))
      (let* ((here (point))
             (at-end-tag (looking-at "</"))
-	    (unclosed (and ;; (not sgml-xml-mode)
-		       (looking-at sgml-tag-name-re)
-		       (assoc-string (match-string 1)
-				     sgml-unclosed-tags 'ignore-case)
-		       (match-string 1)))
+	    (unclosed (and (not sgml-xml-mode)
+                           (looking-at sgml-tag-name-re)
+                           (assoc-string (match-string 1)
+                                         sgml-unclosed-tags 'ignore-case)
+                           (match-string 1)))
 	    (context
 	     ;; If possible, align on the previous non-empty text line.
 	     ;; Otherwise, do a more serious parsing to find the

@@ -377,11 +377,10 @@ where BUFFER-STRING is contents of the buffer with properties removed."
           "<?xml?>\n<div>\n</div>"
           "<?xml?>\n<div>\n  <p>\n  </p>\n</div>"
           "<?xml?>\n<div>\n  <p>\n  </p>\n</"
-          ;; Optional close tags.  TODO: In XML mode, optional close
-          ;; tags should not be considered.
-          "<?xml?>\n<div>\n  <p>\n  <p>"
-          "<?xml?>\n<div>\n  <p>\n  <p>\n  </p>"
-          "<?xml?>\n<div>\n  <p>\n  <p>\n  </p>\n  ")))
+          ;; Optional close tags.
+          "<?xml?>\n<div>\n  <p>\n    <p>"
+          "<?xml?>\n<div>\n  <p>\n    <p>\n    </p>"
+          "<?xml?>\n<div>\n  <p>\n    <p>\n    </p>\n    ")))
 
 (provide 'sgml-mode-tests)
 ;;; sgml-mode-tests.el ends here
