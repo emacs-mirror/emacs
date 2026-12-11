@@ -29,136 +29,137 @@
 
 (defmacro sgml-with-content (content &rest body)
   "Insert CONTENT into a temporary `sgml-mode' buffer and execute BODY on it.
-The point is set to the beginning of the buffer."
-  `(with-temp-buffer
-     (sgml-mode)
-     (insert ,content)
-     (goto-char (point-min))
-     ,@body))
+The point is set to the beginning of the buffer.
+
+CONTENT may be (MODE . CONTENT) cons in which case MODE is enabled
+rather than `sgml-mode'."
+  (declare (indent 1))
+  (let ((mode (if (consp content) (list (car content)) '(sgml-mode)))
+        (text (if (consp content) (cdr content) content))
+        (text-var (make-symbol "text")))
+    `(with-work-buffer
+       (let ((,text-var ,text))
+         (ert-info ((format "%S" ,text-var) :prefix "Start content: ")
+           ;; Insert content before enabling the mode so `sgml-xml-guess' has
+           ;; a chance to inspect it.
+           (insert ,text-var)
+           ,mode
+           (goto-char (point-min))
+           ,@body)))))
+
+(defmacro sgml-check-buffer-content (want)
+  "Shorthand for (should (string= WANT BUFFER-STRING)),
+where BUFFER-STRING is contents of the buffer with properties removed."
+  (declare (indent defun))
+  `(should (string= ,want (buffer-substring-no-properties
+                           (point-min) (point-max)))))
 
 ;;; sgml-delete-tag
 
 (ert-deftest sgml-delete-tag-should-not-delete-tags-when-wrong-args ()
   "Don't delete tag, when number of tags to delete is not positive number."
   (let ((content "<p>Valar Morghulis</p>"))
-    (sgml-with-content
-     content
-     (sgml-delete-tag -1)
-     (should (string= content (buffer-string)))
-     (sgml-delete-tag 0)
-     (should (string= content (buffer-string))))))
+    (sgml-with-content content
+      (sgml-delete-tag -1)
+      (sgml-check-buffer-content content)
+      (sgml-delete-tag 0)
+      (sgml-check-buffer-content content))))
 
 (ert-deftest sgml-delete-tag-should-delete-tags-n-times ()
   ;; Delete only 1, when 1 available:
-  (sgml-with-content
-   "<br />"
-   (sgml-delete-tag 1)
-   (should (string= "" (buffer-string))))
+  (sgml-with-content "<br />"
+    (sgml-delete-tag 1)
+    (sgml-check-buffer-content ""))
   ;; Delete from position on whitespaces before tag:
-  (sgml-with-content
-   " \t\n<br />"
-   (sgml-delete-tag 1)
-   (should (string= "" (buffer-string))))
+  (sgml-with-content " \t\n<br />"
+    (sgml-delete-tag 1)
+    (sgml-check-buffer-content ""))
   ;; Delete from position on tag:
-  (sgml-with-content
-   "<br />"
-   (goto-char 3)
-   (sgml-delete-tag 1)
-   (should (string= "" (buffer-string))))
+  (sgml-with-content "<br />"
+    (goto-char 3)
+    (sgml-delete-tag 1)
+    (sgml-check-buffer-content ""))
   ;; Delete one by one:
-  (sgml-with-content
-   "<h1><p>You know nothing, Jon Snow.</p></h1>"
-   (sgml-delete-tag 1)
-   (should (string= "<p>You know nothing, Jon Snow.</p>" (buffer-string)))
-   (sgml-delete-tag 1)
-   (should (string= "You know nothing, Jon Snow." (buffer-string))))
+  (sgml-with-content "<h1><p>You know nothing, Jon Snow.</p></h1>"
+    (sgml-delete-tag 1)
+    (sgml-check-buffer-content "<p>You know nothing, Jon Snow.</p>")
+    (sgml-delete-tag 1)
+    (sgml-check-buffer-content "You know nothing, Jon Snow."))
   ;; Delete 2 at a time, when 2 available:
-  (sgml-with-content
-   "<h1><p>You know nothing, Jon Snow.</p></h1>"
-   (sgml-delete-tag 2)
-   (should (string= "You know nothing, Jon Snow." (buffer-string)))))
+  (sgml-with-content "<h1><p>You know nothing, Jon Snow.</p></h1>"
+    (sgml-delete-tag 2)
+    (sgml-check-buffer-content "You know nothing, Jon Snow.")))
 
 (ert-deftest sgml-delete-tag-should-delete-unclosed-tag ()
-  (sgml-with-content
-   "<ul><li>Keep your stones connected.</ul>"
-   (goto-char 5)                   ; position on "li" tag
-   (sgml-delete-tag 1)
-   (should (string= "<ul>Keep your stones connected.</ul>" (buffer-string)))))
+  (sgml-with-content "<ul><li>Keep your stones connected.</ul>"
+    (goto-char 5)                   ; position on "li" tag
+    (sgml-delete-tag 1)
+    (sgml-check-buffer-content "<ul>Keep your stones connected.</ul>")))
 
 (ert-deftest sgml-delete-tag-should-signal-error-for-malformed-tags ()
   (let ((content "<h1><h2>Drakaris!</h1></h2>"))
     ;; Delete outside tag:
-    (sgml-with-content
-     content
-     (sgml-delete-tag 1)
-     (should (string= "<h2>Drakaris!</h2>" (buffer-string))))
+    (sgml-with-content content
+      (sgml-delete-tag 1)
+      (sgml-check-buffer-content "<h2>Drakaris!</h2>"))
     ;; Delete inner tag:
-    (sgml-with-content
-     content
-     (goto-char 5)                   ; position the inner tag
-     (sgml-delete-tag 1)
-     (should (string= "<h1>Drakaris!</h1>" (buffer-string))))))
+    (sgml-with-content content
+      (goto-char 5)                   ; position the inner tag
+      (sgml-delete-tag 1)
+      (sgml-check-buffer-content "<h1>Drakaris!</h1>"))))
 
 (ert-deftest sgml-delete-tag-should-signal-error-when-deleting-too-much ()
   (let ((content "<emph>Drakaris!</emph>"))
     ;; No tags to delete:
-    (sgml-with-content
-     "Drakaris!"
-     (should-error (sgml-delete-tag 1) :type 'error)
-     (should (string= "Drakaris!" (buffer-string))))
+    (sgml-with-content "Drakaris!"
+      (should-error (sgml-delete-tag 1) :type 'error)
+      (sgml-check-buffer-content "Drakaris!"))
     ;; Trying to delete 2 tags, when only 1 available:
-    (sgml-with-content
-     content
-     (should-error (sgml-delete-tag 2) :type 'error)
-     (should (string= "Drakaris!" (buffer-string))))
+    (sgml-with-content content
+      (should-error (sgml-delete-tag 2) :type 'error)
+      (sgml-check-buffer-content "Drakaris!"))
     ;; Trying to delete a tag, but not on/before a tag:
-    (sgml-with-content
-     content
-     (goto-char 7)                     ; D in Drakaris
-     (should-error (sgml-delete-tag 1) :type 'error)
-     (should (string= content (buffer-string))))
+    (sgml-with-content content
+      (goto-char 7)                     ; D in Drakaris
+      (should-error (sgml-delete-tag 1) :type 'error)
+      (sgml-check-buffer-content content))
     ;; Trying to delete a tag from position outside tag:
-    (sgml-with-content
-     content
-     (goto-char (point-max))
-     (should-error (sgml-delete-tag 1) :type 'error)
-     (should (string= content (buffer-string))))))
+    (sgml-with-content content
+      (goto-char (point-max))
+      (should-error (sgml-delete-tag 1) :type 'error)
+      (sgml-check-buffer-content content))))
 
 (ert-deftest sgml-delete-tag-bug-8203-should-not-delete-apostrophe ()
-  (sgml-with-content
-   "<title>Winter is comin'</title>"
-   (sgml-delete-tag 1)
-   (should (string= "Winter is comin'" (buffer-string)))))
+  (sgml-with-content "<title>Winter is comin'</title>"
+    (sgml-delete-tag 1)
+    (sgml-check-buffer-content "Winter is comin'")))
 
 (ert-deftest sgml-quote-works ()
   (let ((text "Foo<Bar> \"Baz\" 'Qux'\n"))
-    (with-temp-buffer
+    (sgml-with-content text
       ;; Back and forth transformation.
-      (insert text)
       (sgml-quote (point-min) (point-max))
-      (should (string= "Foo&lt;Bar&gt; &#34;Baz&#34; &#39;Qux&#39;\n"
-                       (buffer-string)))
+      (sgml-check-buffer-content
+        "Foo&lt;Bar&gt; &#34;Baz&#34; &#39;Qux&#39;\n")
       (sgml-quote (point-min) (point-max) t)
-      (should (string= text (buffer-string)))
+      (sgml-check-buffer-content text))
 
+    (sgml-with-content "Foo&lt;Bar&gt; &#34;Baz&quot; &#x27;Qux&#X27;\n"
       ;; The same text escaped differently.
-      (erase-buffer)
-      (insert "Foo&lt;Bar&gt; &#34;Baz&quot; &#x27;Qux&#X27;\n")
       (sgml-quote (point-min) (point-max) t)
-      (should (string= text (buffer-string)))
+      (sgml-check-buffer-content text))
 
+    (sgml-with-content "&amp&amp"
       ;; Lack of semicolon.
-      (erase-buffer)
-      (insert "&amp&amp")
       (sgml-quote (point-min) (point-max) t)
-      (should (string= "&&" (buffer-string)))
+      (sgml-check-buffer-content "&&")
 
       ;; Double quoting
       (sgml-quote (point-min) (point-max))
       (sgml-quote (point-min) (point-max))
       (sgml-quote (point-min) (point-max) t)
       (sgml-quote (point-min) (point-max) t)
-      (should (string= "&&" (buffer-string))))))
+      (sgml-check-buffer-content "&&"))))
 
 (ert-deftest sgml-tests--quotes-syntax ()
   (dolist (str '("a\"b <t>c'd</t>"
@@ -174,17 +175,14 @@ The point is set to the beginning of the buffer."
                  "<t>(')</t>"
                  "<t>(\")</t>"
                  ))
-   (with-temp-buffer
-     (sgml-mode)
-     (insert str)
+   (sgml-with-content str
      (ert-info ((format "%S" str) :prefix "Test case: ")
        ;; Check that last tag is parsed as a tag.
        (should (= 1 (car (syntax-ppss (1- (point-max))))))
        (should (= 0 (car (syntax-ppss (point-max)))))))))
 
 (ert-deftest sgml-mode-quote-in-long-text ()
-  (with-temp-buffer
-    (sgml-mode)
+  (sgml-with-content ""
     (insert "<t>"
             ;; `syntax-propertize-wholelines' extends chunk size based
             ;; on line length, so newlines are significant!
@@ -218,11 +216,10 @@ The point is set to the beginning of the buffer."
      (unicode-property-table-internal 'paired-bracket))
     (setq brackets (delete-dups (flatten-tree brackets)))
     (setq brackets (append brackets (list ?$ ?% ?& ?* ?+ ?/)))
-    (with-temp-buffer
+    (sgml-with-content (html-mode . "")
       (while brackets
 	(let ((char (string (pop brackets))))
 	  (insert (concat "<p>" char "'s</p>\n"))))
-      (html-mode)
       (font-lock-ensure (point-min) (point-max))
       (goto-char (point-min))
       (while (not (eobp))
@@ -234,17 +231,18 @@ The point is set to the beginning of the buffer."
 ;;; sgml-close-tag
 
 (defun sgml-tests--test-close-tag (initial &rest want-list)
-  (with-temp-buffer
-    (insert initial)
-    (html-mode)
+  (sgml-with-content (html-mode . initial)
+    (goto-char (point-max))
     (dolist (want want-list)
-      (should (equal (cons (sgml-close-tag) (buffer-string))
-                     (cons t want))))
+      (let ((closed (sgml-close-tag)))
+        (sgml-check-buffer-content want)
+        (should closed)))
     ;; Once everything is closed, `sgml-close-tag' returns nil and
     ;; leaves buffer unchanged.
-    (let ((want (buffer-string)))
-      (should (equal (cons (sgml-close-tag) (buffer-string))
-                     (cons nil want))))))
+    (let ((want (buffer-string))
+          (closed (sgml-close-tag)))
+      (sgml-check-buffer-content want)
+      (should-not closed))))
 
 (ert-deftest sgml-close-tag--emit-optional-close-tags ()
   "Test `sgml-close-tag' closes all tags, even optional ones."
