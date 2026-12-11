@@ -3198,23 +3198,15 @@
       (call-interactively #'delete-backward-char 1)
       (push nil buffer-undo-list)
       (should (= (point) 47))
-      (cond ((featurep 'mps)
-             (should
-              (pcase-exhaustive buffer-undo-list
-                (`(nil ("c" . -47)
-                       (apply 0 (47 . 48) undo--adjust-weak-markers
-                              ((,id . 1)))
-                       (nil face nil 46 . 47) 48 nil (45 . 48))
-                 (eq (undo--lookup-marker id) marker))
-                (`_ nil))))
-            (t
-             (should (equal buffer-undo-list `(nil
-                                               ("c" . -47)
-                                               (,marker . -1)
-                                               (nil face nil 46 . 47)
-                                               48
-                                               nil
-                                               (45 . 48))))))
+      (pcase-exhaustive buffer-undo-list
+        (`(nil ("c" . -47)
+               ,marker-adjustment
+               (nil face nil 46 . 47) 48 nil (45 . 48))
+         (pcase-exhaustive (list (featurep 'mps) marker-adjustment)
+           (`(nil (,m . -1))
+            (should (equal m marker)))
+           (`(t (apply 0 (47 . 48) undo--adjust-weak-markers ((,id . 1))))
+            (eq (undo--lookup-marker id) marker)))))
 
       ;; The first char after the prompt is at buffer pos 45.
       (should (= 40 (- 45 (length (erc-prompt))) erc-insert-marker))
@@ -3226,23 +3218,15 @@
       (should (= 11 (length "<bob> test\n") (- (point) 47)))
 
       ;; The list remains unchanged relative to the end of the buffer.
-      (cond ((featurep 'mps)
-             (should
-              (pcase-exhaustive buffer-undo-list
-                (`(nil ("c" . -58)
-                       (apply 0 (47 . 48) undo--adjust-weak-markers
-                              ((,id . 1)))
-                       (nil face nil 57 . 58) 59 nil (56 . 59))
-                 (eq (undo--lookup-marker id) marker))
-                (`_ nil))))
-            (t
-             (should (equal buffer-undo-list `(nil
-                                               ("c" . -58)
-                                               (,marker . -1)
-                                               (nil face nil 57 . 58)
-                                               59
-                                               nil
-                                               (56 . 59))))))
+      (pcase-exhaustive buffer-undo-list
+        (`(nil ("c" . -58)
+               ,marker-adjustment
+               (nil face nil 57 . 58) 59 nil (56 . 59))
+         (pcase-exhaustive (list (featurep 'mps) marker-adjustment)
+           (`(nil (,m . -1))
+            (should (eq m marker)))
+           (`(t (apply 0 (47 . 48) undo--adjust-weak-markers ((,id . 1))))
+            (should (eq (undo--lookup-marker id) marker))))))
 
       ;; Undo behavior works as expected.
       (undo nil)
