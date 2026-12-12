@@ -773,6 +773,16 @@ See also `trusted-content'."
                     (setq trusted t)))
                 trusted))))))))
 
+(defun file-trusted-content-p (file-name)
+  "Return non-nil if we trust the contents of a buffer visiting FILE-NAME.
+Here, trust means `trusted-content-p' (which see) returning non-nil in
+such a buffer."
+  (if-let* ((buf (find-buffer-visiting file-name)))
+      (with-current-buffer buf (trusted-content-p))
+    (let ((buf (find-file-noselect file-name)))
+      (unwind-protect (with-current-buffer buf (trusted-content-p))
+        (kill-buffer buf)))))
+
 ;; This is an odd variable IMO.
 ;; You might wonder why it is needed, when we could just do:
 ;; (setq-local enable-local-variables nil)

@@ -13114,6 +13114,16 @@ File statistics: \"%s\"\n\
       (kill-buffer (current-buffer))
       (set-buffer orig-buffer))))
 
+(defun vhdl--prompt-and-load (file-name)
+  "Load FILE-NAME, but prompt first unless it's trusted content."
+  (if (or (file-trusted-content-p file-name)
+          (yes-or-no-p
+           (substitute-quotes
+            (format "Loading `%s' can run arbitrary Lisp; continue?"
+                    file-name))))
+      (load-file file-name)
+    (user-error "Aborted")))
+
 (defun vhdl-import-project (file-name &optional auto not-make-current)
   "Read project setup and set current project."
   (interactive
@@ -13127,7 +13137,7 @@ File statistics: \"%s\"\n\
   (when (file-exists-p file-name)
     (condition-case ()
 	(let ((current-project vhdl-project))
-	  (load-file file-name)
+	  (vhdl--prompt-and-load file-name)
 	  (when (/= (length (vhdl-aget vhdl-project-alist vhdl-project)) 10)
 	    (vhdl-adelete 'vhdl-project-alist vhdl-project)
 	    (error ""))
@@ -14710,7 +14720,7 @@ entity ENT-KEY."
       (add-hook 'kill-emacs-hook #'vhdl-save-caches))
     (when (file-exists-p file-dir-name)
       (condition-case ()
-	  (progn (load-file file-dir-name)
+	  (progn (vhdl--prompt-and-load file-dir-name)
 		 (string< (mapconcat
 			   (lambda (a) (format "%3d" (string-to-number a)))
 			   (split-string "3.33" "\\.") "")
