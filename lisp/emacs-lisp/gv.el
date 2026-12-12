@@ -484,10 +484,13 @@ See also `incf'."
           (funcall do
                    `(car ,p)
                    (lambda (val)
-                     `(if ,p
-                          (setcar ,p ,val)
-                        ,(funcall setter
-                                  `(cons ,key (cons ,val ,getter)))))))))))
+                     (macroexp-let2 nil v val
+                       `(progn
+                          (if ,p
+                              (setcar ,p ,v)
+                            ,(funcall setter
+                                      `(cons ,key (setq ,p (cons ,v ,getter)))))
+                          ,v)))))))))
 
 ;;; Some occasionally handy extensions.
 

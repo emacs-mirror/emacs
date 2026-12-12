@@ -5025,9 +5025,10 @@ server_accept_connection (Lisp_Object server, int channel)
   struct Lisp_Process *p;
   int s;
   union u_sockaddr saddr;
+  DECLARE_POINTER_ALIAS (psaddr, struct sockaddr, &saddr);
   socklen_t len = sizeof saddr;
 
-  s = inrange_fd (accept4 (channel, &saddr.sa, &len, SOCK_CLOEXEC));
+  s = inrange_fd (accept4 (channel, psaddr, &len, SOCK_CLOEXEC));
 
   if (s < 0)
     {
@@ -5147,7 +5148,7 @@ server_accept_connection (Lisp_Object server, int channel)
 		       conv_sockaddr_to_lisp (&saddr.sa, len));
 #ifdef HAVE_GETSOCKNAME
   len = sizeof saddr;
-  if (getsockname (s, &saddr.sa, &len) == 0)
+  if (getsockname (s, psaddr, &len) == 0)
     contact = plist_put (contact, QClocal,
 			 conv_sockaddr_to_lisp (&saddr.sa, len));
 #endif
@@ -8799,8 +8800,9 @@ init_process_emacs (int sockfd)
   if (0 <= sockfd)
     {
       union u_sockaddr sa;
+      DECLARE_POINTER_ALIAS (psa, struct sockaddr, &sa);
       socklen_t salen = sizeof sa;
-      if (getsockname (sockfd, &sa.sa, &salen) == 0)
+      if (getsockname (sockfd, psa, &salen) == 0)
 	sockname = conv_sockaddr_to_lisp (&sa.sa, salen);
     }
 # endif

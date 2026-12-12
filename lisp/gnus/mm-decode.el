@@ -497,7 +497,7 @@ The file will be saved in the directory `mm-tmp-directory'.")
     ;; smime-type after the underscore
     ("application/pkcs7-mime_signed-data" mm-view-pkcs7-verify "S/MIME"
      nil)
-    ("application/x-pkcs7-mime_signed-data" mml-view-pkcs7-verify "S/MIME"
+    ("application/x-pkcs7-mime_signed-data" mm-view-pkcs7-verify "S/MIME"
      nil)))
 
 (defcustom mm-verify-option 'never

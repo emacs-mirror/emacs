@@ -2324,6 +2324,8 @@ This function may also return `gnutls-e-again', or
   CHECK_PROCESS (proc);
 
   state = XPROCESS (proc)->gnutls_state;
+  if (!state || !XPROCESS (proc)->gnutls_p)
+    return gnutls_make_error (GNUTLS_E_INVALID_SESSION);
 
   if (XPROCESS (proc)->gnutls_certificates)
     gnutls_deinit_certificates (XPROCESS (proc));
