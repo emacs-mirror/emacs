@@ -4225,7 +4225,7 @@ igc_xpalloc_specpdl (union specbinding *pdlvec, ptrdiff_t *pdlvecsize,
 		     ptrdiff_t nitems_incr_min, ptrdiff_t nitems_max)
 {
   struct igc_root_list *r = root_find (pdlvec);
-  if (!r && r->d.ambig)
+  if (r && r->d.ambig)
     /* Not yet implemented.  */
     emacs_abort ();
   return igc_xpalloc (pdlvec, pdlvecsize, nitems_incr_min, nitems_max,
