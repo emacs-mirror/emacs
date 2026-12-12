@@ -7830,7 +7830,8 @@ seconds."
 This is intended for very simple filling while bootstrapping
 Emacs itself, and does not support all the customization options
 of fill.el (for example `fill-region')."
-  (if (< (length str) fill-column)
+  (if (or (<= fill-column 0)
+          (< (length str) fill-column))
       str
     (let* ((limit (min fill-column (length str)))
            (fst (substring str 0 limit))
@@ -7853,6 +7854,8 @@ first line of a docstring; the first line should be a complete
 sentence (see Info node `(elisp) Documentation Tips')."
   (when (string-match "\n" string)
     (error "Unable to fill string containing newline: %S" string))
+  (if (<= fill-column 0)
+      (error "invalid value of `fill-column': %d" fill-column))
   (internal--fill-string-single-line (apply #'format string objects)))
 
 (defun json-available-p ()
