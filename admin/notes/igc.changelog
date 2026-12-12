@@ -104,9 +104,62 @@
 
 	* src/.gdbinit: Pass some signals if HAVE_MPS.
 
-!!	* src/alloc.c: Put everyting not needed for igc in #ifndef
-	HAVE_MPS or similar. Call functions from igc.c to allocate objects,
-	if HAVE_MPS.
+	* src/alloc.c Put everything not needed for igc in #ifndef
+	HAVE_MPS or similar.
+	(xmalloc, xzalloc, xrealloc): Call register_xmalloc_allocation,
+	see lisp.h, normally does nothing, except with HAVE_MPS &&
+	IGC_DEBUG_ALLOC.
+	(xfree): Call unregister_xmalloc_allocation, see above.
+	(xfree) [HAVE_MPS && ENaBLE_CHECKING]: Call igc_check_freeable.
+	(xpalloc_nbytes): New function, extracted from xpalloc.
+	(xpalloc): Use the extracted xpalloc_nbytes.
+	(init_strings) [HAVE_MPS]: Init empty_multibyte_strings and
+	empty_unibyte_string with igc_make_string and staticpro them.
+	(make_clear_multibyte_string) [HAVE_MPS]: Delegate to
+	igc_make_string.
+	(make_float) [HAVE_MPS]: Delegate to igc_make_float.
+	(Fcons) [HAVE_MPS]: Delegate to igc_make_cons.
+	(init_vectors) [HAVE_MPS]: Use igc_make_vector for zero_vector.
+	(cleanup_vector): New case for PVEC_MODULE_GLOBAL_REFERENCE.
+	(cleanup_vector) [!HAVE_MPS]: Use hash_table_kv_free, compute size
+	differently.
+	(allocate_clear_vector) [HAVE_MPS]: Delegate to igc_make_vector.
+	(allocate_pseudovector) [HAVE_MPS]: Delegate to
+	igc_make_pseudovector.
+	(allocate_record) [HAVE_MPS]: Delegate to igc_make_record.
+	(Fmake_byte_code) [HAVE_MPS]: Don't pin the byte string.
+	(Fmake_closure) [HAVE_MPS]: Use igc_make_vector.
+	(Fmake_symbol) [HAVE_MPS]: Delegate to igc_make_symbol.
+	(make_misc_ptr) [HAVE_MPS]: Check arg with
+	igc_assert_not_an_mps_object.
+	(build_overlay) [HAVE_MPS]: Use igc_make_itree_node.
+	(Fmake_marker) [HAVE_MPS]: Init undo_id.
+	(build_marker) [HAVE_MPS]: Ditto.
+	(make_user_ptr) [HAVE_MPS]: Check arg with
+	igc_assert_not_an_mps_object.
+	(run_finalizer_function): Make externally visible.
+	(Fmake_finalizer) [HAVE_MPS]: Don't finalizer_insert.
+	(vectorlike_marked_p, set_vectorlike_marked): vectorlike_header is
+	now a struct.
+	(memory_full) [HAVE_MPS]: Skip most of the spare memory logic.
+	(valid_lisp_object_p) [HAVE_MPS]: Use igc_valud_lisp_object_p.
+	(hash_table_alloc_bytes) [HAVE_MPS]: Use igc_make_bytes.
+	(hash_table_free_bytes) [HAVE_MPS]: Don't xfree, let it be
+	collected.
+	(hash_table_alloc_kv): New function.
+	(hash_table_free_kv): Ditto.
+	(compact_font_caches, compact_undo_list) [HAVE_MPS]: Do nothing.
+	(maybe_garbage_collect) [HAVE_MPS]: Do nothing.
+	(garbage_collect): Adapt to HAVE_MPS case.
+	(garbage_collect) [HAVE_MPS]: Don't inhibit GC.
+	(mark_vectorlike): vectorlike_header is now a struct.
+	(process_mark_stack): Adjust the PVEC_HASH_TABLE case
+	to hash_table_kv thing.
+	(which_symbols) [HAVE_MPS]: Not yet implemented.
+	(init_alloc_once_for_pdumper): Adapt to HAVE_MPS.
+	(syms_of_alloc) [!HAVE_MPS]: Adapt Swatch_gc_cons_threshold and
+	Swatch_gc_cons_percentage to the use of GC_HEADER.
+	(enum defined_HAVE_MPS) New, for GDB.
 
 	* src/bignum.h (struct Lisp_Bignum) [HAVE_MPS]: Store limbs
 	directly in the bignum.
