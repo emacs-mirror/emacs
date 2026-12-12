@@ -62,12 +62,6 @@ extern size_t unregister_xmalloc_allocation (void *old, bool scan);
 #define unregister_xmalloc_allocation(old, scan) (void) 0
 #endif
 
-#ifdef HAVE_MPS
-# define eassert_not_mps() eassert (false)
-#else
-# define eassert_not_mps() eassert (true)
-#endif
-
 /* Define a TYPE constant ID as an externally visible name.  Use like this:
 
       DEFINE_GDB_SYMBOL_BEGIN (TYPE, ID)
@@ -3359,7 +3353,6 @@ struct Lisp_Finalizer
 #ifndef HAVE_MPS
 extern struct Lisp_Finalizer finalizers;
 extern struct Lisp_Finalizer doomed_finalizers;
-void unchain_finalizer (struct Lisp_Finalizer *finalizer);
 #endif
 
 INLINE bool

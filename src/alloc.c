@@ -51,7 +51,6 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "frame.h"
 #include "blockinput.h"
 #include "pdumper.h"
-#include "process.h"
 #include "termhooks.h"		/* For struct terminal.  */
 #include "itree.h"
 
@@ -343,6 +342,7 @@ no_sanitize_memcpy (void *dest, void const *src, size_t size)
 
 static struct Lisp_Vector *allocate_clear_vector (ptrdiff_t, bool);
 #ifndef HAVE_MPS
+static void unchain_finalizer (struct Lisp_Finalizer *);
 static void mark_terminals (void);
 static void gc_sweep (void);
 static void mark_buffer (struct buffer *);
@@ -1727,7 +1727,6 @@ allocate_string_data (struct Lisp_String *s,
 		      EMACS_INT nchars, EMACS_INT nbytes, bool clearit,
 		      bool immovable)
 {
-  eassert_not_mps ();
   sdata *data;
   struct sblock *b;
 
@@ -3052,6 +3051,8 @@ allocate_vector_from_block (ptrdiff_t nbytes)
 
 #endif // not HAVE_MPS
 
+/* Return the memory footprint of V in bytes.  */
+
 ptrdiff_t
 vectorlike_nbytes (const struct vectorlike_header *hdr)
 {
@@ -3172,7 +3173,7 @@ cleanup_vector (struct Lisp_Vector *vector)
 	  = (struct Lisp_Module_Function *) vector;
 	module_finalize_function (function);
       }
-# endif
+#endif
       break;
     case PVEC_MODULE_GLOBAL_REFERENCE:
       break;
@@ -3228,11 +3229,11 @@ cleanup_vector (struct Lisp_Vector *vector)
     case PVEC_FREE:
     case PVEC_SYMBOL_WITH_POS:
     case PVEC_MISC_PTR:
+    case PVEC_PROCESS:
     case PVEC_FRAME:
     case PVEC_WINDOW:
     case PVEC_BOOL_VECTOR:
     case PVEC_BUFFER:
-    case PVEC_PROCESS:
     case PVEC_TERMINAL:
     case PVEC_WINDOW_CONFIGURATION:
     case PVEC_OTHER:
@@ -3254,7 +3255,6 @@ NO_INLINE /* For better stack traces */
 static void
 sweep_vectors (void)
 {
-  eassert_not_mps ();
   struct vector_block *block, **bprev = &vector_blocks;
   struct large_vector *lv, **lvprev = &large_vectors;
   struct Lisp_Vector *vector, *next;
@@ -3365,10 +3365,6 @@ sweep_vectors (void)
 static struct Lisp_Vector *
 allocate_vectorlike (ptrdiff_t len, bool clearit)
 {
-#ifdef HAVE_MPS
-  eassert (!"allocate_vectorlike not implemented");
-  return NULL;
-#else
   eassert (0 < len && len <= VECTOR_ELTS_MAX);
   ptrdiff_t nbytes = header_size + len * word_size;
   struct Lisp_Vector *p;
@@ -3392,7 +3388,6 @@ allocate_vectorlike (ptrdiff_t len, bool clearit)
   vector_cells_consed += len;
 
   return p;
-#endif
 }
 
 #endif // not HAVE_MPS
@@ -3453,7 +3448,6 @@ allocate_pseudovector (int memlen, int lisplen,
 #ifdef HAVE_MPS
   return igc_make_pseudovector (memlen, lisplen, zerolen, tag);
 #else
-  verify (size_max + rest_max <= VECTOR_ELTS_MAX);
   struct Lisp_Vector *v = allocate_vectorlike (memlen, false);
   /* Only the first LISPLEN slots will be traced normally by the GC.  */
   memclear (v->contents, zerolen * word_size);
@@ -3481,8 +3475,8 @@ static struct Lisp_Vector *
 allocate_record (EMACS_INT count)
 {
   if (count > PSEUDOVECTOR_SIZE_MASK)
-    error ("Attempt to allocate a record of %" pI "d slots; max is %d", count,
-	   PSEUDOVECTOR_SIZE_MASK);
+    error ("Attempt to allocate a record of %"pI"d slots; max is %d",
+	   count, PSEUDOVECTOR_SIZE_MASK);
 #ifdef HAVE_MPS
   return igc_make_record (count);
 #else
@@ -3922,7 +3916,7 @@ finalizer_insert (struct Lisp_Finalizer *element,
   element->prev = finalizer;
 }
 
-void
+static void
 unchain_finalizer (struct Lisp_Finalizer *finalizer)
 {
   if (finalizer->prev != NULL)
@@ -4089,7 +4083,6 @@ set_vectorlike_marked (struct vectorlike_header *header)
 static bool
 cons_marked_p (const struct Lisp_Cons *c)
 {
-  eassert_not_mps ();
   return pdumper_object_p (c)
     ? pdumper_marked_p (c)
     : XCONS_MARKED_P (c);
@@ -4124,7 +4117,6 @@ set_string_marked (struct Lisp_String *s)
 static bool
 symbol_marked_p (const struct Lisp_Symbol *s)
 {
-  eassert_not_mps ();
   return pdumper_object_p (s)
     ? pdumper_marked_p (s)
     : s->u.s.gcmarkbit;
@@ -4299,7 +4291,6 @@ mem_init (void)
 static struct mem_node *
 mem_find (void *start)
 {
-  eassert_not_mps ();
   struct mem_node *p;
 
   if (start < min_heap_address || start > max_heap_address)
@@ -4323,7 +4314,6 @@ mem_find (void *start)
 static struct mem_node *
 mem_insert (void *start, void *end, enum mem_type type)
 {
-  eassert_not_mps ();
   struct mem_node *c, *parent, *x;
 
   if (min_heap_address == NULL || start < min_heap_address)
@@ -4522,7 +4512,6 @@ mem_rotate_right (struct mem_node *x)
 static void
 mem_delete (struct mem_node *z)
 {
-  eassert_not_mps ();
   struct mem_node *x, *y;
 
   if (!z || z == MEM_NIL)
@@ -5057,6 +5046,7 @@ mark_maybe_pointer (void *p, bool symbol_only)
       mark_object (obj);
     }
 }
+
 
 /* Alignment of pointer values.  Use alignof, as it sometimes returns
    a smaller alignment than GCC's __alignof__ and mark_memory might
@@ -6331,12 +6321,6 @@ mark_char_table (struct Lisp_Vector *ptr, enum pvec_type pvectype)
   /* Consult the Lisp_Sub_Char_Table layout before changing this.  */
   int i, idx = (pvectype == PVEC_SUB_CHAR_TABLE ? SUB_CHAR_TABLE_OFFSET : 0);
 
-#ifndef HAVE_MPS
-#define SYMBOL_MARKED_P(x) symbol_marked_p (x)
-#else
-#define SYMBOL_MARKED_P(x) 1
-#endif
-
   eassert (!vector_marked_p (ptr));
   set_vector_marked (ptr);
   for (i = idx; i < size; i++)
@@ -6344,7 +6328,7 @@ mark_char_table (struct Lisp_Vector *ptr, enum pvec_type pvectype)
       Lisp_Object val = ptr->contents[i];
 
       if (FIXNUMP (val) ||
-          (BARE_SYMBOL_P (val) && SYMBOL_MARKED_P (XBARE_SYMBOL (val))))
+          (BARE_SYMBOL_P (val) && symbol_marked_p (XBARE_SYMBOL (val))))
 	continue;
       if (SUB_CHAR_TABLE_P (val))
 	{
@@ -6825,7 +6809,9 @@ process_mark_stack (ptrdiff_t base_sp)
 		/* If the value is forwarded to a buffer or keyboard field,
 		   these are marked when we see the corresponding object.
 		   And if it's forwarded to a C variable, either it's not
-		   a Lisp_Object var, or it's staticpro'd already.  */
+		   a Lisp_Object var, or it's staticpro'd already, or it's
+		   reachable from font_style_table which is also
+		   staticpro'd.  */
 		break;
 	      default: emacs_abort ();
 	      }
@@ -6891,7 +6877,6 @@ process_mark_stack (ptrdiff_t base_sp)
 void
 mark_object (Lisp_Object obj)
 {
-  eassert_not_mps ();
   ptrdiff_t sp = mark_stk.sp;
   mark_stack_push_value (obj);
   process_mark_stack (sp);
@@ -6968,12 +6953,11 @@ survives_gc_p (Lisp_Object obj)
 
 
 
+
 NO_INLINE /* For better stack traces */
 static void
 sweep_conses (void)
 {
-  eassert_not_mps ();
-
   struct cons_block **cprev = &cons_block;
   int lim = cons_block_index;
   object_ct num_free = 0, num_used = 0;
@@ -7054,7 +7038,6 @@ NO_INLINE /* For better stack traces */
 static void
 sweep_floats (void)
 {
-  eassert_not_mps ();
   struct float_block **fprev = &float_block;
   int lim = float_block_index;
   object_ct num_free = 0, num_used = 0;
@@ -7107,7 +7090,6 @@ NO_INLINE /* For better stack traces */
 static void
 sweep_intervals (void)
 {
-  eassert_not_mps ();
   struct interval_block **iprev = &interval_block;
   int lim = interval_block_index;
   object_ct num_free = 0, num_used = 0;
@@ -7266,7 +7248,6 @@ sweep_buffers (void)
 static void
 gc_sweep (void)
 {
-  eassert_not_mps ();
   sweep_strings ();
   check_string_bytes (!noninteractive);
   sweep_conses ();
@@ -7474,7 +7455,7 @@ which_symbols (Lisp_Object obj, EMACS_INT find_max)
      }
 
   out:
-    return unbind_to (gc_count, found);
+   return unbind_to (gc_count, found);
 #endif
 }
 
