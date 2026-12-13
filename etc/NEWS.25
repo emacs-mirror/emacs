@@ -783,7 +783,7 @@ to produce a neat summary.
 
 ** Info
 
-** Info mode now displays symbol names in fixed-pitch font.
+*** Info mode now displays symbol names in fixed-pitch font.
 If you want to get the old behavior back, customize the 'Info-quoted'
 face to use the same definitions as the default face.
 
@@ -1184,7 +1184,7 @@ let-bind the values stored in an alist.
 ** 'tildify-mode' allows automatic insertion of hard spaces as one
 types the text.  Breaking line after a single-character words is
 forbidden by Czech and Polish typography (and may be discouraged in
-other languages), so 'auto-tildify-mode' makes it easier to create
+other languages), so 'tildify-mode' makes it easier to create
 a typographically-correct documents.
 
 ** The 'seq' library adds sequence manipulation functions and macros
