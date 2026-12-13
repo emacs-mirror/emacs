@@ -1352,16 +1352,16 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
 	       "ln(1) does not exist on the remote host"))))
 
   (tramp-skeleton-make-symbolic-link target linkname ok-if-already-exists
-    (tramp-send-command-and-check
-     v (format
-	"cd %s && %s -sf %s %s"
-	(tramp-shell-quote-argument (file-name-directory localname))
-	(tramp-get-remote-ln v)
-	(tramp-shell-quote-argument target)
-	;; The command could exceed PATH_MAX, so we use relative
-	;; file names.
-	(tramp-shell-quote-argument
-         (concat "./" (file-name-nondirectory localname)))))))
+    (tramp-send-command-and-check v
+      (format
+       "cd %s && %s -sf %s %s"
+       (tramp-shell-quote-argument (file-name-directory localname))
+       (tramp-get-remote-ln v)
+       (tramp-shell-quote-argument target)
+       ;; The command could exceed PATH_MAX, so we use relative
+       ;; file names.
+       (tramp-shell-quote-argument
+        (concat "./" (file-name-nondirectory localname)))))))
 
 (defun tramp-sh-handle-file-truename (filename)
   "Like `file-truename' for Tramp files."
@@ -1371,9 +1371,9 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
      ((tramp-get-remote-readlink v)
       (tramp-maybe-send-script
        v tramp-readlink-file-truename "tramp_readlink_file_truename")
-      (tramp-send-command-and-check
-       v (format "tramp_readlink_file_truename %s"
-		 (tramp-shell-quote-argument localname)))
+      (tramp-send-command-and-check v
+	(format "tramp_readlink_file_truename %s"
+		(tramp-shell-quote-argument localname)))
       (with-current-buffer (tramp-get-connection-buffer v)
 	(goto-char (point-min))
 	(tramp-set-file-property
@@ -1388,9 +1388,9 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
 	   (tramp-get-connection-property v "perl-cwd-realpath"))
       (tramp-maybe-send-script
        v tramp-perl-file-truename "tramp_perl_file_truename")
-      (tramp-send-command-and-check
-       v (format "tramp_perl_file_truename %s"
-		 (tramp-shell-quote-argument localname)))
+      (tramp-send-command-and-check v
+	(format "tramp_perl_file_truename %s"
+		(tramp-shell-quote-argument localname)))
       (with-current-buffer (tramp-get-connection-buffer v)
         (goto-char (point-min))
 	(tramp-set-file-property
@@ -1406,12 +1406,11 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
 (defun tramp-sh-handle-file-exists-p (filename)
   "Like `file-exists-p' for Tramp files."
   (tramp-skeleton-file-exists-p filename
-    (tramp-send-command-and-check
-     v
-     (format
-      "%s %s"
-      (tramp-get-file-exists-command v)
-      (tramp-shell-quote-argument localname)))))
+    (tramp-send-command-and-check v
+      (format
+       "%s %s"
+       (tramp-get-file-exists-command v)
+       (tramp-shell-quote-argument localname)))))
 
 (defun tramp-sh-handle-file-attributes (filename &optional id-format)
   "Like `file-attributes' for Tramp files."
@@ -1462,9 +1461,9 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
 	res-size res-symlink-target res-context)
     (tramp-maybe-send-script
      vec tramp-ls-file-attributes "tramp_ls_file_attributes")
-    (when (tramp-send-command-and-check
-	   vec (format "tramp_ls_file_attributes %s"
-		       (tramp-shell-quote-argument localname)))
+    (when (tramp-send-command-and-check vec
+	    (format "tramp_ls_file_attributes %s"
+		    (tramp-shell-quote-argument localname)))
       ;; Parse `ls -l' output ...
       (with-current-buffer (tramp-get-buffer vec)
         (when (> (buffer-size) 0)
@@ -1550,9 +1549,9 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
   (tramp-message vec 5 "file attributes with perl: %s" localname)
   (tramp-maybe-send-script
    vec tramp-perl-file-attributes "tramp_perl_file_attributes")
-  (tramp-send-command-and-read
-   vec (format "tramp_perl_file_attributes %s"
-	       (tramp-shell-quote-argument localname))))
+  (tramp-send-command-and-read vec
+    (format "tramp_perl_file_attributes %s"
+	    (tramp-shell-quote-argument localname))))
 
 (defun tramp-do-file-attributes-with-stat (vec localname)
   "Implement `file-attributes' for Tramp files using stat(1) command."
@@ -1562,15 +1561,15 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
     (tramp-maybe-send-script
      vec tramp-stat-file-attributes-with-selinux
      "tramp_stat_file_attributes_with_selinux")
-    (tramp-send-command-and-read
-     vec (format "tramp_stat_file_attributes_with_selinux %s"
-		 (tramp-shell-quote-argument localname))))
+    (tramp-send-command-and-read vec
+      (format "tramp_stat_file_attributes_with_selinux %s"
+	      (tramp-shell-quote-argument localname))))
    (t
     (tramp-maybe-send-script
      vec tramp-stat-file-attributes "tramp_stat_file_attributes")
-    (tramp-send-command-and-read
-     vec (format "tramp_stat_file_attributes %s"
-		 (tramp-shell-quote-argument localname))))))
+    (tramp-send-command-and-read vec
+      (format "tramp_stat_file_attributes %s"
+	      (tramp-shell-quote-argument localname))))))
 
 (defun tramp-sh-handle-set-visited-file-modtime (&optional time-list)
   "Like `set-visited-file-modtime' for Tramp files."
@@ -1590,11 +1589,10 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
 	  (if (not (time-equal-p modtime tramp-time-dont-know))
 	      (tramp-run-real-handler #'set-visited-file-modtime (list modtime))
 	    (progn
-	      (tramp-send-command
-	       v
-	       (format "%s -ild -- %s"
-		       (tramp-get-ls-command v)
-		       (tramp-shell-quote-argument localname)))
+	      (tramp-send-command v
+		(format "%s -ild -- %s"
+			(tramp-get-ls-command v)
+			(tramp-shell-quote-argument localname)))
 	      (setq attr (buffer-substring (point) (line-end-position))))
 	    (tramp-set-file-property
 	     v localname "visited-file-modtime-ild" attr))
@@ -1631,11 +1629,10 @@ of."
 	      (< (abs (tramp-time-diff modtime mt)) 2))
 	     ;; Modtime has the don't know value.
 	     (attr
-	      (tramp-send-command
-	       v
-	       (format "%s -ild -- %s"
-		       (tramp-get-ls-command v)
-		       (tramp-shell-quote-argument localname)))
+	      (tramp-send-command v
+		(format "%s -ild -- %s"
+			(tramp-get-ls-command v)
+			(tramp-shell-quote-argument localname)))
 	      (with-current-buffer (tramp-get-buffer v)
 		(setq attr (buffer-substring (point) (line-end-position))))
 	      (equal
@@ -1654,43 +1651,42 @@ of."
 	    (tramp-get-remote-chmod-h (tramp-dissect-file-name filename)))
     (tramp-skeleton-set-file-modes-times-uid-gid filename
       ;; FIXME: extract the proper text from chmod's stderr.
-      (tramp-barf-unless-okay
-       v
-       (format
-	"chmod %s %o %s"
-	(if (and (eq flag 'nofollow) (tramp-get-remote-chmod-h v)) "-h" "")
-	mode (tramp-shell-quote-argument localname))
-       "Error while changing file's mode %s" filename))))
+      (tramp-barf-unless-okay v
+	(format
+	 "chmod %s %o %s"
+	 (if (and (eq flag 'nofollow) (tramp-get-remote-chmod-h v)) "-h" "")
+	 mode (tramp-shell-quote-argument localname))
+	"Error while changing file's mode %s" filename))))
 
 (defun tramp-sh-handle-set-file-times (filename &optional time flag)
   "Like `set-file-times' for Tramp files."
   (tramp-skeleton-set-file-modes-times-uid-gid filename
     (when (tramp-get-remote-touch v)
-      (tramp-send-command-and-check
-       v (format
-	  "env TZ=UTC0 %s %s %s %s"
-	  (tramp-get-remote-touch v)
-	  (if (tramp-get-connection-property v "touch-t")
-	      (format
-	       "-t %s"
-	       (format-time-string "%Y%m%d%H%M.%S" (tramp-defined-time time) t))
-	    "")
-	  (if (and (eq flag 'nofollow)
-		   (tramp-get-connection-property v "touch-h"))
-	      "-h"
-	    "")
-	  (tramp-shell-quote-argument localname))))))
+      (tramp-send-command-and-check v
+	(format
+	 "env TZ=UTC0 %s %s %s %s"
+	 (tramp-get-remote-touch v)
+	 (if (tramp-get-connection-property v "touch-t")
+	     (format
+	      "-t %s"
+	      (format-time-string "%Y%m%d%H%M.%S" (tramp-defined-time time) t))
+	   "")
+	 (if (and (eq flag 'nofollow)
+		  (tramp-get-connection-property v "touch-h"))
+	     "-h"
+	   "")
+	 (tramp-shell-quote-argument localname))))))
 
 (defun tramp-sh-handle-get-home-directory (vec &optional user)
   "The remote home directory for connection VEC as local file name.
 If USER is a string, return its home directory instead of the
 user identified by VEC.  If there is no user specified in either
 VEC or USER, or if there is no home directory, return nil."
-  (when (tramp-send-command-and-check
-	 vec (format
-	      "(echo %s)"
-	      (tramp-shell-quote-argument
-	       (concat "~" (or user (tramp-file-name-user vec))))))
+  (when (tramp-send-command-and-check vec
+	  (format
+	   "(echo %s)"
+	   (tramp-shell-quote-argument
+	    (concat "~" (or user (tramp-file-name-user vec))))))
     (with-current-buffer (tramp-get-buffer vec)
       (goto-char (point-min))
       (buffer-substring (point) (line-end-position)))))
@@ -1762,10 +1758,10 @@ ID-FORMAT valid values are `string' and `integer'."
 		       (tramp-get-remote-uid v 'integer)))
 	      (gid (or (and (natnump gid) gid)
 		       (tramp-get-remote-gid v 'integer))))
-	  (tramp-send-command
-	   v (format
-	      "chown %d:%d %s" uid gid
-	      (tramp-shell-quote-argument localname))))))))
+	  (tramp-send-command v
+	    (format
+	     "chown %d:%d %s" uid gid
+	     (tramp-shell-quote-argument localname))))))))
 
 (defun tramp-remote-selinux-p (vec)
   "Check, whether SELinux is enabled on the remote host."
@@ -1783,11 +1779,11 @@ ID-FORMAT valid values are `string' and `integer'."
 		     (group (+ (any "_" alnum))) ":"
 		     (group (+ (any "_" alnum))))))
 	(when (and (tramp-remote-selinux-p v)
-		   (tramp-send-command-and-check
-		    v (format
-		       "%s -d -Z -- %s"
-		       (tramp-get-ls-command v)
-		       (tramp-shell-quote-argument localname))))
+		   (tramp-send-command-and-check v
+		     (format
+		      "%s -d -Z -- %s"
+		      (tramp-get-ls-command v)
+		      (tramp-shell-quote-argument localname))))
 	  (with-current-buffer (tramp-get-connection-buffer v)
 	    (goto-char (point-min))
 	    (when (search-forward-regexp regexp (line-end-position) t)
@@ -1805,13 +1801,13 @@ ID-FORMAT valid values are `string' and `integer'."
 	    (role (and (stringp (nth 1 context)) (nth 1 context)))
 	    (type (and (stringp (nth 2 context)) (nth 2 context)))
 	    (range (and (stringp (nth 3 context)) (nth 3 context))))
-	(when (tramp-send-command-and-check
-	       v (format "chcon %s %s %s %s %s"
-			 (if user (format "--user=%s" user) "")
-			 (if role (format "--role=%s" role) "")
-			 (if type (format "--type=%s" type) "")
-			 (if range (format "--range=%s" range) "")
-		       (tramp-shell-quote-argument localname)))
+	(when (tramp-send-command-and-check v
+		(format "chcon %s %s %s %s %s"
+			(if user (format "--user=%s" user) "")
+			(if role (format "--role=%s" role) "")
+			(if type (format "--type=%s" type) "")
+			(if range (format "--range=%s" range) "")
+			(tramp-shell-quote-argument localname)))
 	  (if (and user role type range)
 	      (tramp-set-file-property
 	       v localname "file-selinux-context" context)
@@ -1828,10 +1824,10 @@ ID-FORMAT valid values are `string' and `integer'."
   (with-parsed-tramp-file-name (expand-file-name filename) nil
     (with-tramp-file-property v localname "file-acl"
       (when (and (tramp-remote-acl-p v)
-		 (tramp-send-command-and-check
-		  v (format
-		     "getfacl -ac %s"
-		     (tramp-shell-quote-argument localname))))
+		 (tramp-send-command-and-check v
+		   (format
+		    "getfacl -ac %s"
+		    (tramp-shell-quote-argument localname))))
 	(with-current-buffer (tramp-get-connection-buffer v)
 	  (goto-char (point-max))
 	  (delete-blank-lines)
@@ -1843,12 +1839,12 @@ ID-FORMAT valid values are `string' and `integer'."
   (with-parsed-tramp-file-name (expand-file-name filename) nil
     (if (and (stringp acl-string) (tramp-remote-acl-p v)
 	     (progn
-	       (tramp-send-command
-		v (format "setfacl --set-file=- %s <<'%s'\n%s\n%s\n"
-			  (tramp-shell-quote-argument localname)
-			  tramp-end-of-heredoc
-			  acl-string
-			  tramp-end-of-heredoc))
+	       (tramp-send-command v
+		 (format "setfacl --set-file=- %s <<'%s'\n%s\n%s\n"
+			 (tramp-shell-quote-argument localname)
+			 tramp-end-of-heredoc
+			 acl-string
+			 tramp-end-of-heredoc))
 	       (tramp-send-command-and-check v nil)))
 	;; Success.
 	(progn
@@ -1961,9 +1957,9 @@ ID-FORMAT valid values are `string' and `integer'."
    vec tramp-perl-directory-files-and-attributes
    "tramp_perl_directory_files_and_attributes")
   (let ((object
-	 (tramp-send-command-and-read
-	  vec (format "tramp_perl_directory_files_and_attributes %s"
-		      (tramp-shell-quote-argument localname)))))
+	 (tramp-send-command-and-read vec
+	   (format "tramp_perl_directory_files_and_attributes %s"
+		   (tramp-shell-quote-argument localname)))))
     (when (stringp object) (tramp-error vec 'remote-file-error object))
     object))
 
@@ -1976,16 +1972,16 @@ ID-FORMAT valid values are `string' and `integer'."
     (tramp-maybe-send-script
      vec tramp-stat-directory-files-and-attributes-with-selinux
      "tramp_stat_directory_files_and_attributes_with_selinux")
-    (tramp-send-command-and-read
-     vec (format "tramp_stat_directory_files_and_attributes_with_selinux %s"
-		 (tramp-shell-quote-argument localname))))
+    (tramp-send-command-and-read vec
+      (format "tramp_stat_directory_files_and_attributes_with_selinux %s"
+	      (tramp-shell-quote-argument localname))))
    (t
     (tramp-maybe-send-script
      vec tramp-stat-directory-files-and-attributes
      "tramp_stat_directory_files_and_attributes")
-    (tramp-send-command-and-read
-     vec (format "tramp_stat_directory_files_and_attributes %s"
-		 (tramp-shell-quote-argument localname))))))
+    (tramp-send-command-and-read vec
+      (format "tramp_stat_directory_files_and_attributes %s"
+	      (tramp-shell-quote-argument localname))))))
 
 ;; This function should return "foo/" for directories and "bar" for
 ;; files.
@@ -2007,14 +2003,14 @@ ID-FORMAT valid values are `string' and `integer'."
 
 	(dolist
 	    (elt
-	     (tramp-send-command-and-read
-	      v (format
-		 "%s %s"
-		 (if (tramp-get-remote-perl v)
-		     "tramp_perl_file_name_all_completions"
-		   "tramp_shell_file_name_all_completions")
-		 (tramp-shell-quote-argument localname))
-	      'noerror)
+	     (tramp-send-command-and-read v
+	       (format
+		"%s %s"
+		(if (tramp-get-remote-perl v)
+		    "tramp_perl_file_name_all_completions"
+		  "tramp_shell_file_name_all_completions")
+		(tramp-shell-quote-argument localname))
+	       'noerror)
 	     result)
 	  ;; Don't cache "." and "..".
 	  (when (string-match-p
@@ -2055,13 +2051,12 @@ ID-FORMAT valid values are `string' and `integer'."
 	      (tramp-error v2 'file-already-exists newname)
 	    (delete-file newname)))
 	(tramp-flush-file-properties v2 v2-localname)
-	(tramp-barf-unless-okay
-	 v1
-	 (format "%s %s %s" ln
-		 (tramp-shell-quote-argument v1-localname)
-		 (tramp-shell-quote-argument v2-localname))
-	 "error with add-name-to-file, see buffer `%s' for details"
-	 (buffer-name))))))
+	(tramp-barf-unless-okay v1
+	  (format "%s %s %s" ln
+		  (tramp-shell-quote-argument v1-localname)
+		  (tramp-shell-quote-argument v2-localname))
+	  "error with add-name-to-file, see buffer `%s' for details"
+	  (buffer-name))))))
 
 (defun tramp-sh-handle-copy-file
   (filename newname &optional ok-if-already-exists keep-date
@@ -2378,10 +2373,10 @@ the uid and gid from FILENAME."
 	 ;; Both files are on a remote host, with same user.
 	 ((and t1 t2)
           (setq cmd-result
-                (tramp-send-command-and-check
-                 v (format "%s %s %s" cmd
-			   (tramp-shell-quote-argument localname1)
-			   (tramp-shell-quote-argument localname2))))
+                (tramp-send-command-and-check v
+		  (format "%s %s %s" cmd
+			  (tramp-shell-quote-argument localname1)
+			  (tramp-shell-quote-argument localname2))))
 	  (with-current-buffer (tramp-get-buffer v)
 	    (goto-char (point-min))
 	    (unless
@@ -2443,13 +2438,13 @@ the uid and gid from FILENAME."
 		  (progn
 		    (cond
 		     (t1
-		      (tramp-barf-unless-okay
-		       v (format
-			  "%s %s %s" cmd
-			  (tramp-shell-quote-argument localname1)
-			  (tramp-shell-quote-argument tmpfile))
-		       "Copying directly failed, see buffer `%s' for details"
-		       (tramp-get-buffer v))
+		      (tramp-barf-unless-okay v
+			(format
+			 "%s %s %s" cmd
+			 (tramp-shell-quote-argument localname1)
+			 (tramp-shell-quote-argument tmpfile))
+			"Copying directly failed, see buffer `%s' for details"
+			(tramp-get-buffer v))
 		      ;; We must change the ownership as remote user.
 		      ;; Since this does not work reliable, we also
 		      ;; give read permissions.
@@ -2476,13 +2471,13 @@ the uid and gid from FILENAME."
 		    ;; Move the temporary file to its destination.
 		    (cond
 		     (t2
-		      (tramp-barf-unless-okay
-		       v (format
-			  "cp -f -p %s %s"
-			  (tramp-shell-quote-argument tmpfile)
-			  (tramp-shell-quote-argument localname2))
-		       "Copying directly failed, see buffer `%s' for details"
-		       (tramp-get-buffer v)))
+		      (tramp-barf-unless-okay v
+			(format
+			 "cp -f -p %s %s"
+			 (tramp-shell-quote-argument tmpfile)
+			 (tramp-shell-quote-argument localname2))
+			"Copying directly failed, see buffer `%s' for details"
+			(tramp-get-buffer v)))
 		     (t1
 		      (tramp-run-real-handler
 		       #'rename-file
@@ -2621,8 +2616,8 @@ The method used must be an out-of-band method."
 		 remote-copy-program))
 	  (tramp-send-command v (format "netstat -l | grep -q :%s" listener))
 	  (while (not (tramp-send-command-and-check v nil))
-	    (tramp-send-command
-	     v (format "netstat -l | grep -q :%s" listener)))))
+	    (tramp-send-command v
+	      (format "netstat -l | grep -q :%s" listener)))))
 
       (with-temp-buffer
 	(unwind-protect
@@ -2684,27 +2679,27 @@ The method used must be an out-of-band method."
 (defun tramp-sh-handle-make-directory (dir &optional parents)
   "Like `make-directory' for Tramp files."
   (tramp-skeleton-make-directory dir parents
-    (tramp-barf-unless-okay
-     v (format "%s -m %#o %s"
-	       "mkdir" (default-file-modes)
-	       (tramp-shell-quote-argument localname))
-     "Couldn't make directory %s" dir)))
+    (tramp-barf-unless-okay v
+      (format "%s -m %#o %s"
+	      "mkdir" (default-file-modes)
+	      (tramp-shell-quote-argument localname))
+      "Couldn't make directory %s" dir)))
 
 (defun tramp-sh-handle-delete-directory (directory &optional recursive trash)
   "Like `delete-directory' for Tramp files."
   (tramp-skeleton-delete-directory directory recursive trash
-    (tramp-barf-unless-okay
-     v (format "cd / && %s %s"
-               (if recursive "rm -rf" "rmdir")
-	       (tramp-shell-quote-argument localname))
-     "Couldn't delete %s" directory)))
+    (tramp-barf-unless-okay v
+      (format "cd / && %s %s"
+              (if recursive "rm -rf" "rmdir")
+	      (tramp-shell-quote-argument localname))
+      "Couldn't delete %s" directory)))
 
 (defun tramp-sh-handle-delete-file (filename &optional trash)
   "Like `delete-file' for Tramp files."
   (tramp-skeleton-delete-file filename trash
-    (tramp-barf-unless-okay
-     v (format "rm -f %s" (tramp-shell-quote-argument localname))
-       "Couldn't delete %s" filename)))
+    (tramp-barf-unless-okay v
+      (format "rm -f %s" (tramp-shell-quote-argument localname))
+      "Couldn't delete %s" filename)))
 
 (defun tramp-sh-handle-insert-directory
     (filename switches &optional wildcard full-directory-p)
@@ -2765,34 +2760,34 @@ The method used must be an out-of-band method."
 	;; we chdir to the parent directory, then say `ls -ld
 	;; BASENAME'.
 	(if full-directory-p
-	    (tramp-send-command
-	     v (format "%s %s %s 2>%s"
-		       (tramp-get-ls-command v)
-		       switches
-		       (if wildcard
-			   localname
-			 (tramp-shell-quote-argument (concat localname ".")))
-                       (tramp-get-remote-null-device v)))
-	  (tramp-barf-unless-okay
-	   v (format "cd %s" (tramp-shell-quote-argument
-			      (tramp-run-real-handler
-			       #'file-name-directory (list localname))))
-	   "Couldn't `cd %s'"
-	   (tramp-shell-quote-argument
-	    (tramp-run-real-handler #'file-name-directory (list localname))))
-	  (tramp-send-command
-	   v (format "%s %s %s 2>%s"
-		     (tramp-get-ls-command v)
-		     switches
-		     (if (or wildcard
-			     (tramp-string-empty-or-nil-p
-			      (tramp-run-real-handler
-			       #'file-name-nondirectory (list localname))))
-			 ""
-		       (tramp-shell-quote-argument
-			(tramp-run-real-handler
-			 #'file-name-nondirectory (list localname))))
-                     (tramp-get-remote-null-device v))))
+	    (tramp-send-command v
+	      (format "%s %s %s 2>%s"
+		      (tramp-get-ls-command v)
+		      switches
+		      (if wildcard
+			  localname
+			(tramp-shell-quote-argument (concat localname ".")))
+                      (tramp-get-remote-null-device v)))
+	  (tramp-barf-unless-okay v
+	    (format "cd %s" (tramp-shell-quote-argument
+			     (tramp-run-real-handler
+			      #'file-name-directory (list localname))))
+	    "Couldn't `cd %s'"
+	    (tramp-shell-quote-argument
+	     (tramp-run-real-handler #'file-name-directory (list localname))))
+	  (tramp-send-command v
+	    (format "%s %s %s 2>%s"
+		    (tramp-get-ls-command v)
+		    switches
+		    (if (or wildcard
+			    (tramp-string-empty-or-nil-p
+			     (tramp-run-real-handler
+			      #'file-name-nondirectory (list localname))))
+			""
+		      (tramp-shell-quote-argument
+		       (tramp-run-real-handler
+			#'file-name-nondirectory (list localname))))
+                    (tramp-get-remote-null-device v))))
 
 	(let ((beg-marker (copy-marker (point) nil))
 	      (end-marker (copy-marker (point) t))
@@ -3045,8 +3040,8 @@ will be used."
 	    (setq buffer-read-only nil))
 	  (tramp-taint-remote-process-buffer stderr)
 	  ;; Create named pipe.
-	  (tramp-send-command
-	   v (format (tramp-get-remote-mknod-or-mkfifo v) tmpstderr))
+	  (tramp-send-command v
+	    (format (tramp-get-remote-mknod-or-mkfifo v) tmpstderr))
 	  ;; Create stderr process.
 	  (make-process
 	   :name (buffer-name stderr)
@@ -3110,12 +3105,12 @@ will be used."
 			  ;; depends also on MAX_CANON (256).  So we
 			  ;; disable buffering as well.
 			  ;; FIXME: Shall we rather use "stty raw"?
-			  (tramp-send-command
-			   v (format
-			      "stty %s %s"
-			      (if (tramp-check-remote-uname v "Darwin")
-				  "" "-icrnl")
-			      tramp-pipe-stty-settings)))
+			  (tramp-send-command v
+			    (format
+			     "stty %s %s"
+			     (if (tramp-check-remote-uname v "Darwin")
+				 "" "-icrnl")
+			     tramp-pipe-stty-settings)))
 			;; `tramp-maybe-open-connection' and
 			;; `tramp-send-command-and-read' could have
 			;; trashed the connection buffer.  Remove
@@ -3125,18 +3120,19 @@ will be used."
 			(narrow-to-region (point-max) (point-max))
 			;; Send delayed environment.
 			(when eenv
-			  (tramp-send-command
-			   v
-			   (format
-			    "while read var val; do export $var=\"$val\"; done <<'%s'\n%s\n%s"
-			    tramp-end-of-heredoc
-			    (string-join eenv "\n")
-			    tramp-end-of-heredoc)
-			   t))
+			  (tramp-send-command v
+			    (format
+			     (concat
+			      "while read var val; do export $var=\"$val\"; "
+			      "done <<'%s'\n%s\n%s")
+			     tramp-end-of-heredoc
+			     (string-join eenv "\n")
+			     tramp-end-of-heredoc)
+			    'neveropen))
 			;; Now do it.
 			(if command
 			    ;; Send the command.
-			    (tramp-send-command v command nil t) ; nooutput
+			    (tramp-send-command v command nil 'noutput)
 			  ;; Check, whether a pty is associated.
 			  (unless (process-get p 'remote-tty)
 			    (tramp-error
@@ -3218,15 +3214,15 @@ will be used."
 	  (t (setq res
 		   (if (null (nth i signals))
 		       ""
-		     (tramp-send-command
-		      vec
-		      (format
-		       "%s %s %s"
-		       (tramp-get-method-parameter vec 'tramp-remote-shell)
-		       (string-join
-			(tramp-get-method-parameter vec 'tramp-remote-shell-args)
-			" ")
-		       (tramp-shell-quote-argument (format "kill -%d $$" i))))
+		     (tramp-send-command vec
+		       (format
+			"%s %s %s"
+			(tramp-get-method-parameter vec 'tramp-remote-shell)
+			(string-join
+			 (tramp-get-method-parameter
+			  vec 'tramp-remote-shell-args)
+			 " ")
+			(tramp-shell-quote-argument (format "kill -%d $$" i))))
 		     (with-current-buffer (tramp-get-connection-buffer vec)
 		       (goto-char (point-min))
 		       (buffer-substring (line-beginning-position)
@@ -3277,11 +3273,11 @@ will be used."
       ;; directory.
       (condition-case nil
 	  (unwind-protect
-              (setq ret (tramp-send-command-and-check
-			 v (format
-			    "cd %s && %s"
-			    (tramp-shell-quote-argument localname) command)
-			 t t t))
+              (setq ret (tramp-send-command-and-check v
+			  (format
+			   "cd %s && %s"
+			   (tramp-shell-quote-argument localname) command)
+			  'subshell 'dont-suppress-err 'exit-status))
 	    (unless (natnump ret) (setq ret 1))
 	    ;; We should add the output anyway.
 	    (when outbuf
@@ -3337,9 +3333,9 @@ will be used."
 		    v 3
 		    (format-message
 		     "Encoding remote file `%s' with `%s'" filename rem-enc)
-		  (tramp-barf-unless-okay
-		   v (format rem-enc (tramp-shell-quote-argument localname))
-		   "Encoding remote file failed"))
+		  (tramp-barf-unless-okay v
+		    (format rem-enc (tramp-shell-quote-argument localname))
+		    "Encoding remote file failed"))
 
 		;; Check error.  `rem-enc' could be a pipe, which
 		;; doesn't flag the error in the first command.
@@ -3406,10 +3402,10 @@ will be used."
     ;; If `start' is the empty string, it is likely that a temporary
     ;; file is created.  Do it directly.
     (if (and (stringp start) (string-empty-p start))
-	(tramp-send-command
-	 v (format "cat <%s >%s"
-		   (tramp-get-remote-null-device v)
-		   (tramp-shell-quote-argument localname)))
+	(tramp-send-command v
+	  (format "cat <%s >%s"
+		  (tramp-get-remote-null-device v)
+		  (tramp-shell-quote-argument localname)))
 
       ;; Short track: if we are on the local host, we can run directly.
       (if (and (tramp-local-host-p v)
@@ -3544,15 +3540,15 @@ will be used."
 			     filename rem-dec)
 		      (goto-char (point-max))
 		      (unless (bolp) (newline))
-		      (tramp-barf-unless-okay
-		       v  (format
-			   (concat rem-dec " <<'%s'\n%s%s")
-			   (tramp-shell-quote-argument localname)
-			   tramp-end-of-heredoc
-			   (buffer-string)
-			   tramp-end-of-heredoc)
-		       "Couldn't write region to `%s', decode using `%s' failed"
-		       filename rem-dec)
+		      (tramp-barf-unless-okay v
+			(format
+			 (concat rem-dec " <<'%s'\n%s%s")
+			 (tramp-shell-quote-argument localname)
+			 tramp-end-of-heredoc
+			 (buffer-string)
+			 tramp-end-of-heredoc)
+			"Couldn't write region to `%s', decode using `%s' failed"
+			filename rem-dec)
 		      ;; When `file-precious-flag' is set, the region
 		      ;; is written to a temporary file.  Check that
 		      ;; the checksum is equal to that from the local
@@ -3563,9 +3559,9 @@ will be used."
 			 ;; cksum runs locally, if possible.
 			 (zerop (tramp-call-process v "cksum" tmpfile t))
 			 ;; cksum runs remotely.
-			 (tramp-send-command-and-check
-			  v (format
-			     "cksum <%s" (tramp-shell-quote-argument localname)))
+			 (tramp-send-command-and-check v
+			   (format
+			    "cksum <%s" (tramp-shell-quote-argument localname)))
 			 ;; ... they are different.
 			 (not
 			  (string-equal
@@ -3604,19 +3600,17 @@ Return the possibly modified list of FILES."
     ;; does not cooperate well with heredoc documents.
     (let ((result
 	   (plist-get
-	    (tramp-send-commands-batch
-	     vec
-	     (tramp-commands-for-script
-	      vec
-	      (format
-	       "tramp_bundle_read_file_names %s 2>%s <<'%s'\n%s\n%s"
-	       (if expand "expand" "")
-	       (tramp-get-remote-null-device vec)
-	       tramp-end-of-heredoc
-	       (mapconcat #'tramp-shell-quote-argument files "\n")
-	       tramp-end-of-heredoc)
-	      (list tramp-bundle-read-file-names
-		    "tramp_bundle_read_file_names")))
+	    (tramp-send-commands-batch vec
+	      (tramp-commands-for-script vec
+		(format
+		 "tramp_bundle_read_file_names %s 2>%s <<'%s'\n%s\n%s"
+		 (if expand "expand" "")
+		 (tramp-get-remote-null-device vec)
+		 tramp-end-of-heredoc
+		 (mapconcat #'tramp-shell-quote-argument files "\n")
+		 tramp-end-of-heredoc)
+		(list tramp-bundle-read-file-names
+		      "tramp_bundle_read_file_names")))
 	    :command)))
       (unless (zerop (car result))
 	(tramp-error vec 'remote-file-error "%s" (cdr result)))
@@ -3974,10 +3968,10 @@ Fall back to normal file name handler if no Tramp handler exists."
     (with-parsed-tramp-file-name (expand-file-name filename) nil
       (when (tramp-get-remote-df v)
 	(tramp-message v 5 "file system info: %s" localname)
-	(tramp-send-command
-	 v (format
-	    "%s %s"
-	    (tramp-get-remote-df v) (tramp-shell-quote-argument localname)))
+	(tramp-send-command v
+	  (format
+	   "%s %s"
+	   (tramp-get-remote-df v) (tramp-shell-quote-argument localname)))
 	(with-current-buffer (tramp-get-connection-buffer v)
 	  (goto-char (point-min))
 	  (forward-line)
@@ -4117,9 +4111,9 @@ Only send the definition if it has not already been done."
 	  vec 5 (format-message "Sending script `%s'" name)
 	;; Send it.
 	(let ((tramp--script-collector nil))
-	  (tramp-barf-unless-okay
-	   vec (tramp--script-definition vec script name)
-	   "Script %s sending failed" name))
+	  (tramp-barf-unless-okay vec
+	    (tramp--script-definition vec script name)
+	    "Script %s sending failed" name))
 	;; Refresh `scripts' in case `tramp-expand-script' sent a dependency.
 	(setq scripts (tramp-get-connection-property
 		       (tramp-get-connection-process vec) "scripts"))
@@ -4136,6 +4130,7 @@ Build the batch on the connection where it will be sent.
 COMMAND, if non-nil, is the final entry, keyed by :command.
 `tramp-send-commands-batch' records successful definitions in the
 connection property \"scripts\"."
+  (declare (indent 1))
   (let (names commands)
     (cl-labels
 	((add-script (v script name)
@@ -4158,11 +4153,11 @@ connection property \"scripts\"."
 (defun tramp-run-test (vec switch localname)
   "Run `test' on the remote system VEC, given a SWITCH and a LOCALNAME.
 Returns the exit code of the `test' program."
-  (tramp-send-command-and-check
-   vec
-   (format
-    "%s %s %s"
-    (tramp-get-test-command vec) switch (tramp-shell-quote-argument localname))))
+  (tramp-send-command-and-check vec
+    (format
+     "%s %s %s"
+     (tramp-get-test-command vec) switch
+     (tramp-shell-quote-argument localname))))
 
 (defun tramp-find-executable
   (vec progname dirlist &optional ignore-tilde ignore-path)
@@ -4205,12 +4200,12 @@ This function expects to be in the right *tramp* buffer."
 	      (setq chunksize (min (length command) (/ pipe-buf 2))
 		    chunk (substring command 0 chunksize)
 		    command (substring command chunksize))
-	      (tramp-send-command
-	       vec (format "printf \"%%b\" \"$*\" %s >>%s"
-			   (tramp-shell-quote-argument chunk)
-			   (tramp-shell-quote-argument tmpfile))))
-	    (tramp-send-command-and-check
-	     vec (format ". %s && rm -f %s" tmpfile tmpfile)))
+	      (tramp-send-command vec
+		(format "printf \"%%b\" \"$*\" %s >>%s"
+			(tramp-shell-quote-argument chunk)
+			(tramp-shell-quote-argument tmpfile))))
+	    (tramp-send-command-and-check vec
+	      (format ". %s && rm -f %s" tmpfile tmpfile)))
 
       (string-trim
        (tramp-get-buffer-string (tramp-get-connection-buffer vec))))))
@@ -4247,10 +4242,10 @@ variable PATH."
 	  (setq chunksize (min (length command) (/ pipe-buf 2))
 		chunk (substring command 0 chunksize)
 		command (substring command chunksize))
-	  (tramp-send-command
-	   vec (format "printf \"%%b\" \"$*\" %s >>%s"
-		       (tramp-shell-quote-argument chunk)
-		       (tramp-shell-quote-argument tmpfile))))
+	  (tramp-send-command vec
+	    (format "printf \"%%b\" \"$*\" %s >>%s"
+		    (tramp-shell-quote-argument chunk)
+		    (tramp-shell-quote-argument tmpfile))))
 	(tramp-send-command vec (format ". %s && rm -f %s" tmpfile tmpfile))))))
 
 ;; ------------------------------------------------------------
@@ -4286,32 +4281,32 @@ file exists and nonzero exit status otherwise."
     (unless (or
 	     (ignore-errors
 	       (and (setq result (format "%s -e" (tramp-get-test-command vec)))
-		    (tramp-send-command-and-check
-		     vec (format "%s %s" result existing))
-		    (not (tramp-send-command-and-check
-			  vec (format "%s %s" result nonexistent)))))
+		    (tramp-send-command-and-check vec
+		      (format "%s %s" result existing))
+		    (not (tramp-send-command-and-check vec
+			   (format "%s %s" result nonexistent)))))
 	     (ignore-errors
 	       (and (setq result "/bin/test -e")
-		    (tramp-send-command-and-check
-		     vec (format "%s %s" result existing))
-		    (not (tramp-send-command-and-check
-			  vec (format "%s %s" result nonexistent)))))
+		    (tramp-send-command-and-check vec
+		      (format "%s %s" result existing))
+		    (not (tramp-send-command-and-check vec
+			   (format "%s %s" result nonexistent)))))
 	     (ignore-errors
 	       (and (setq result "/usr/bin/test -e")
-		    (tramp-send-command-and-check
-		     vec (format "%s %s" result existing))
-		    (not (tramp-send-command-and-check
-			  vec (format "%s %s" result nonexistent)))))
+		    (tramp-send-command-and-check vec
+		      (format "%s %s" result existing))
+		    (not (tramp-send-command-and-check vec
+			   (format "%s %s" result nonexistent)))))
 	     ;; We cannot use `tramp-get-ls-command', this results in an infloop.
 	     ;; (Bug#65321)
 	     (ignore-errors
 	       (and (setq
 		     result
 		     (format "ls -d >%s" (tramp-get-remote-null-device vec)))
-		    (tramp-send-command-and-check
-		     vec (format "%s %s" result existing))
-		    (not (tramp-send-command-and-check
-			  vec (format "%s %s" result nonexistent))))))
+		    (tramp-send-command-and-check vec
+		      (format "%s %s" result existing))
+		    (not (tramp-send-command-and-check vec
+			   (format "%s %s" result nonexistent))))))
       (tramp-error
        vec 'remote-file-error "Couldn't find command to check if file exists"))
     (tramp-set-file-property vec existing "file-exists-p" t)
@@ -4357,57 +4352,54 @@ file exists and nonzero exit status otherwise."
     ;; Since GNU coreutils 9.12, file names are quoted using the
     ;; `shell-escape' style.  We override this via $QUOTING_STYLE.
     ;; (Bug#82170)
-    (tramp-send-command
-     vec (format
-	  (concat
-	   "exec env TERM='%s' INSIDE_EMACS='%s' "
-	   "ENV=%s %s PROMPT_COMMAND='' PS1=%s PS2='' PS3='' "
-	   "QUOTING_STYLE=literal %s %s -i")
-          tramp-terminal-type (tramp-inside-emacs)
-          (or (getenv-internal "ENV" tramp-remote-process-environment) "")
-	  (if (stringp tramp-histfile-override)
-	      (format "HISTFILE=%s"
-		      (tramp-shell-quote-argument tramp-histfile-override))
-	    (if tramp-histfile-override
-		"HISTFILE='' HISTFILESIZE=0 HISTSIZE=0"
-	      ""))
-	  (tramp-shell-quote-argument tramp-end-of-output)
-	  shell (or (tramp-get-sh-extra-args shell) ""))
-     t t)
+    (tramp-send-command vec
+      (format
+       (concat
+	"exec env TERM='%s' INSIDE_EMACS='%s' "
+	"ENV=%s %s PROMPT_COMMAND='' PS1=%s PS2='' PS3='' "
+	"QUOTING_STYLE=literal %s %s -i")
+       tramp-terminal-type (tramp-inside-emacs)
+       (or (getenv-internal "ENV" tramp-remote-process-environment) "")
+       (if (stringp tramp-histfile-override)
+	   (format "HISTFILE=%s"
+		   (tramp-shell-quote-argument tramp-histfile-override))
+	 (if tramp-histfile-override
+	     "HISTFILE='' HISTFILESIZE=0 HISTSIZE=0"
+	   ""))
+       (tramp-shell-quote-argument tramp-end-of-output)
+       shell (or (tramp-get-sh-extra-args shell) ""))
+      'neveropen 'nooutput)
 
     ;; Sanity check.
-    (tramp-barf-if-no-shell-prompt
-     (tramp-get-connection-process vec) 60
-     "Couldn't find remote shell prompt for %s" shell)
+    (tramp-barf-if-no-shell-prompt (tramp-get-connection-process vec) 60
+      "Couldn't find remote shell prompt for %s" shell)
     (unless
 	(tramp-check-for-regexp
 	 (tramp-get-connection-process vec) (rx (literal tramp-end-of-output)))
       (tramp-wait-for-output (tramp-get-connection-process vec))
       (tramp-message vec 5 "Setting shell prompt")
-      (tramp-send-command
-       vec (format "PS1=%s PS2='' PS3='' PROMPT_COMMAND=''"
-		   (tramp-shell-quote-argument tramp-end-of-output))
-       t t)
-      (tramp-barf-if-no-shell-prompt
-       (tramp-get-connection-process vec) 60
-       "Couldn't find remote shell prompt for %s" shell))
+      (tramp-send-command vec
+	(format "PS1=%s PS2='' PS3='' PROMPT_COMMAND=''"
+		(tramp-shell-quote-argument tramp-end-of-output))
+	'neveropen 'nooutput)
+      (tramp-barf-if-no-shell-prompt (tramp-get-connection-process vec) 60
+	"Couldn't find remote shell prompt for %s" shell))
     (tramp-wait-for-output (tramp-get-connection-process vec))
 
     ;; Check proper HISTFILE setting.  We give up when not working.
     (when (stringp tramp-histfile-override)
       (when (and (string-match-p "~" tramp-histfile-override)
-		 (not (tramp-send-command-and-check vec "(cd)")))
+		 (not (tramp-send-command-and-check vec "cd" 'subshell)))
 	(tramp-user-error
 	 vec "No home directory, change `tramp-histfile-override'"))
       (when (file-name-directory tramp-histfile-override)
-	(tramp-barf-unless-okay
-	 vec
-	 (format
-	  "(cd %s)"
-	  (tramp-shell-quote-argument
-	   (file-name-directory tramp-histfile-override)))
-	 "`tramp-histfile-override' uses invalid file `%s'"
-	 tramp-histfile-override)))
+	(tramp-barf-unless-okay vec
+	  (format
+	   "(cd %s)"
+	   (tramp-shell-quote-argument
+	    (file-name-directory tramp-histfile-override)))
+	  "`tramp-histfile-override' uses invalid file `%s'"
+	  tramp-histfile-override)))
 
     (tramp-flush-connection-property
      (tramp-get-connection-process vec) "scripts")
@@ -4425,8 +4417,8 @@ file exists and nonzero exit status otherwise."
 	      (with-tramp-connection-property vec "remote-shell"
 		;; CCC: "root" does not exist always, see my QNAP
 		;; TS-459.  Which check could we apply instead?
-		(tramp-send-command
-		 vec (format "echo ~%s" tramp-root-id-string) t)
+		(tramp-send-command vec
+		  (format "echo ~%s" tramp-root-id-string) 'neveropen)
 		(if (or (string-match-p
 			 (rx bol "~" (literal tramp-root-id-string) eol)
 			 (buffer-string))
@@ -4463,6 +4455,7 @@ file exists and nonzero exit status otherwise."
   "Wait for shell prompt and barf if none appears.
 Looks at process PROC to see if a shell prompt appears in TIMEOUT
 seconds.  If not, it produces an error message with the given ERROR-ARGS."
+  (declare (indent 2))
   (let ((vec (process-get proc 'tramp-vector)))
     (condition-case nil
 	(tramp-wait-for-regexp
@@ -4495,17 +4488,16 @@ process to set up.  VEC specifies the connection."
 
     ;; Disable line editing.  Dump option settings in the traces.
     ;; Disable echo expansion.
-    (tramp-send-commands-batch
-     vec
-     (list
-      :set (if (>= tramp-verbose 9)
-	       "set +o vi +o emacs -o" "set +o vi +o emacs")
-      :stty "stty -inlcr -onlcr -echo kill '^U' erase '^H'")
-     t)
+    (tramp-send-commands-batch vec
+      (list
+       :set (if (>= tramp-verbose 9)
+		"set +o vi +o emacs -o" "set +o vi +o emacs")
+       :stty "stty -inlcr -onlcr -echo kill '^U' erase '^H'")
+      'neveropen)
     ;; Check whether the echo has really been disabled.  Some
     ;; implementations, like busybox of embedded GNU/Linux, don't
     ;; support disabling.
-    (tramp-send-command vec "echo foo" t)
+    (tramp-send-command vec "echo foo" 'neveropen)
     (with-current-buffer (process-buffer proc)
       (goto-char (point-min))
       (when (looking-at-p "echo foo")
@@ -4513,7 +4505,7 @@ process to set up.  VEC specifies the connection."
 	(tramp-message vec 5 "Remote echo still on. Ok.")
 	;; Make sure backspaces and their echo are enabled and no line
 	;; width magic interferes with them.
-	(tramp-send-command vec "stty icanon erase ^H cols 32767" t))))
+	(tramp-send-command vec "stty icanon erase ^H cols 32767" 'neveropen))))
 
   ;; Check whether the output of "uname -sr" has been changed.  If
   ;; yes, this is a strong indication that we must expire all
@@ -4535,19 +4527,17 @@ process to set up.  VEC specifies the connection."
 	 (pipe-buf-p
 	  (not (tramp-get-connection-property vec "pipe-buf")))
 	 (probe
-	  (tramp-send-commands-batch
-	   vec
-	   (append
-	    (unless reuse-uname
-	      (list :uname "echo \\\"`uname -sr`\\\""))
-	    (list :eol "(echo foo ; echo bar)")
-	    (when default-path-p
-	      (list :path (format "echo \\\"`getconf PATH 2>%s`\\\""
-				  (tramp-get-remote-null-device vec))))
-	    (when pipe-buf-p
-	      (list :pipe-buf (format "getconf PIPE_BUF / 2>%s"
-				      (tramp-get-remote-null-device vec)))))
-	   t))
+	  (tramp-send-commands-batch vec
+	    `(,@(unless reuse-uname
+		  (list :uname "echo \\\"`uname -sr`\\\""))
+	      :eol "(echo foo ; echo bar)"
+	      ,@(when default-path-p
+		  (list :path (format "echo \\\"`getconf PATH 2>%s`\\\""
+				      (tramp-get-remote-null-device vec))))
+	      ,@(when pipe-buf-p
+		  (list :pipe-buf (format "getconf PIPE_BUF / 2>%s"
+					  (tramp-get-remote-null-device vec)))))
+	    'neveropen))
 	 (uname
 	  (if reuse-uname old-uname
 	    (let* ((result (plist-get probe :uname))
@@ -4606,9 +4596,9 @@ process to set up.  VEC specifies the connection."
 
     ;; Dump /etc/os-release in the traces.
     (when (>= tramp-verbose 9)
-      (tramp-send-command
-       vec (format "cat /etc/os-release 2>%s" (tramp-get-remote-null-device vec))
-       t))
+      (tramp-send-command vec
+	(format "cat /etc/os-release 2>%s" (tramp-get-remote-null-device vec))
+	'neveropen))
 
     ;; Try to set up the coding system correctly.
     ;; CCC this can't be the right way to do it.  Hm.
@@ -4681,7 +4671,7 @@ process to set up.  VEC specifies the connection."
     ;; destroys our shell functions, we must disable it.  See
     ;; <https://stackoverflow.com/questions/3291692/irix-bash-shell-expands-expression-in-single-quotes-yet-shouldnt>.
     (when (string-prefix-p "IRIX64" uname)
-      (tramp-send-command vec "set +H" t))
+      (tramp-send-command vec "set +H" 'neveropen))
 
     ;; Set the environment.
     (tramp-message vec 5 "Setting default environment")
@@ -4697,32 +4687,33 @@ process to set up.  VEC specifies the connection."
 	    (push (format "%s %s" (car item) (cdr item)) vars)
 	  (push (car item) unset)))
       (let* ((result
-	      (tramp-send-commands-batch
-	       vec
-	       (append
-		;; Disable unexpected output.
-		(list :mesg (format "mesg n 2>%s; biff n 2>%s"
-				    null-device null-device)
-		      ;; Disable tab expansion.
-		      :tabs (if (string-match-p tramp-bsd-unames uname)
-				"stty tabs" "stty tab0")
-		      ;; Set utf8 encoding.  Needed for macOS, for
-		      ;; example.  This is non-POSIX and may fail.
-		      :iutf8 (concat "stty iutf8 2>" null-device)
-		      :tty "echo \\\"`tty`\\\"")
-		;; Dump stty settings in the traces.
-		(when (>= tramp-verbose 9)
-		  (list :stty "stty -a"))
-		(when vars
-		  (list :vars
-			(format
-			 "while read var val; do export $var=\"$val\"; done <<'%s'\n%s\n%s"
-			 tramp-end-of-heredoc
-			 (string-join vars "\n")
-			 tramp-end-of-heredoc)))
-		(when unset
-		  (list :unset (format "unset %s" (string-join unset " ")))))
-	       t))
+	      (tramp-send-commands-batch vec
+		`(;; Disable unexpected output.
+		  :mesg (format "mesg n 2>%s; biff n 2>%s"
+				null-device null-device)
+		  ;; Disable tab expansion.
+		  ,@(if (string-match-p tramp-bsd-unames uname)
+			(list :tabs "stty tabs" "stty tab0"))
+		  ;; Set utf8 encoding.  Needed for macOS, for
+		  ;; example.  This is non-POSIX and may fail.
+		  :iutf8 (concat "stty iutf8 2>" null-device)
+		  ;; Show tty.
+		  :tty "echo \\\"`tty`\\\""
+		  ;; Dump stty settings in the traces.
+		  ,@(when (>= tramp-verbose 9)
+		      (list :stty "stty -a"))
+		  ;; Set environment variables.
+		  ,@(when vars
+		      (list :vars
+			    (format
+			     "while read var val; do export $var=\"$val\"; done <<'%s'\n%s\n%s"
+			     tramp-end-of-heredoc
+			     (string-join vars "\n")
+			     tramp-end-of-heredoc)))
+		  ;; Unset environment variables.
+		  ,@(when unset
+		      (list :unset (format "unset %s" (string-join unset " ")))))
+		'neveropen))
 	     (tty-result (plist-get result :tty))
 	     (tty (and (zerop (car tty-result))
 		       (ignore-errors (read (cdr tty-result))))))
@@ -4876,7 +4867,8 @@ Goes through the list `tramp-local-coding-commands' and
 		  (when (stringp rem-test)
 		    (tramp-message
 		     vec 5 "Checking remote test command `%s'" rem-test)
-		    (unless (tramp-send-command-and-check vec rem-test t)
+		    (unless
+			(tramp-send-command-and-check vec rem-test 'sub-shell)
 		      (throw 'wont-work-remote nil)))
 		  ;; Check if remote encoding and decoding commands can be
 		  ;; called remotely with null input and output.  This makes
@@ -4898,11 +4890,10 @@ Goes through the list `tramp-local-coding-commands' and
 		  (tramp-message
 		   vec 5
 		   "Checking remote encoding command `%s' for sanity" rem-enc)
-		  (unless (tramp-send-command-and-check
-			   vec
-                           (format
-                            "%s <%s" rem-enc (tramp-get-remote-null-device vec))
-                           t)
+		  (unless (tramp-send-command-and-check vec
+                            (format
+                             "%s <%s" rem-enc (tramp-get-remote-null-device vec))
+                            'subshell)
 		    (throw 'wont-work-remote nil))
 
 		  (unless (stringp rem-dec)
@@ -4917,10 +4908,9 @@ Goes through the list `tramp-local-coding-commands' and
 		  (tramp-message
 		   vec 5
 		   "Checking remote decoding command `%s' for sanity" rem-dec)
-		  (unless (tramp-send-command-and-check
-			   vec
-			   (format "echo %s | %s | %s" magic rem-enc rem-dec)
-			   t)
+		  (unless (tramp-send-command-and-check vec
+			    (format "echo %s | %s | %s" magic rem-enc rem-dec)
+			    'subshell)
 		    (throw 'wont-work-remote nil))
 
 		  (with-current-buffer (tramp-get-connection-buffer vec)
@@ -5017,8 +5007,9 @@ Goes through the list `tramp-inline-compress-commands'."
 	   vec 5
 	   "Checking remote compress commands `%s', `%s' for sanity"
 	   compress decompress)
-	  (unless (tramp-send-command-and-check
-		   vec (format "echo %s | %s | %s" magic compress decompress) t)
+	  (unless (tramp-send-command-and-check vec
+		    (format "echo %s | %s | %s" magic compress decompress)
+		    'subshell)
 	    (throw 'next nil))
 	  (with-current-buffer (tramp-get-buffer vec)
 	    (goto-char (point-min))
@@ -5354,7 +5345,7 @@ connection if a previous connection has died for some reason."
 		      60 (time-since
 			  (tramp-get-connection-property p "last-cmd-time" 0)))
 		     (process-live-p p))
-	    (tramp-send-command vec "echo are you awake" t t)
+	    (tramp-send-command vec "echo are you awake" 'neveropen 'noutput)
 	    (unless (and (process-live-p p)
 			 (tramp-wait-for-output p 10))
 	      ;; The error will be caught locally.
@@ -5414,10 +5405,9 @@ connection if a previous connection has died for some reason."
 		(tramp-set-connection-local-variables vec)
 
 		;; Check whether process is alive.
-		(tramp-barf-if-no-shell-prompt
-		 p 10
-		 "Couldn't find local shell prompt for %s"
-		 tramp-encoding-shell)
+		(tramp-barf-if-no-shell-prompt p 10
+		  "Couldn't find local shell prompt for %s"
+		  tramp-encoding-shell)
 
 		;; Now do all the connections as specified.
 		(while target-alist
@@ -5523,7 +5513,7 @@ connection if a previous connection has died for some reason."
 				(if (tramp-string-empty-or-nil-p l-user)
 				    "" (concat l-user "@"))
 				(tramp-file-name-host-port hop) l-method)
-		      (tramp-send-command vec command t t)
+		      (tramp-send-command vec command 'neveropen 'nooutput)
 		      (tramp-process-actions
 		       p vec
 		       (min
@@ -5570,6 +5560,7 @@ Erases temporary buffer before sending the command.  If optional
 arg NEVEROPEN is non-nil, never try to open the connection.  This
 is meant to be used from `tramp-maybe-open-connection' only.  The
 function waits for output unless NOOUTPUT is set."
+  (declare (indent 1))
   (unless neveropen (tramp-maybe-open-connection vec))
   (let ((p (tramp-get-connection-process vec)))
     (when (tramp-get-connection-property p "remote-echo")
@@ -5655,7 +5646,11 @@ definition fails, stop running later commands in the batch and signal
 `remote-file-error'.  Non-script commands run in order regardless of
 preceding non-zero statuses.
 If remote echo is on, send the commands individually."
+  (declare (indent 1))
   (when commands
+    (tramp-message
+     vec 5 "Sending batch commands %s"
+     (seq-partition (mapcar #'eval commands) 2))
     (unless neveropen (tramp-maybe-open-connection vec))
     (let ((proc (tramp-get-connection-process vec))
 	  (buffer (tramp-get-connection-buffer vec))
@@ -5665,7 +5660,8 @@ If remote echo is on, send the commands individually."
 	  ;; separators.  Use Tramp's per-command echo handling.
 	  (cl-loop
 	   for (key command) on commands by #'cddr
-	   for status = (tramp-send-command-and-check vec command nil nil t)
+	   for status = (tramp-send-command-and-check vec
+			  command nil nil 'exit-status)
 	   for output = (tramp-get-buffer-string buffer)
 	   do
 	   (when (stringp key)
@@ -5681,8 +5677,8 @@ If remote echo is on, send the commands individually."
 	   (push (cons status output) results)
 	   finally return (nreverse results))
 	(let ((separator (format "tramp_batch_%s" (random))))
-	  (tramp-send-command
-	   vec (tramp--batch-command commands separator) t)
+	  (tramp-send-command vec
+	    (tramp--batch-command commands separator) 'neveropen)
 	  (setq results
 		(or (with-current-buffer buffer
 		      (tramp--batch-results commands separator))
@@ -5758,6 +5754,7 @@ executed in a subshell, ie surrounded by parentheses.  If
 DONT-SUPPRESS-ERR is non-nil, stderr won't be sent to \"/dev/null\".
 Optional argument EXIT-STATUS, if non-nil, triggers the return of
 the exit status."
+  (declare (indent 1))
   (let (cmd data)
     (if (and (stringp command)
 	     (string-match
@@ -5766,17 +5763,16 @@ the exit status."
 	(setq cmd (match-string 0 command)
 	      data (substring command (match-end 0)))
       (setq cmd command))
-    (tramp-send-command
-     vec
-     (concat (if subshell "( " "")
-	     cmd
-	     (if cmd
-		 (if dont-suppress-err
-                     "; " (format " 2>%s; " (tramp-get-remote-null-device vec)))
-               "")
-	     "echo tramp_exit_status $?"
-	     (if subshell " )" "")
-	     data)))
+    (tramp-send-command vec
+      (concat (if subshell "( " "")
+	      cmd
+	      (if cmd
+		  (if dont-suppress-err
+                      "; " (format " 2>%s; " (tramp-get-remote-null-device vec)))
+		"")
+	      "echo tramp_exit_status $?"
+	      (if subshell " )" "")
+	      data)))
   (with-current-buffer (tramp-get-connection-buffer vec)
     (unless (tramp-search-regexp (rx "tramp_exit_status " (+ digit)))
       (tramp-error
@@ -5793,6 +5789,7 @@ the exit status."
   "Run COMMAND, check exit status, throw error if exit status not okay.
 Similar to `tramp-send-command-and-check' but accepts two more arguments
 FMT and ARGS which are passed to `error'."
+  (declare (indent 1))
   (or (tramp-send-command-and-check vec command)
       (apply #'tramp-error vec 'remote-file-error fmt args)))
 
@@ -5801,10 +5798,11 @@ FMT and ARGS which are passed to `error'."
 If MARKER is a regexp, read the output after that string.
 In case there is no valid Lisp expression and NOERROR is nil, it
 raises an error."
+  (declare (indent 1))
   (when (if noerror
 	    (ignore-errors (tramp-send-command-and-check vec command))
-	  (tramp-barf-unless-okay
-	   vec command "`%s' returns with error" command))
+	  (tramp-barf-unless-okay vec
+	    command "`%s' returns with error" command))
     (with-current-buffer (tramp-get-connection-buffer vec)
       (goto-char (point-min))
       ;; Read the marker.
@@ -5901,12 +5899,11 @@ Nonexistent directories are removed from spec."
 		(or
 		 (with-tramp-connection-property
 		     (tramp-get-process vec) "default-remote-path"
-		   (tramp-send-command-and-read
-		    vec
-                    (format
-                     "echo \\\"`getconf PATH 2>%s`\\\""
-                     (tramp-get-remote-null-device vec))
-                    'noerror))
+		   (tramp-send-command-and-read vec
+                     (format
+                      "echo \\\"`getconf PATH 2>%s`\\\""
+                      (tramp-get-remote-null-device vec))
+                     'noerror))
 		 ;; Default if "getconf" is not available.
 		 (progn
 		   (tramp-message
@@ -5921,19 +5918,18 @@ Nonexistent directories are removed from spec."
 		(or
 		 (with-tramp-connection-property
 		     (tramp-get-process vec) "own-remote-path"
-		   (tramp-send-command-and-read
-		    vec
-		    (format
-		     "%s %s %s 'echo %s \\\"$PATH\\\"'"
-		     (tramp-get-method-parameter vec 'tramp-remote-shell)
-		     (string-join
-		      (tramp-get-method-parameter vec 'tramp-remote-shell-login)
-		      " ")
-		     (string-join
-		      (tramp-get-method-parameter vec 'tramp-remote-shell-args)
-		      " ")
-		     (tramp-shell-quote-argument tramp-end-of-heredoc))
-		    'noerror (rx (literal tramp-end-of-heredoc))))
+		   (tramp-send-command-and-read vec
+		     (format
+		      "%s %s %s 'echo %s \\\"$PATH\\\"'"
+		      (tramp-get-method-parameter vec 'tramp-remote-shell)
+		      (string-join
+		       (tramp-get-method-parameter vec 'tramp-remote-shell-login)
+		       " ")
+		      (string-join
+		       (tramp-get-method-parameter vec 'tramp-remote-shell-args)
+		       " ")
+		      (tramp-shell-quote-argument tramp-end-of-heredoc))
+		     'noerror (rx (literal tramp-end-of-heredoc))))
 		 (progn
 		   (tramp-warning
 		    vec "Could not retrieve `tramp-own-remote-path'")
@@ -5971,10 +5967,10 @@ Nonexistent directories are removed from spec."
   "Return ARG_MAX config from the remote side."
   (with-tramp-connection-property vec "arg-max"
     (when-let* ((result
-		 (tramp-send-command-and-read
-		  vec (format "getconf ARG_MAX 2>%s"
-			      (tramp-get-remote-null-device vec))
-		  'noerror))
+		 (tramp-send-command-and-read vec
+		   (format "getconf ARG_MAX 2>%s"
+			   (tramp-get-remote-null-device vec))
+		   'noerror))
 		((natnump result)))
       result)))
 
@@ -5995,10 +5991,10 @@ Nonexistent directories are removed from spec."
   "Return PIPE_BUF config from the remote side."
   (with-tramp-connection-property vec "pipe-buf"
     (if-let* ((result
-	       (tramp-send-command-and-read
-		vec (format "getconf PIPE_BUF / 2>%s"
-			    (tramp-get-remote-null-device vec))
-		'noerror))
+	       (tramp-send-command-and-read vec
+		 (format "getconf PIPE_BUF / 2>%s"
+			 (tramp-get-remote-null-device vec))
+		 'noerror))
 	      ((natnump result)))
 	result 4096)))
 
@@ -6039,12 +6035,12 @@ Nonexistent directories are removed from spec."
 	     ;; Some "ls" versions are sensitive to the order of
 	     ;; arguments, they fail when "-al" is after the
 	     ;; "--color=never" argument (for example on FreeBSD).
-	     (when (tramp-send-command-and-check
-		    vec (format "%s -lnd /" result))
-	       (when (and (tramp-send-command-and-check
-			   vec (format
-				"%s --color=never -al %s"
-				result (tramp-get-remote-null-device vec)))
+	     (when (tramp-send-command-and-check vec
+		     (format "%s -lnd /" result))
+	       (when (and (tramp-send-command-and-check vec
+			    (format
+			     "%s --color=never -al %s"
+			     result (tramp-get-remote-null-device vec)))
 			  (not (string-match-p
 				"\e"
 				(tramp-get-buffer-string
@@ -6065,14 +6061,13 @@ Nonexistent directories are removed from spec."
     ;; options.
     (and
      (not
-      (tramp-send-command-and-check
-       vec
+      (tramp-send-command-and-check vec
+	(format
+	 "%s --help 2>&1 | grep -iq busybox" (tramp-get-ls-command vec))))
+     (tramp-send-command-and-check vec
        (format
-	"%s --help 2>&1 | grep -iq busybox" (tramp-get-ls-command vec))))
-     (tramp-send-command-and-check
-      vec (format
-           "%s %s -al %s"
-           (tramp-get-ls-command vec) option (tramp-get-remote-null-device vec)))
+        "%s %s -al %s"
+        (tramp-get-ls-command vec) option (tramp-get-remote-null-device vec)))
      option)))
 
 (defun tramp-get-test-command (vec)
@@ -6091,18 +6086,17 @@ Nonexistent directories are removed from spec."
   (with-tramp-connection-property vec "test-nt"
     (or
      (progn
-       (tramp-send-command
-	vec (format "( %s / -nt / )" (tramp-get-test-command vec)))
+       (tramp-send-command vec
+	 (format "( %s / -nt / )" (tramp-get-test-command vec)))
        (with-current-buffer (tramp-get-buffer vec)
 	 (goto-char (point-min))
 	 (when (looking-at-p (rx (literal tramp-end-of-output)))
 	   (format "%s %%s -nt %%s" (tramp-get-test-command vec)))))
      (progn
-       (tramp-send-command
-	vec
-	(format
-	 "tramp_test_nt () {\n%s -n \"`find $1 -prune -newer $2 -print`\"\n}"
-	 (tramp-get-test-command vec)))
+       (tramp-send-command vec
+	 (format
+	  "tramp_test_nt () {\n%s -n \"`find $1 -prune -newer $2 -print`\"\n}"
+	  (tramp-get-test-command vec)))
        "tramp_test_nt %s %s"))))
 
 (defun tramp-get-file-exists-command (vec)
@@ -6126,17 +6120,17 @@ Nonexistent directories are removed from spec."
 	       (tramp-find-executable vec "perl" (tramp-get-remote-path vec)))))
       ;; Perform a basic check.
       (and result
-	   (null (tramp-send-command-and-check
-		  vec (format "%s -e 'print \"Hello\n\";'" result)))
+	   (null (tramp-send-command-and-check vec
+		   (format "%s -e 'print \"Hello\n\";'" result)))
 	   (setq result nil))
       ;; We must check also for some Perl modules.
       (when result
 	(with-tramp-connection-property vec "perl-file-spec"
-	  (tramp-send-command-and-check
-	   vec (format "%s -e 'use File::Spec;'" result)))
+	  (tramp-send-command-and-check vec
+	    (format "%s -e 'use File::Spec;'" result)))
 	(with-tramp-connection-property vec "perl-cwd-realpath"
-	  (tramp-send-command-and-check
-	   vec (format "%s -e 'use Cwd \"realpath\";'" result))))
+	  (tramp-send-command-and-check vec
+	    (format "%s -e 'use Cwd \"realpath\";'" result))))
       result)))
 
 (defun tramp-get-remote-stat (vec)
@@ -6157,9 +6151,9 @@ Nonexistent directories are removed from spec."
 	;; 8.26, environment variable QUOTING_STYLE is supported.
 	;; We use "--format=" as indicator whether it is GNU stat.
 	(when result
-	  (setq tmp (tramp-send-command-and-read
-		     vec (format "%s --format='(\"%%N\" %%s)' /" result)
-		     'noerror))
+	  (setq tmp (tramp-send-command-and-read vec
+		      (format "%s --format='(\"%%N\" %%s)' /" result)
+		      'noerror))
 	  (unless (and (listp tmp) (stringp (car tmp))
 		       (string-equal (car tmp) "/")
 		       (integerp (cadr tmp)))
@@ -6175,8 +6169,8 @@ Nonexistent directories are removed from spec."
       (dolist (cmd '("gnureadlink" "readlink"))
 	(when-let* ((result (tramp-find-executable
 			     vec cmd (tramp-get-remote-path vec)))
-		    ((tramp-send-command-and-check
-		      vec (format "%s --canonicalize-missing /" result))))
+		    ((tramp-send-command-and-check vec
+		       (format "%s --canonicalize-missing /" result))))
 	  (throw 'readlink-found result))))))
 
 (defun tramp-get-remote-touch (vec)
@@ -6191,19 +6185,18 @@ Nonexistent directories are removed from spec."
 	;; been built with the DESKTOP config option.  Let's check it.
 	(tramp-set-connection-property
 	 vec "touch-t"
-	 (tramp-send-command-and-check
-	  vec
-	  (format
-	   "%s -t %s %s"
-	   result
-	   (format-time-string "%Y%m%d%H%M.%S")
-	   (tramp-file-local-name tmpfile))))
+	 (tramp-send-command-and-check vec
+	   (format
+	    "%s -t %s %s"
+	    result
+	    (format-time-string "%Y%m%d%H%M.%S")
+	    (tramp-file-local-name tmpfile))))
 	;; The touch command included in busybox (version 1.30.1-6) on
 	;; OpenWrt does not have the option "-h".
 	(tramp-set-connection-property
 	 vec "touch-h"
-	 (tramp-send-command-and-check
-	  vec (format "%s -h %s" result (tramp-file-local-name tmpfile))))
+	 (tramp-send-command-and-check vec
+	   (format "%s -h %s" result (tramp-file-local-name tmpfile))))
 	(delete-file tmpfile)))))
 
 (defun tramp-get-remote-df (vec)
@@ -6215,17 +6208,16 @@ Nonexistent directories are removed from spec."
       (when df
 	(cond
 	 ;; coreutils.
-	 ((tramp-send-command-and-check
-	   vec
-	   (format
-	    "%s /"
-	    (setq result
-		  (format "%s --block-size=1 --output=size,used,avail" df))))
+	 ((tramp-send-command-and-check vec
+	    (format
+	     "%s /"
+	     (setq result
+		   (format "%s --block-size=1 --output=size,used,avail" df))))
 	  (tramp-set-connection-property vec "df-blocksize" 1)
 	  result)
 	 ;; POSIX.1
-	 ((tramp-send-command-and-check
-	   vec (format "%s /" (setq result (format "%s -k" df))))
+	 ((tramp-send-command-and-check vec
+	    (format "%s /" (setq result (format "%s -k" df))))
 	  (tramp-set-connection-property vec "df-blocksize" 1024)
 	  result))))))
 
@@ -6246,11 +6238,10 @@ Nonexistent directories are removed from spec."
   (with-tramp-connection-property vec "inotifywait-P"
     (tramp-message vec 5 "Checking, whether `inotifywait -P' works")
     (let ((result
-	   (tramp-send-command-and-read
-	    vec
-	    (format
-	     "echo \\\"`%s -P 2>&1`\\\"" (tramp-get-remote-inotifywait vec))
-	    'noerror)))
+	   (tramp-send-command-and-read vec
+	     (format
+	      "echo \\\"`%s -P 2>&1`\\\"" (tramp-get-remote-inotifywait vec))
+	     'noerror)))
       (string-prefix-p "No files specified to watch!" result))))
 
 (defun tramp-get-remote-id (vec)
@@ -6288,8 +6279,8 @@ Nonexistent directories are removed from spec."
 	(when-let*
 	    ((busybox (tramp-get-remote-busybox vec))
 	     (command (format "%s %s" busybox "awk"))
-	     ((tramp-send-command-and-check
-	       vec (concat command " {} <" (tramp-get-remote-null-device vec)))))
+	     ((tramp-send-command-and-check vec
+		(concat command " {} <" (tramp-get-remote-null-device vec)))))
 	  command))))
 
 (defun tramp-get-remote-hexdump (vec)
@@ -6300,8 +6291,8 @@ Nonexistent directories are removed from spec."
 	(when-let*
 	    ((busybox (tramp-get-remote-busybox vec))
 	     (command (format "%s %s" busybox "hexdump"))
-	     ((tramp-send-command-and-check
-               vec (concat command " <" (tramp-get-remote-null-device vec)))))
+	     ((tramp-send-command-and-check vec
+		(concat command " <" (tramp-get-remote-null-device vec)))))
 	  command))))
 
 (defun tramp-get-remote-od (vec)
@@ -6312,9 +6303,8 @@ Nonexistent directories are removed from spec."
 	(when-let*
 	    ((busybox (tramp-get-remote-busybox vec))
 	     (command (format "%s %s" busybox "od"))
-	     ((tramp-send-command-and-check
-	       vec
-	       (concat command " -A n <" (tramp-get-remote-null-device vec)))))
+	     ((tramp-send-command-and-check vec
+		(concat command " -A n <" (tramp-get-remote-null-device vec)))))
 	  command))))
 
 (defun tramp-get-remote-chmod-h (vec)
@@ -6323,11 +6313,10 @@ Nonexistent directories are removed from spec."
     (tramp-message vec 5 "Finding a suitable `chmod' command with nofollow")
     (let ((tmpfile (tramp-make-tramp-temp-name vec)))
       (prog1
-	  (tramp-send-command-and-check
-	   vec
-	   (format
-	    "ln -s foo %s && chmod -h %s 0777"
-	    (tramp-file-local-name tmpfile) (tramp-file-local-name tmpfile)))
+	  (tramp-send-command-and-check vec
+	    (format
+	     "ln -s foo %s && chmod -h %s 0777"
+	     (tramp-file-local-name tmpfile) (tramp-file-local-name tmpfile)))
 	(delete-file tmpfile)))))
 
 (defun tramp-get-remote-mknod-or-mkfifo (vec)
@@ -6338,20 +6327,19 @@ Nonexistent directories are removed from spec."
 	  command)
       (prog1
 	  (or (and (setq command "mknod %s p")
-		   (tramp-send-command-and-check
-		    vec (format command (tramp-file-local-name tmpfile)))
+		   (tramp-send-command-and-check vec
+		     (format command (tramp-file-local-name tmpfile)))
 		   command)
 	      (and (setq command "mkfifo %s")
-		   (tramp-send-command-and-check
-		    vec (format command (tramp-file-local-name tmpfile)))
+		   (tramp-send-command-and-check vec
+		     (format command (tramp-file-local-name tmpfile)))
 		   command))
 	(delete-file tmpfile)))))
 
 (defun tramp-get-remote-dev-tty (vec)
   "Check, whether remote /dev/tty is usable."
   (with-tramp-connection-property vec "dev-tty"
-    (tramp-send-command-and-check
-     vec "echo </dev/tty")))
+    (tramp-send-command-and-check vec "echo </dev/tty")))
 
 ;; Some predefined connection properties.
 (defun tramp-get-inline-compress (vec prop size)

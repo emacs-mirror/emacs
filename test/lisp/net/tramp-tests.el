@@ -41,7 +41,7 @@
 ;; This shouldn't be set if the test suite runs in parallel using
 ;; Tramp on a production system.
 
-;; For slow remote connections, `tramp-test46-asynchronous-requests'
+;; For slow remote connections, `tramp-test47-asynchronous-requests'
 ;; might be too heavy.  Setting $REMOTE_PARALLEL_PROCESSES to a proper
 ;; value less than 10 could help.
 
@@ -2971,7 +2971,7 @@ This checks also `file-name-as-directory', `file-name-directory',
 		      tramp--test-messages))))))
 
 	    ;; We do not test the lock file here.  See
-	    ;; `tramp-test39-make-lock-file-name'.
+	    ;; `tramp-test40-make-lock-file-name'.
 
 	    ;; Do not overwrite if excluded.
 	    (cl-letf (((symbol-function #'y-or-n-p) #'always)
@@ -6982,172 +6982,6 @@ INPUT, if non-nil, is a string sent to the process."
 
 (tramp--test-deftest-direct-async-process tramp-test35-exec-path)
 
-(ert-deftest tramp-test35-send-commands-batch ()
-  "Send independent commands in one batch on a shell connection."
-  (skip-unless (tramp--test-enabled))
-  (skip-unless (tramp--test-sh-p))
-  ;; We must refill the cache.  `file-truename' does it.
-  (file-truename ert-remote-temporary-file-directory)
-  ;; This tests the compound-command batch path, which is bypassed
-  ;; when remote echo is enabled.
-  (skip-unless
-   (not (tramp-get-connection-property
-	 (tramp-get-connection-process tramp-test-vec) "remote-echo")))
-  (should
-   (equal
-    (tramp-send-commands-batch
-     tramp-test-vec
-     '(:first "printf 'one\n'" :second "(exit 42)" :third "printf three"))
-    '(:first (0 . "one\n") :second (42 . "") :third (0 . "three")))))
-
-(ert-deftest tramp-test35-send-commands-batch-remote-echo ()
-  "Check status, output, and script failure when remote echo is enabled."
-  (skip-unless (tramp--test-enabled))
-  (skip-unless (tramp--test-sh-p))
-  (with-temp-buffer
-    (let ((buffer (current-buffer))
-	  (responses '("one\ntramp_exit_status 42\n" "tramp_exit_status 0\n"))
-	  (recorded nil)
-	  (sent nil))
-      (cl-letf (((symbol-function 'tramp-get-connection-buffer)
-		 (lambda (_vec) buffer))
-		((symbol-function 'tramp-get-connection-process)
-		 (lambda (_vec) 'mock-proc))
-		((symbol-function 'tramp-get-connection-property)
-		 (lambda (_proc property &optional _default)
-		   (cond ((equal property "remote-echo") t)
-			 ((equal property "scripts") recorded))))
-		((symbol-function 'tramp-set-connection-property)
-		 (lambda (_proc property value)
-		   (when (equal property "scripts")
-		     (setq recorded value))))
-		((symbol-function 'tramp-get-remote-null-device)
-		 (lambda (_vec) "/dev/null"))
-		((symbol-function 'tramp-send-command)
-		 (lambda (_vec command &optional _neveropen _nooutput)
-		   (push command sent)
-		   (should (string-suffix-p "echo tramp_exit_status $?" command))
-		   (with-current-buffer buffer
-		     (erase-buffer)
-		     (insert (pop responses))))))
-	(should (equal
-		 (tramp-send-commands-batch nil '(:first "one" :second ":") t)
-		 '(:first (42 . "one\n") :second (0 . ""))))
-	(should (string-empty-p (tramp-get-buffer-string buffer)))
-	(should-not responses)
-	;; A failing script definition stops before sending later commands.
-	(setq responses '("tramp_exit_status 0\n" "bad\ntramp_exit_status 29\n")
-	      sent nil)
-	(should (string-match-p
-		 "Script tramp_test_bad sending failed"
-		 (error-message-string
-		  (should-error
-		   (tramp-send-commands-batch
-		    nil
-		    '("tramp_test_ok" "ok"
-		      "tramp_test_bad" "bad"
-		      :after "should_not_run")
-		    t)
-		   :type 'remote-file-error))))
-	(should (equal recorded '("tramp_test_ok")))
-	(should (= (length sent) 2))
-	(should-not (seq-some (lambda (cmd) (string-search "should_not_run" cmd))
-			      sent))))))
-
-(ert-deftest tramp-test35-send-commands-batch-large-output ()
-  "Parse large output and separators crossing search limits."
-  (skip-unless (tramp--test-enabled))
-  (skip-unless (tramp--test-sh-p))
-  (with-temp-buffer
-    (let ((buffer (current-buffer))
-	  (large (make-string (* 128 1024) ?x)))
-      (cl-letf (((symbol-function 'tramp-get-connection-buffer)
-		 (lambda (_vec) buffer))
-		((symbol-function 'tramp-get-connection-property)
-		 (lambda (&rest _args) nil))
-		((symbol-function 'tramp-send-command)
-		 (lambda (_vec command &optional _neveropen _nooutput)
-		   (should (string-match (rx "tramp_batch_" (+ (any "-0-9")))
-					 command))
-		   (let ((separator (match-string 0 command)))
-		     (with-current-buffer buffer
-		       (erase-buffer)
-		       ;; This status line crosses the first search limit.
-		       ;; The large output contains no newlines.
-		       (insert (make-string 4094 ?x) "\r\n" separator " 127\r\n"
-			       separator " 0\n" "\n" separator " 0\n"
-			       large "\n" separator " 9\n"))))))
-	(should
-	 (equal (tramp-send-commands-batch
-		 nil '(:boundary ":" :empty-at-point ":" :empty ":" :large ":")
-		 t)
-		(list :boundary (cons 127 (make-string 4094 ?x))
-		      :empty-at-point '(0 . "") :empty '(0 . "")
-		      :large (cons 9 large))))))))
-
-(ert-deftest tramp-test35-commands-for-script ()
-  "Prepare scripts in order and stop on script definition failure."
-  (skip-unless (tramp--test-enabled))
-  (skip-unless (tramp--test-sh-p))
-  ;; We must refill the cache.  `file-truename' does it.
-  (file-truename ert-remote-temporary-file-directory)
-  (let* ((vec tramp-test-vec)
-	 (proc (tramp-get-connection-process vec))
-	 (script '("printf '%%s' hello" "tramp_test_hello"))
-	 (caller '("%k \"$1\"; tramp_test_hello" "tramp_test_caller")))
-    (unwind-protect
-	(with-tramp-saved-connection-property proc "scripts"
-	  ;; Drop `tramp_shell_print_quoted_string' from the saved list so
-	  ;; `%k' dependency collection is exercised without touching the host.
-	  (tramp-set-connection-property
-	   proc "scripts"
-	   (delete "tramp_shell_print_quoted_string"
-		   (copy-sequence (tramp-get-connection-property proc "scripts"))))
-	  (let ((commands (tramp-commands-for-script
-			   vec "tramp_test_caller hi" script caller script)))
-	    (should (equal (seq-take commands 2)
-			   '("tramp_test_hello"
-			     "tramp_test_hello () {\nprintf '%s' hello\n}")))
-	    (should (equal (nth 2 commands) "tramp_shell_print_quoted_string"))
-	    (should (equal (nth 4 commands) "tramp_test_caller"))
-	    (should (equal (nthcdr 6 commands)
-			   '(:command "tramp_test_caller hi")))
-	    (should-not (member "tramp_test_hello"
-				(tramp-get-connection-property proc "scripts")))
-	    (should-not (member "tramp_shell_print_quoted_string"
-				(tramp-get-connection-property proc "scripts")))
-	    ;; Failing script definition stops later commands and only caches
-	    ;; definitions that succeeded before the failure.
-	    (tramp-send-command vec "unset tramp_test_after")
-	    (should (string-match-p
-		     "Script tramp_test_failure sending failed"
-		     (error-message-string
-		      (should-error
-		       (tramp-send-commands-batch
-			vec '("tramp_test_ok" "tramp_test_ok () {\n:\n}"
-			      "tramp_test_failure" "(exit 29)"
-			      :after "tramp_test_after=ran"))
-		       :type 'remote-file-error))))
-	    (should (member "tramp_test_ok"
-			    (tramp-get-connection-property proc "scripts")))
-	    (should-not (member "tramp_test_failure"
-				(tramp-get-connection-property proc "scripts")))
-	    (should (equal (tramp-send-commands-batch
-			    vec '(:check "printf '%s' \"$tramp_test_after\""))
-			   '(:check (0 . ""))))
-	    ;; Successful batch defines all scripts and runs :command.
-	    (should (equal (plist-get (tramp-send-commands-batch vec commands)
-				      :command)
-			   '(0 . "\"hi\"hello")))
-	    (should (member "tramp_test_caller"
-			    (tramp-get-connection-property proc "scripts")))
-	    (should (member "tramp_shell_print_quoted_string"
-			    (tramp-get-connection-property proc "scripts")))
-	    (should-not (tramp-commands-for-script vec nil script caller))))
-      (tramp-send-command
-       vec
-       "unset -f tramp_test_ok tramp_test_hello tramp_test_caller; unset tramp_test_after"))))
-
 ;; This test is inspired by Bug#33781 and Bug#82027.
 (ert-deftest tramp-test35-remote-path ()
   "Check loooong `tramp-remote-path'.
@@ -7263,7 +7097,176 @@ Check also tilde and environment variable expansion."
 
 (tramp--test-deftest-direct-async-process tramp-test35-remote-path)
 
-(ert-deftest tramp-test36-vc-registered ()
+(ert-deftest tramp-test36-send-commands-batch ()
+  "Send independent commands in one batch on a shell connection."
+  (skip-unless (tramp--test-enabled))
+  (skip-unless (tramp--test-sh-p))
+  ;; We must refill the cache.  `file-truename' does it.
+  (file-truename ert-remote-temporary-file-directory)
+  ;; This tests the compound-command batch path, which is bypassed
+  ;; when remote echo is enabled.
+  (skip-unless
+   (not (tramp-get-connection-property
+	 (tramp-get-connection-process tramp-test-vec) "remote-echo")))
+
+  (should
+   (equal
+    (tramp-send-commands-batch tramp-test-vec
+      '(:first "printf 'one\n'" :second "(exit 42)" :third "printf three"))
+    '(:first (0 . "one\n") :second (42 . "") :third (0 . "three"))))
+
+  ;; A failing script definition stops before sending later commands.
+  (should
+   (string-match-p
+    "Script tramp_test_bad sending failed:"
+    (error-message-string
+     (should-error
+      (tramp-send-commands-batch tramp-test-vec
+	'("tramp_test_ok" "true"
+	  "tramp_test_bad" "false"
+	  :after "should_not_run"))
+      :type 'remote-file-error))))
+  (should
+   (member "tramp_test_ok"
+	   (tramp-get-connection-property
+	    (tramp-get-connection-process tramp-test-vec) "scripts")))
+  (should-not
+   (member "tramp_test_bad"
+	   (tramp-get-connection-property
+	    (tramp-get-connection-process tramp-test-vec) "scripts")))
+  (should-not
+   (member "should_not_run"
+	   (tramp-get-connection-property
+	    (tramp-get-connection-process tramp-test-vec) "scripts"))))
+
+(ert-deftest tramp-test36-send-commands-batch-remote-echo ()
+  "Check status, output, and script failure when remote echo is enabled."
+  (skip-unless (tramp--test-enabled))
+  (skip-unless (tramp--test-sh-p))
+  ;; Enable echo.
+  (tramp-send-command tramp-test-vec "stty echo")
+  (tramp-set-connection-property
+   (tramp-get-connection-process tramp-test-vec) "remote-echo" t)
+
+  (should
+   (equal
+    (tramp-send-commands-batch tramp-test-vec
+      '(:first "printf 'one\n'" :second "(exit 42)" :third "printf three"))
+    '(:first (0 . "one\n") :second (42 . "") :third (0 . "three"))))
+
+  ;; A failing script definition stops before sending later commands.
+  (should
+   (string-match-p
+    "Script tramp_test_bad sending failed:"
+    (error-message-string
+     (should-error
+      (tramp-send-commands-batch tramp-test-vec
+	'("tramp_test_ok" "true"
+	  "tramp_test_bad" "false"
+	  :after "should_not_run"))
+      :type 'remote-file-error)))))
+
+(ert-deftest tramp-test36-send-commands-batch-large-output ()
+  "Parse large output and separators crossing search limits."
+  ;; TODO: Does this work also for here-commands?
+  (skip-unless (tramp--test-enabled))
+  (skip-unless (tramp--test-sh-p))
+
+  (let* ((large (make-string 1024 ?x)))
+    (dolist
+	(large-command-output
+	 (list ;; Elements are (COMMAND . OUTPUT)
+	  ;; Produce one large line.
+	  (cons
+	   (format "printf %s\nprintf %s\nprintf %s\nprintf %s"
+		   large large large large)
+	   (concat large large large large))
+	  ;; Produce several large lines.
+	  (cons
+	   (format "printf '%s\n'\nprintf '%s\n'\nprintf '%s\n'\nprintf '%s\n'"
+		   large large large large)
+	   (concat large "\n" large "\n" large "\n" large "\n"))))
+      (should
+       (equal (tramp-send-commands-batch tramp-test-vec
+		`(:boundary ,(car large-command-output)
+		  :empty-at-point ":" :empty ":"
+		  :large ,(concat (car large-command-output) "\nfalse")))
+	      `(:boundary (0 . ,(cdr large-command-output))
+		:empty-at-point (0 . "") :empty (0 . "")
+		:large (1 . ,(cdr large-command-output))))))))
+
+(ert-deftest tramp-test36-commands-for-script ()
+  "Prepare scripts in order and stop on script definition failure."
+  (skip-unless (tramp--test-enabled))
+  (skip-unless (tramp--test-sh-p))
+
+  ;; We must refill the cache.  `file-truename' does it.
+  (file-truename ert-remote-temporary-file-directory)
+  (let* ((vec tramp-test-vec)
+	 (proc (tramp-get-connection-process vec))
+	 (script '("printf '%%s' hello" "tramp_test_hello"))
+	 (caller '("%k \"$1\"; tramp_test_hello" "tramp_test_caller")))
+    (unwind-protect
+
+	(with-tramp-saved-connection-property proc "scripts"
+	  ;; Drop `tramp_shell_print_quoted_string' from the saved list so
+	  ;; `%k' dependency collection is exercised without touching the host.
+	  (tramp-set-connection-property
+	   proc "scripts"
+	   (delete "tramp_shell_print_quoted_string"
+		   (copy-sequence
+		    (tramp-get-connection-property proc "scripts"))))
+	  (let ((commands (tramp-commands-for-script vec
+			    "tramp_test_caller hi" script caller script)))
+	    (should (equal (seq-take commands 2)
+			   '("tramp_test_hello"
+			     "tramp_test_hello () {\nprintf '%s' hello\n}")))
+	    (should (equal (nth 2 commands) "tramp_shell_print_quoted_string"))
+	    (should (equal (nth 4 commands) "tramp_test_caller"))
+	    (should (equal (nthcdr 6 commands)
+			   '(:command "tramp_test_caller hi")))
+	    (should-not (member "tramp_test_hello"
+				(tramp-get-connection-property proc "scripts")))
+	    (should-not (member "tramp_shell_print_quoted_string"
+				(tramp-get-connection-property proc "scripts")))
+
+	    ;; Failing script definition stops later commands and only caches
+	    ;; definitions that succeeded before the failure.
+	    (tramp-send-command vec "unset tramp_test_after")
+	    (should (string-match-p
+		     "Script tramp_test_failure sending failed"
+		     (error-message-string
+		      (should-error
+		       (tramp-send-commands-batch vec
+			 '("tramp_test_ok" "tramp_test_ok () {\n:\n}"
+			   "tramp_test_failure" "(exit 29)"
+			   :after "tramp_test_after=ran"))
+		       :type 'remote-file-error))))
+	    (should (member "tramp_test_ok"
+			    (tramp-get-connection-property proc "scripts")))
+	    (should-not (member "tramp_test_failure"
+				(tramp-get-connection-property proc "scripts")))
+	    (should (equal (tramp-send-commands-batch vec
+			     '(:check "printf '%s' \"$tramp_test_after\""))
+			   '(:check (0 . ""))))
+
+	    ;; Successful batch defines all scripts and runs :command.
+	    (should (equal (plist-get (tramp-send-commands-batch vec commands)
+				      :command)
+			   '(0 . "\"hi\"hello")))
+	    (should (member "tramp_test_caller"
+			    (tramp-get-connection-property proc "scripts")))
+	    (should (member "tramp_shell_print_quoted_string"
+			    (tramp-get-connection-property proc "scripts")))
+	    (should-not (tramp-commands-for-script vec nil script caller))))
+
+      ;; Cleanup.
+      (tramp-send-command vec
+	(concat
+	 "unset -f tramp_test_ok tramp_test_hello tramp_test_caller; "
+	 "unset tramp_test_after")))))
+
+(ert-deftest tramp-test37-vc-registered ()
   "Check `vc-registered'."
   :tags '(:expensive-test)
   (skip-unless (tramp--test-enabled))
@@ -7326,7 +7329,7 @@ Check also tilde and environment variable expansion."
 	;; Cleanup.
 	(ignore-errors (delete-directory tmp-name1 'recursive))))))
 
-(ert-deftest tramp-test37-make-auto-save-file-name ()
+(ert-deftest tramp-test38-make-auto-save-file-name ()
   "Check `make-auto-save-file-name'."
   (skip-unless (tramp--test-enabled))
 
@@ -7448,7 +7451,7 @@ Check also tilde and environment variable expansion."
 	(ignore-errors (delete-directory tmp-name2 'recursive))
 	(tramp-cleanup-connection tramp-test-vec 'keep-debug 'keep-password)))))
 
-(ert-deftest tramp-test38-find-backup-file-name ()
+(ert-deftest tramp-test39-find-backup-file-name ()
   "Check `find-backup-file-name'."
   (skip-unless (tramp--test-enabled))
 
@@ -7613,7 +7616,7 @@ Check also tilde and environment variable expansion."
 	   `(connection-local-profile-alist ',clpa now)
 	   `(connection-local-criteria-alist ',clca now)))))))
 
-(ert-deftest tramp-test39-make-lock-file-name ()
+(ert-deftest tramp-test40-make-lock-file-name ()
   "Check `make-lock-file-name', `lock-file', `unlock-file' and `file-locked-p'."
   :tags '(:expensive-test)
   (skip-unless (tramp--test-enabled))
@@ -7767,7 +7770,7 @@ Check also tilde and environment variable expansion."
 	(ignore-errors (delete-file tmp-name1))
 	(tramp-cleanup-connection tramp-test-vec 'keep-debug 'keep-password)))))
 
-(ert-deftest tramp-test39-detect-external-change ()
+(ert-deftest tramp-test40-detect-external-change ()
   "Check that an external file modification is reported."
   :tags '(:expensive-test)
   (skip-unless (tramp--test-enabled))
@@ -7843,7 +7846,7 @@ Check also tilde and environment variable expansion."
 	    (tramp-cleanup-connection
 	     tramp-test-vec 'keep-debug 'keep-password)))))))
 
-(ert-deftest tramp-test40-make-nearby-temp-file ()
+(ert-deftest tramp-test41-make-nearby-temp-file ()
   "Check `make-nearby-temp-file' and `temporary-file-directory'."
   (skip-unless (tramp--test-enabled))
   (skip-unless (not (tramp--test-ange-ftp-p)))
@@ -7906,7 +7909,7 @@ This is used in tests which we don't want to tag
 
 (defun tramp--test-box-p ()
   "Check, whether the toolbox, distrobox or encapsule method is used.
-This does not support `tramp-test46-asynchronous-requests'."
+This does not support `tramp-test47-asynchronous-requests'."
   (string-match-p
    (rx bol (| "toolbox" "distrobox" "encapsule") eol)
    (file-remote-p ert-remote-temporary-file-directory 'method)))
@@ -8369,7 +8372,7 @@ This requires restrictions of file name syntax."
 	(ignore-errors (delete-directory tmp-name2 'recursive))))))
 
 ;; These tests are inspired by Bug#17238.
-(ert-deftest tramp-test41-special-characters ()
+(ert-deftest tramp-test42-special-characters ()
   "Check special characters in file names."
   (skip-unless (tramp--test-enabled))
   (skip-unless (not (tramp--test-rsync-p)))
@@ -8438,17 +8441,17 @@ This requires restrictions of file name syntax."
 	   (if (tramp--test-expensive-test-p)
 	       files (list (string-join files ""))))))
 
-(tramp--test-deftest-with-stat tramp-test41-special-characters)
+(tramp--test-deftest-with-stat tramp-test42-special-characters)
 
-(tramp--test-deftest-with-perl tramp-test41-special-characters)
+(tramp--test-deftest-with-perl tramp-test42-special-characters)
 
-(tramp--test-deftest-with-ls tramp-test41-special-characters)
+(tramp--test-deftest-with-ls tramp-test42-special-characters)
 
-(tramp--test-deftest-without-file-attributes tramp-test41-special-characters)
+(tramp--test-deftest-without-file-attributes tramp-test42-special-characters)
 
-(tramp--test-deftest-direct-async-process tramp-test41-special-characters)
+(tramp--test-deftest-direct-async-process tramp-test42-special-characters)
 
-(ert-deftest tramp-test42-utf8 ()
+(ert-deftest tramp-test43-utf8 ()
   "Check UTF8 encoding in file names and file contents."
   :tags '(:expensive-test)
   (skip-unless (tramp--test-enabled))
@@ -8509,17 +8512,17 @@ This requires restrictions of file name syntax."
 	     (replace-regexp-in-string (rx (any " \t\n/.?")) "" x)))
 	  language-info-alist)))))))
 
-(tramp--test-deftest-with-stat tramp-test42-utf8)
+(tramp--test-deftest-with-stat tramp-test43-utf8)
 
-(tramp--test-deftest-with-perl tramp-test42-utf8)
+(tramp--test-deftest-with-perl tramp-test43-utf8)
 
-(tramp--test-deftest-with-ls tramp-test42-utf8)
+(tramp--test-deftest-with-ls tramp-test43-utf8)
 
-(tramp--test-deftest-without-file-attributes tramp-test42-utf8)
+(tramp--test-deftest-without-file-attributes tramp-test43-utf8)
 
-(tramp--test-deftest-direct-async-process tramp-test42-utf8)
+(tramp--test-deftest-direct-async-process tramp-test43-utf8)
 
-(ert-deftest tramp-test43-file-system-info ()
+(ert-deftest tramp-test44-file-system-info ()
   "Check that `file-system-info' returns proper values."
   :tags '(:expensive-test)
   (skip-unless (tramp--test-enabled))
@@ -8531,7 +8534,7 @@ This requires restrictions of file name syntax."
       (should (natnump (or (nth i fsi) 0))))))
 
 ;; `file-user-uid' and `file-group-gid' were introduced in Emacs 30.1.
-(ert-deftest tramp-test44-file-user-group-ids ()
+(ert-deftest tramp-test45-file-user-group-ids ()
   "Check results of user/group functions.
 `file-user-uid', `file-group-gid', and `tramp-get-remote-*'
 should all return proper values."
@@ -8565,7 +8568,7 @@ should all return proper values."
 	(dolist (group groups) (should (stringp group)))))))
 
 ;; This test is inspired by Bug#81799.
-(ert-deftest tramp-test45-home-directory ()
+(ert-deftest tramp-test46-home-directory ()
   "Test remote home directory."
   :tags '(:expensive-test)
   (skip-unless (tramp--test-enabled))
@@ -8587,14 +8590,14 @@ should all return proper values."
        (file-remote-p ert-remote-temporary-file-directory) "~"
        (file-remote-p ert-remote-temporary-file-directory 'user)))))))
 
-;; `tramp-test46-asynchronous-requests' could be blocked.  So we set a
+;; `tramp-test47-asynchronous-requests' could be blocked.  So we set a
 ;; timeout of 300 seconds, and we send a SIGUSR1 signal after 300
 ;; seconds.  Similar check is performed in the timer function.
 (defconst tramp--test-asynchronous-requests-timeout 300
-  "Timeout for `tramp-test46-asynchronous-requests'.")
+  "Timeout for `tramp-test47-asynchronous-requests'.")
 
 ;; This test is inspired by Bug#16928.
-(ert-deftest tramp-test46-asynchronous-requests ()
+(ert-deftest tramp-test47-asynchronous-requests ()
   "Check parallel asynchronous requests.
 Such requests could arrive from timers, process filters and
 process sentinels.  They shall not disturb each other."
@@ -8784,11 +8787,11 @@ process sentinels.  They shall not disturb each other."
         (ignore-errors (cancel-timer timer))
         (ignore-errors (delete-directory tmp-name 'recursive))))))
 
-;; (tramp--test-deftest-direct-async-process tramp-test46-asynchronous-requests
+;; (tramp--test-deftest-direct-async-process tramp-test47-asynchronous-requests
 ;;   'unstable)
 
 ;; This test is inspired by Bug#49954 and Bug#60534.
-(ert-deftest tramp-test46-force-remote-file-error ()
+(ert-deftest tramp-test47-force-remote-file-error ()
   "Force `remote-file-error'."
   :tags '(:expensive-test :tramp-asynchronous-processes :unstable)
   ;; It shall run only if selected explicitly.
@@ -8825,7 +8828,7 @@ process sentinels.  They shall not disturb each other."
 
 ;; More exhaustive tests are performed in filenotify-tests.el,
 ;; selector "remote".
-(ert-deftest tramp-test47-file-notifications ()
+(ert-deftest tramp-test48-file-notifications ()
   "Check that Tramp handles file notifications."
   :tags '(:unstable)
   (skip-unless (tramp--test-enabled))
@@ -8879,7 +8882,7 @@ process sentinels.  They shall not disturb each other."
       (when (fboundp 'file-notify-rm-all-watches)
 	(with-no-warnings (file-notify-rm-all-watches))))))
 
-(ert-deftest tramp-test48-read-password ()
+(ert-deftest tramp-test49-read-password ()
   "Check Tramp password handling."
   :tags '(:expensive-test)
   (skip-unless (tramp--test-enabled))
@@ -8965,7 +8968,7 @@ process sentinels.  They shall not disturb each other."
   ;; Cleanup.
   (tramp-cleanup-connection tramp-test-vec 'keep-debug))
 
-(ert-deftest tramp-test48-read-otp-password ()
+(ert-deftest tramp-test49-read-otp-password ()
   "Check Tramp one-time password handling."
   :tags '(:expensive-test)
   (skip-unless (tramp--test-mock-p))
@@ -9024,7 +9027,7 @@ process sentinels.  They shall not disturb each other."
   ;; Cleanup.
   (tramp-cleanup-connection tramp-test-vec 'keep-debug))
 
-(ert-deftest tramp-test48-read-security-key ()
+(ert-deftest tramp-test49-read-security-key ()
   "Check Tramp security key handling."
   :tags '(:expensive-test)
   (skip-unless (tramp--test-mock-p))
@@ -9100,7 +9103,7 @@ process sentinels.  They shall not disturb each other."
   ;; Cleanup.
   (tramp-cleanup-connection tramp-test-vec 'keep-debug))
 
-(ert-deftest tramp-test48-read-fingerprint ()
+(ert-deftest tramp-test49-read-fingerprint ()
   "Check Tramp fingerprint handling."
   :tags '(:expensive-test)
   (skip-unless (tramp--test-mock-p))
@@ -9147,7 +9150,7 @@ process sentinels.  They shall not disturb each other."
   (tramp-cleanup-connection tramp-test-vec 'keep-debug))
 
 ;; This test is inspired by Bug#78572.
-(ert-deftest tramp-test49-session-timeout ()
+(ert-deftest tramp-test50-session-timeout ()
   "Check that Tramp handles a session timeout properly."
   :tags '(:expensive-test)
   (skip-unless (tramp--test-enabled))
@@ -9239,7 +9242,7 @@ process sentinels.  They shall not disturb each other."
   "Helper function for `tramp--test-operation' handler."
   default-directory)
 
-(ert-deftest tramp-test50-external-backend-function ()
+(ert-deftest tramp-test51-external-backend-function ()
   "Check that Tramp handles external functions for a given backend."
   :tags '(:expensive-test)
   (skip-unless (tramp--test-enabled))
@@ -9466,7 +9469,7 @@ process sentinels.  They shall not disturb each other."
 		     (tramp--handle-test-operation "foo"))))))
 
 ;; This test is inspired by Bug#29163.
-(ert-deftest tramp-test51-auto-load ()
+(ert-deftest tramp-test52-auto-load ()
   "Check that Tramp autoloads properly."
   ;; If we use another syntax but `default', Tramp is already loaded
   ;; due to the `tramp-change-syntax' call.
@@ -9491,7 +9494,7 @@ process sentinels.  They shall not disturb each other."
 	(mapconcat #'shell-quote-argument load-path " -L ")
 	(shell-quote-argument code)))))))
 
-(ert-deftest tramp-test51-delay-load ()
+(ert-deftest tramp-test52-delay-load ()
   "Check that Tramp is loaded lazily, only when needed."
   ;; Tramp is neither loaded at Emacs startup, nor when completing a
   ;; non-Tramp file name like "/foo".  Completing a Tramp-alike file
@@ -9521,7 +9524,7 @@ process sentinels.  They shall not disturb each other."
 	  (mapconcat #'shell-quote-argument load-path " -L ")
 	  (shell-quote-argument (format code tm)))))))))
 
-(ert-deftest tramp-test51-recursive-load ()
+(ert-deftest tramp-test52-recursive-load ()
   "Check that Tramp does not fail due to recursive load."
   :tags '(:expensive-test)
   (skip-unless (tramp--test-enabled))
@@ -9546,7 +9549,7 @@ process sentinels.  They shall not disturb each other."
 	  (mapconcat #'shell-quote-argument load-path " -L ")
 	  (shell-quote-argument code))))))))
 
-(ert-deftest tramp-test51-remote-load-path ()
+(ert-deftest tramp-test52-remote-load-path ()
   "Check that Tramp autoloads its packages with remote `load-path'."
   ;; `tramp-cleanup-all-connections' is autoloaded from tramp-cmds.el.
   ;; It shall still work, when a remote file name is in the
@@ -9571,7 +9574,7 @@ process sentinels.  They shall not disturb each other."
 	(mapconcat #'shell-quote-argument load-path " -L ")
 	(shell-quote-argument code)))))))
 
-(ert-deftest tramp-test52-without-remote-files ()
+(ert-deftest tramp-test53-without-remote-files ()
   "Check that Tramp can be suppressed."
   (skip-unless (tramp--test-enabled))
 
@@ -9586,7 +9589,7 @@ process sentinels.  They shall not disturb each other."
   (setq tramp-mode t)
   (should (file-remote-p ert-remote-temporary-file-directory)))
 
-(ert-deftest tramp-test53-unload ()
+(ert-deftest tramp-test54-unload ()
   "Check that Tramp and its subpackages unload completely.
 Since it unloads Tramp, it shall be the last test to run."
   :tags '(:expensive-test)
@@ -9692,10 +9695,10 @@ If INTERACTIVE is non-nil, the tests are run interactively."
 ;;   `tramp-test31-signal-process' for "adb", "sshfs" and for direct
 ;;   async processes.  Check, why they don't run stable.
 ;; * Fix the limitations for "smb" in `tramp--test-check-files'.
-;; * Check, why `tramp-test46-asynchronous-requests' often fails.  The
+;; * Check, why `tramp-test47-asynchronous-requests' often fails.  The
 ;;   famous reentrant error?
 ;; * Check, why direct async processes do not work for
-;;   `tramp-test46-asynchronous-requests'.
+;;   `tramp-test47-asynchronous-requests'.
 
 ;; Use `skip-when' starting with Emacs 30.1.
 
