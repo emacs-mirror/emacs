@@ -681,7 +681,7 @@ sufficiently large to avoid truncation."
     (should (eq (get-text-property 2 'face) 'bold))
     (should (eq (get-text-property 4 'face) 'bold))))
 
-(ert-deftest editfns-tests--replace-region-positions-in-wron-order ()
+(ert-deftest editfns-tests--replace-region-positions-in-wrong-order ()
   "Test `replace-region-contents' when position arguments are in wrong order."
   (with-temp-buffer
     (insert "0123456789")
