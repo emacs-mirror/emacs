@@ -7141,6 +7141,8 @@ Check also tilde and environment variable expansion."
 	 (equal (tramp-send-commands-batch tramp-test-vec
 		  '(:check "printf '%s' \"$tramp_test_after\""))
 		'(:check (0 . "")))))
+
+    ;; Cleanup.
     (tramp-send-command tramp-test-vec "unset tramp_test_after")))
 
 (ert-deftest tramp-test36-send-commands-batch-remote-echo ()
@@ -7185,6 +7187,7 @@ Check also tilde and environment variable expansion."
 	 (equal (tramp-send-commands-batch tramp-test-vec
 		  '(:check "printf '%s' \"$tramp_test_after\""))
 		'(:check (0 . "")))))
+
     ;; Cleanup.
     (tramp-cleanup-connection tramp-test-vec 'keep-debug 'keep-password)))
 

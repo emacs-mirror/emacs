@@ -5649,8 +5649,8 @@ If remote echo is on, send the commands individually."
   (declare (indent 1))
   (when commands
     (tramp-message
-     vec 5 "Sending batch commands %s"
-     (seq-partition commands 2))
+     vec 5 "Sending batch commands\n%s"
+     (mapconcat (lambda (x) (format "%s" x)) (seq-partition commands 2) "\n"))
     (unless neveropen (tramp-maybe-open-connection vec))
     (let ((proc (tramp-get-connection-process vec))
 	  (buffer (tramp-get-connection-buffer vec))
@@ -5695,6 +5695,10 @@ If remote echo is on, send the commands individually."
 	     (tramp-set-connection-property
 	      p "scripts"
 	      (cons key (tramp-get-connection-property p "scripts")))))
+	  (tramp-message
+	   vec 5 "Batch commands results\n%s"
+	   (mapconcat
+	    (lambda (x) (format "%s" x)) (seq-partition results 2) "\n"))
 	  results)))))
 
 (defun tramp-wait-for-output (proc &optional timeout)
