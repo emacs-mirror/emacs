@@ -1369,9 +1369,8 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
     (cond
      ;; Use GNU readlink --canonicalize-missing where available.
      ((tramp-get-remote-readlink v)
-      (tramp-maybe-send-script
-       v tramp-readlink-file-truename "tramp_readlink_file_truename")
-      (tramp-send-command-and-check v
+      (tramp--send-command-with-script
+	  v tramp-readlink-file-truename "tramp_readlink_file_truename"
 	(format "tramp_readlink_file_truename %s"
 		(tramp-shell-quote-argument localname)))
       (with-current-buffer (tramp-get-connection-buffer v)
@@ -1386,9 +1385,8 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
      ((and (tramp-get-remote-perl v)
 	   (tramp-get-connection-property v "perl-file-spec")
 	   (tramp-get-connection-property v "perl-cwd-realpath"))
-      (tramp-maybe-send-script
-       v tramp-perl-file-truename "tramp_perl_file_truename")
-      (tramp-send-command-and-check v
+      (tramp--send-command-with-script
+	  v tramp-perl-file-truename "tramp_perl_file_truename"
 	(format "tramp_perl_file_truename %s"
 		(tramp-shell-quote-argument localname)))
       (with-current-buffer (tramp-get-connection-buffer v)
@@ -1459,9 +1457,8 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
 	res-inode res-filemodes res-numlinks
 	res-uid-string res-gid-string res-uid-integer res-gid-integer
 	res-size res-symlink-target res-context)
-    (tramp-maybe-send-script
-     vec tramp-ls-file-attributes "tramp_ls_file_attributes")
-    (when (tramp-send-command-and-check vec
+    (when (tramp--send-command-with-script
+	      vec tramp-ls-file-attributes "tramp_ls_file_attributes"
 	    (format "tramp_ls_file_attributes %s"
 		    (tramp-shell-quote-argument localname)))
       ;; Parse `ls -l' output ...
@@ -1547,9 +1544,8 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
 (defun tramp-do-file-attributes-with-perl (vec localname)
   "Implement `file-attributes' for Tramp files using a Perl script."
   (tramp-message vec 5 "file attributes with perl: %s" localname)
-  (tramp-maybe-send-script
-   vec tramp-perl-file-attributes "tramp_perl_file_attributes")
-  (tramp-send-command-and-read vec
+  (tramp--send-command-and-read-with-script
+      vec tramp-perl-file-attributes "tramp_perl_file_attributes"
     (format "tramp_perl_file_attributes %s"
 	    (tramp-shell-quote-argument localname))))
 
@@ -1558,16 +1554,14 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
   (tramp-message vec 5 "file attributes with stat: %s" localname)
   (cond
    ((tramp-remote-selinux-p vec)
-    (tramp-maybe-send-script
-     vec tramp-stat-file-attributes-with-selinux
-     "tramp_stat_file_attributes_with_selinux")
-    (tramp-send-command-and-read vec
+    (tramp--send-command-and-read-with-script
+	vec tramp-stat-file-attributes-with-selinux
+	"tramp_stat_file_attributes_with_selinux"
       (format "tramp_stat_file_attributes_with_selinux %s"
 	      (tramp-shell-quote-argument localname))))
    (t
-    (tramp-maybe-send-script
-     vec tramp-stat-file-attributes "tramp_stat_file_attributes")
-    (tramp-send-command-and-read vec
+    (tramp--send-command-and-read-with-script
+	vec tramp-stat-file-attributes "tramp_stat_file_attributes"
       (format "tramp_stat_file_attributes %s"
 	      (tramp-shell-quote-argument localname))))))
 
@@ -1700,11 +1694,11 @@ ID-FORMAT valid values are `string' and `integer'."
      ((tramp-get-remote-id vec)
       (tramp-send-command vec (tramp-get-remote-id vec)))
      ((tramp-get-remote-perl vec)
-      (tramp-maybe-send-script vec tramp-perl-id "tramp_perl_id")
-      (tramp-send-command vec "tramp_perl_id"))
+      (tramp--send-command-with-script
+	  vec tramp-perl-id "tramp_perl_id" "tramp_perl_id"))
      ((tramp-get-remote-python vec)
-      (tramp-maybe-send-script vec tramp-python-id "tramp_python_id")
-      (tramp-send-command vec "tramp_python_id")))
+      (tramp--send-command-with-script
+	  vec tramp-python-id "tramp_python_id" "tramp_python_id")))
     (tramp-read-id-output vec)
     (tramp-get-connection-property vec (format "uid-%s" id-format))))
 
@@ -1717,11 +1711,11 @@ ID-FORMAT valid values are `string' and `integer'."
      ((tramp-get-remote-id vec)
       (tramp-send-command vec (tramp-get-remote-id vec)))
      ((tramp-get-remote-perl vec)
-      (tramp-maybe-send-script vec tramp-perl-id "tramp_perl_id")
-      (tramp-send-command vec "tramp_perl_id"))
+      (tramp--send-command-with-script
+	  vec tramp-perl-id "tramp_perl_id" "tramp_perl_id"))
      ((tramp-get-remote-python vec)
-      (tramp-maybe-send-script vec tramp-python-id "tramp_python_id")
-      (tramp-send-command vec "tramp_python_id")))
+      (tramp--send-command-with-script
+	  vec tramp-python-id "tramp_python_id" "tramp_python_id")))
     (tramp-read-id-output vec)
     (tramp-get-connection-property vec (format "gid-%s" id-format))))
 
@@ -1734,11 +1728,11 @@ ID-FORMAT valid values are `string' and `integer'."
      ((tramp-get-remote-id vec)
       (tramp-send-command vec (tramp-get-remote-id vec)))
      ((tramp-get-remote-perl vec)
-      (tramp-maybe-send-script vec tramp-perl-id "tramp_perl_id")
-      (tramp-send-command vec "tramp_perl_id"))
+      (tramp--send-command-with-script
+	  vec tramp-perl-id "tramp_perl_id" "tramp_perl_id"))
      ((tramp-get-remote-python vec)
-      (tramp-maybe-send-script vec tramp-python-id "tramp_python_id")
-      (tramp-send-command vec "tramp_python_id")))
+      (tramp--send-command-with-script
+	  vec tramp-python-id "tramp_python_id" "tramp_python_id")))
     (tramp-read-id-output vec)
     (tramp-get-connection-property vec (format "groups-%s" id-format))))
 
@@ -1953,11 +1947,10 @@ ID-FORMAT valid values are `string' and `integer'."
 (defun tramp-do-directory-files-and-attributes-with-perl (vec localname)
   "Implement `directory-files-and-attributes' for Tramp files using a Perl script."
   (tramp-message vec 5 "directory-files-and-attributes with perl: %s" localname)
-  (tramp-maybe-send-script
-   vec tramp-perl-directory-files-and-attributes
-   "tramp_perl_directory_files_and_attributes")
   (let ((object
-	 (tramp-send-command-and-read vec
+	 (tramp--send-command-and-read-with-script
+	     vec tramp-perl-directory-files-and-attributes
+	     "tramp_perl_directory_files_and_attributes"
 	   (format "tramp_perl_directory_files_and_attributes %s"
 		   (tramp-shell-quote-argument localname)))))
     (when (stringp object) (tramp-error vec 'remote-file-error object))
@@ -1969,17 +1962,15 @@ ID-FORMAT valid values are `string' and `integer'."
   (tramp-message vec 5 "directory-files-and-attributes with stat: %s" localname)
   (cond
    ((tramp-remote-selinux-p vec)
-    (tramp-maybe-send-script
-     vec tramp-stat-directory-files-and-attributes-with-selinux
-     "tramp_stat_directory_files_and_attributes_with_selinux")
-    (tramp-send-command-and-read vec
+    (tramp--send-command-and-read-with-script
+	vec tramp-stat-directory-files-and-attributes-with-selinux
+	"tramp_stat_directory_files_and_attributes_with_selinux"
       (format "tramp_stat_directory_files_and_attributes_with_selinux %s"
 	      (tramp-shell-quote-argument localname))))
    (t
-    (tramp-maybe-send-script
-     vec tramp-stat-directory-files-and-attributes
-     "tramp_stat_directory_files_and_attributes")
-    (tramp-send-command-and-read vec
+    (tramp--send-command-and-read-with-script
+	vec tramp-stat-directory-files-and-attributes
+	"tramp_stat_directory_files_and_attributes"
       (format "tramp_stat_directory_files_and_attributes %s"
 	      (tramp-shell-quote-argument localname))))))
 
@@ -1989,27 +1980,22 @@ ID-FORMAT valid values are `string' and `integer'."
   "Like `file-name-all-completions' for Tramp files."
   (tramp-skeleton-file-name-all-completions filename directory
     (with-parsed-tramp-file-name (expand-file-name directory) nil
-      (let (result)
+      (let* ((perl (tramp-get-remote-perl v))
+	     (script (if perl
+			 tramp-perl-file-name-all-completions
+		       tramp-shell-file-name-all-completions))
+	     (name (if perl
+		       "tramp_perl_file_name_all_completions"
+		     "tramp_shell_file_name_all_completions"))
+	     result)
 	;; Get a list of directories and files, including reliably
 	;; tagging the directories with a trailing "/".
 	;; Because I rock.  --daniel@danann.net
-	(if (tramp-get-remote-perl v)
-	    (tramp-maybe-send-script
-	     v tramp-perl-file-name-all-completions
-	     "tramp_perl_file_name_all_completions")
-	  (tramp-maybe-send-script
-	   v tramp-shell-file-name-all-completions
-	   "tramp_shell_file_name_all_completions"))
-
 	(dolist
 	    (elt
-	     (tramp-send-command-and-read v
-	       (format
-		"%s %s"
-		(if (tramp-get-remote-perl v)
-		    "tramp_perl_file_name_all_completions"
-		  "tramp_shell_file_name_all_completions")
-		(tramp-shell-quote-argument localname))
+	     (tramp--send-command-and-read-with-script
+		 v script name
+	       (format "%s %s" name (tramp-shell-quote-argument localname))
 	       'noerror)
 	     result)
 	  ;; Don't cache "." and "..".
@@ -4150,6 +4136,44 @@ connection property \"scripts\"."
       (push command commands))
     (nreverse commands)))
 
+(defun tramp--send-command-with-script (vec script name command)
+  "Define SCRIPT as NAME if needed and run COMMAND on VEC.
+Like `tramp-send-command-and-check', return t if COMMAND exits
+with status 0 and nil otherwise, leaving COMMAND's output in
+VEC's connection buffer.  COMMAND must not contain a here-document."
+  (declare (indent 3))
+  (let ((defs (tramp-commands-for-script vec nil (list script name))))
+    (if (not defs)
+	(tramp-send-command-and-check vec command)
+      (let ((result
+	     (plist-get
+	      (tramp-send-commands-batch vec
+		(append
+		 defs
+		 (list :command
+		       (format "%s 2>%s" command
+			       (tramp-get-remote-null-device vec)))))
+	      :command)))
+	(with-current-buffer (tramp-get-connection-buffer vec)
+	  (let ((inhibit-read-only t))
+	    (erase-buffer)
+	    (insert (cdr result))))
+	(zerop (car result))))))
+
+(defun tramp--send-command-and-read-with-script
+  (vec script name command &optional noerror)
+  "Define SCRIPT as NAME if needed, run COMMAND, and read Lisp output.
+Optional argument NOERROR is like in `tramp-send-command-and-read',
+and also suppresses script sending errors."
+  (declare (indent 3))
+  (when (if noerror
+	    (ignore-errors
+	      (tramp--send-command-with-script vec script name command))
+	  (or (tramp--send-command-with-script vec script name command)
+	      (tramp-error
+	       vec 'remote-file-error "`%s' returns with error" command)))
+    (tramp--read-command-output vec command noerror)))
+
 (defun tramp-run-test (vec switch localname)
   "Run `test' on the remote system VEC, given a SWITCH and a LOCALNAME.
 Returns the exit code of the `test' program."
@@ -4878,44 +4902,38 @@ Goes through the list `tramp-local-coding-commands' and
 		  ;; actually check the output it gives.  And also, when
 		  ;; redirecting "mimencode" output to /dev/null, then as root
 		  ;; it might change the permissions of /dev/null!
-		  (unless (stringp rem-enc)
-		    (let ((name (symbol-name rem-enc))
-			  (value (symbol-value rem-enc)))
-		      (while (string-match "-" name)
-			(setq name (replace-match "_" nil t name)))
-		      (unless (tramp-expand-script vec value)
-			(throw 'wont-work-remote nil))
-		      (tramp-maybe-send-script vec value name)
-		      (setq rem-enc name)))
-		  (tramp-message
-		   vec 5
-		   "Checking remote encoding command `%s' for sanity" rem-enc)
-		  (unless (tramp-send-command-and-check vec
-                            (format
-                             "%s <%s" rem-enc (tramp-get-remote-null-device vec))
-                            'subshell)
-		    (throw 'wont-work-remote nil))
-
-		  (unless (stringp rem-dec)
-		    (let ((name (symbol-name rem-dec))
-			  (value (symbol-value rem-dec)))
-		      (while (string-match "-" name)
-			(setq name (replace-match "_" nil t name)))
-		      (unless (tramp-expand-script vec value)
-			(throw 'wont-work-remote nil))
-		      (tramp-maybe-send-script vec value name)
-		      (setq rem-dec name)))
-		  (tramp-message
-		   vec 5
-		   "Checking remote decoding command `%s' for sanity" rem-dec)
-		  (unless (tramp-send-command-and-check vec
-			    (format "echo %s | %s | %s" magic rem-enc rem-dec)
-			    'subshell)
-		    (throw 'wont-work-remote nil))
-
-		  (with-current-buffer (tramp-get-connection-buffer vec)
-		    (goto-char (point-min))
-		    (unless (looking-at-p (rx (literal magic)))
+		  (let ((null-dev (tramp-get-remote-null-device vec))
+			scripts results)
+		    (cl-flet ((prepare-script (cmd)
+				(if (stringp cmd)
+				    cmd
+				  (let ((name (string-replace
+					       "-" "_" (symbol-name cmd)))
+					(value (symbol-value cmd)))
+				    (unless (tramp-expand-script vec value)
+				      (throw 'wont-work-remote nil))
+				    (push (list value name) scripts)
+				    name))))
+		      (setq rem-enc (prepare-script rem-enc)
+			    rem-dec (prepare-script rem-dec)))
+		    (tramp-message
+		     vec 5 "Checking remote encoding `%s' and decoding `%s'"
+		     rem-enc rem-dec)
+		    (setq results
+			  (tramp-send-commands-batch vec
+			    (append
+			     (when scripts
+			       (apply #'tramp-commands-for-script
+				      vec nil (nreverse scripts)))
+			     (list :encode (format "( %s <%s ) 2>%s"
+						   rem-enc null-dev null-dev)
+				   :decode (format "( echo %s | %s | %s ) 2>%s"
+						   magic rem-enc rem-dec
+						   null-dev)))))
+		    (unless (and (zerop (car (plist-get results :encode)))
+				 (zerop (car (plist-get results :decode)))
+				 (string-prefix-p
+				  magic (cdr (plist-get results :decode))))
 		      (throw 'wont-work-remote nil)))
 
 		  ;; `rem-enc' and `rem-dec' could be a string meanwhile.
@@ -5797,6 +5815,36 @@ FMT and ARGS which are passed to `error'."
   (or (tramp-send-command-and-check vec command)
       (apply #'tramp-error vec 'remote-file-error fmt args)))
 
+(defun tramp--read-command-output (vec command &optional noerror marker)
+  "Read a Lisp expression from VEC's connection buffer for COMMAND.
+Optional arguments NOERROR and MARKER are like in
+`tramp-send-command-and-read'."
+  (with-current-buffer (tramp-get-connection-buffer vec)
+    (goto-char (point-min))
+    ;; Read the marker.
+    (when (stringp marker)
+      (condition-case nil
+	  (search-forward-regexp marker)
+	(error (unless noerror
+		 (tramp-error
+		  vec 'remote-file-error
+		  "`%s' does not return the marker `%s': `%s'"
+		  command marker (buffer-string))))))
+    ;; Read the expression.
+    (condition-case nil
+	(prog1
+	    (let ((signal-hook-function
+		   (unless noerror signal-hook-function)))
+	      (read (current-buffer)))
+	  ;; Error handling.
+	  (when (search-forward-regexp (rx (not space)) (line-end-position) t)
+	    (error nil)))
+      (error (unless noerror
+	       (tramp-error
+		vec 'remote-file-error
+		"`%s' does not return a valid Lisp expression: `%s'"
+		command (buffer-string)))))))
+
 (defun tramp-send-command-and-read (vec command &optional noerror marker)
   "Run COMMAND and return the output, which must be a Lisp expression.
 If MARKER is a regexp, read the output after that string.
@@ -5807,31 +5855,7 @@ raises an error."
 	    (ignore-errors (tramp-send-command-and-check vec command))
 	  (tramp-barf-unless-okay vec
 	    command "`%s' returns with error" command))
-    (with-current-buffer (tramp-get-connection-buffer vec)
-      (goto-char (point-min))
-      ;; Read the marker.
-      (when (stringp marker)
-	(condition-case nil
-	    (search-forward-regexp marker)
-	  (error (unless noerror
-		   (tramp-error
-		    vec 'remote-file-error
-		    "`%s' does not return the marker `%s': `%s'"
-		    command marker (buffer-string))))))
-      ;; Read the expression.
-      (condition-case nil
-	  (prog1
-	      (let ((signal-hook-function
-		     (unless noerror signal-hook-function)))
-		(read (current-buffer)))
-	    ;; Error handling.
-	    (when (search-forward-regexp (rx (not space)) (line-end-position) t)
-	      (error nil)))
-	(error (unless noerror
-		 (tramp-error
-		  vec 'remote-file-error
-		  "`%s' does not return a valid Lisp expression: `%s'"
-		  command (buffer-string))))))))
+    (tramp--read-command-output vec command noerror marker)))
 
 (defun tramp-shell-case-fold (string)
   "Convert STRING to shell glob pattern which ignores case."
