@@ -394,6 +394,24 @@ Execute tests as described by `editfns-tests--transpose-regions-tests'."
           (dolist (marker smarkers) (set-marker marker nil))
           (dolist (marker pmarkers) (set-marker marker nil)))))))
 
+(ert-deftest editfns-tests--transpose-regions-intervals ()
+  "Test handling of intervals in `transpose-regions'."
+  (with-temp-buffer
+    (insert "abcdef")
+    (put-text-property 4 6 'some-prop 1)
+    ;; Adjacent regions of equal size.
+    (transpose-regions 4 5 5 6)         ; this used to segfault
+    (should (eq (get-text-property 5 'some-prop) 1)))
+  (with-temp-buffer
+    (insert "abcdefabcdefabcdef")
+    (put-text-property 4 7 'some-prop 1)
+    (put-text-property 7 12 'other-prop 'foo)
+    ;; Adjacent regions of unequal size.
+    (transpose-regions 4 7 7 12)
+    (should (eq (get-text-property 4 'other-prop) 'foo))
+    (should (eq (get-text-property 8 'other-prop) 'foo))
+    (should (eq (get-text-property 10 'some-prop) 1))))
+
 (ert-deftest format-c-float ()
   (should-error (format "%c" 0.5)))
 

@@ -4571,10 +4571,6 @@ ring.  */)
 
   INTERVAL cur_intv, tmp_interval1, tmp_interval2;
   INTERVAL tmp_interval_mid, tmp_interval3;
-  Lisp_Object buf;
-
-  XSETBUFFER (buf, current_buffer);
-  cur_intv = buffer_intervals (current_buffer);
 
   validate_region (&startr1, &endr1);
   validate_region (&startr2, &endr2);
@@ -4649,7 +4645,10 @@ ring.  */)
     }
 
   start2_byte = CHAR_TO_BYTE (start2);
-  end1_byte = CHAR_TO_BYTE (end1);
+  if (end1 == start2)
+    end1_byte = start2_byte;
+  else
+    end1_byte = CHAR_TO_BYTE (end1);
   len1_byte = end1_byte - start1_byte;
   len2_byte = end2_byte - start2_byte;
 
@@ -4701,7 +4700,12 @@ ring.  */)
      and case 1. for the byte-related bits (len1_byte == len2_byte)
      separately. */
 
+  Lisp_Object buf;
+  XSETBUFFER (buf, current_buffer);
+
+  cur_intv = buffer_intervals (current_buffer);
   tmp_interval1 = copy_intervals (cur_intv, start1, len1);
+  cur_intv = buffer_intervals (current_buffer);
   tmp_interval2 = copy_intervals (cur_intv, start2, len2);
 
   len_mid = start2 - end1;
@@ -4733,6 +4737,7 @@ ring.  */)
        position.  */
     {
       record_change (start1, (end2 - start1));
+      cur_intv = buffer_intervals (current_buffer);
       tmp_interval_mid = copy_intervals (cur_intv, end1, len_mid);
       tmp_interval3 = validate_interval_range (buf, &startr1, &endr2, 0);
       if (tmp_interval3)
