@@ -798,7 +798,7 @@ The property values are compared with `eq'.  */)
 	    position = make_fixnum (SCHARS (object));
 	  else
 	    {
-	      CHECK_FIXNUM (limit);
+	      CHECK_FIXNAT (limit);
 	      position = limit;
 	    }
 	}
@@ -824,7 +824,10 @@ The property values are compared with `eq'.  */)
       if (NILP (limit))
 	XSETFASTINT (limit, ZV);
       else
-	CHECK_FIXNUM_COERCE_MARKER (limit);
+	{
+	  CHECK_FIXNUM_COERCE_MARKER (limit);
+	  CHECK_FIXNAT (limit);
+	}
 
       if (XFIXNUM (position) >= XFIXNUM (limit))
 	{
@@ -888,7 +891,7 @@ first valid position in OBJECT.  */)
 	    position = make_fixnum (0);
 	  else
 	    {
-	      CHECK_FIXNUM (limit);
+	      CHECK_FIXNAT (limit);
 	      position = limit;
 	    }
 	}
@@ -911,7 +914,10 @@ first valid position in OBJECT.  */)
       if (NILP (limit))
 	XSETFASTINT (limit, BEGV);
       else
-	CHECK_FIXNUM_COERCE_MARKER (limit);
+	{
+	  CHECK_FIXNUM_COERCE_MARKER (limit);
+	  CHECK_FIXNAT (limit);
+	}
 
       if (XFIXNUM (position) <= XFIXNUM (limit))
 	{
