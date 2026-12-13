@@ -7116,55 +7116,77 @@ Check also tilde and environment variable expansion."
     '(:first (0 . "one\n") :second (42 . "") :third (0 . "three"))))
 
   ;; A failing script definition stops before sending later commands.
-  (should
-   (string-match-p
-    "Script tramp_test_bad sending failed:"
-    (error-message-string
-     (should-error
-      (tramp-send-commands-batch tramp-test-vec
-	'("tramp_test_ok" "true"
-	  "tramp_test_bad" "false"
-	  :after "should_not_run"))
-      :type 'remote-file-error))))
-  (should
-   (member "tramp_test_ok"
-	   (tramp-get-connection-property
-	    (tramp-get-connection-process tramp-test-vec) "scripts")))
-  (should-not
-   (member "tramp_test_bad"
-	   (tramp-get-connection-property
-	    (tramp-get-connection-process tramp-test-vec) "scripts")))
-  (should-not
-   (member "should_not_run"
-	   (tramp-get-connection-property
-	    (tramp-get-connection-process tramp-test-vec) "scripts"))))
+  (unwind-protect
+      (progn
+	(tramp-send-command tramp-test-vec "unset tramp_test_after")
+	(should
+	 (string-match-p
+	  "Script tramp_test_bad sending failed:"
+	  (error-message-string
+	   (should-error
+	    (tramp-send-commands-batch tramp-test-vec
+	      '("tramp_test_ok" "true"
+		"tramp_test_bad" "false"
+		:after "tramp_test_after=ran"))
+	    :type 'remote-file-error))))
+	(should
+	 (member "tramp_test_ok"
+		 (tramp-get-connection-property
+		  (tramp-get-connection-process tramp-test-vec) "scripts")))
+	(should-not
+	 (member "tramp_test_bad"
+		 (tramp-get-connection-property
+		  (tramp-get-connection-process tramp-test-vec) "scripts")))
+	(should
+	 (equal (tramp-send-commands-batch tramp-test-vec
+		  '(:check "printf '%s' \"$tramp_test_after\""))
+		'(:check (0 . "")))))
+    (tramp-send-command tramp-test-vec "unset tramp_test_after")))
 
 (ert-deftest tramp-test36-send-commands-batch-remote-echo ()
   "Check status, output, and script failure when remote echo is enabled."
   (skip-unless (tramp--test-enabled))
   (skip-unless (tramp--test-sh-p))
-  ;; Enable echo.
-  (tramp-send-command tramp-test-vec "stty echo")
-  (tramp-set-connection-property
-   (tramp-get-connection-process tramp-test-vec) "remote-echo" t)
+  (unwind-protect
+      (progn
+	;; Enable echo.
+	(tramp-send-command tramp-test-vec "stty echo")
+	(tramp-set-connection-property
+	 (tramp-get-connection-process tramp-test-vec) "remote-echo" t)
 
-  (should
-   (equal
-    (tramp-send-commands-batch tramp-test-vec
-      '(:first "printf 'one\n'" :second "(exit 42)" :third "printf three"))
-    '(:first (0 . "one\n") :second (42 . "") :third (0 . "three"))))
+	(should
+	 (equal
+	  (tramp-send-commands-batch tramp-test-vec
+	    '(:first "printf 'one\n'" :second "(exit 42)"
+	      :third "printf three"))
+	  '(:first (0 . "one\n") :second (42 . "") :third (0 . "three"))))
 
-  ;; A failing script definition stops before sending later commands.
-  (should
-   (string-match-p
-    "Script tramp_test_bad sending failed:"
-    (error-message-string
-     (should-error
-      (tramp-send-commands-batch tramp-test-vec
-	'("tramp_test_ok" "true"
-	  "tramp_test_bad" "false"
-	  :after "should_not_run"))
-      :type 'remote-file-error)))))
+	;; A failing script definition stops before sending later commands.
+	(tramp-send-command tramp-test-vec "unset tramp_test_after")
+	(should
+	 (string-match-p
+	  "Script tramp_test_bad sending failed:"
+	  (error-message-string
+	   (should-error
+	    (tramp-send-commands-batch tramp-test-vec
+	      '("tramp_test_ok" "true"
+		"tramp_test_bad" "false"
+		:after "tramp_test_after=ran"))
+	    :type 'remote-file-error))))
+	(should
+	 (member "tramp_test_ok"
+		 (tramp-get-connection-property
+		  (tramp-get-connection-process tramp-test-vec) "scripts")))
+	(should-not
+	 (member "tramp_test_bad"
+		 (tramp-get-connection-property
+		  (tramp-get-connection-process tramp-test-vec) "scripts")))
+	(should
+	 (equal (tramp-send-commands-batch tramp-test-vec
+		  '(:check "printf '%s' \"$tramp_test_after\""))
+		'(:check (0 . "")))))
+    ;; Cleanup.
+    (tramp-cleanup-connection tramp-test-vec 'keep-debug 'keep-password)))
 
 (ert-deftest tramp-test36-send-commands-batch-large-output ()
   "Parse large output and separators crossing search limits."

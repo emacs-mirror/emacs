@@ -3132,7 +3132,7 @@ will be used."
 			;; Now do it.
 			(if command
 			    ;; Send the command.
-			    (tramp-send-command v command nil 'noutput)
+			    (tramp-send-command v command nil 'nooutput)
 			  ;; Check, whether a pty is associated.
 			  (unless (process-get p 'remote-tty)
 			    (tramp-error
@@ -4689,14 +4689,14 @@ process to set up.  VEC specifies the connection."
       (let* ((result
 	      (tramp-send-commands-batch vec
 		`(;; Disable unexpected output.
-		  :mesg (format "mesg n 2>%s; biff n 2>%s"
-				null-device null-device)
+		  :mesg ,(format "mesg n 2>%s; biff n 2>%s"
+				 null-device null-device)
 		  ;; Disable tab expansion.
-		  ,@(if (string-match-p tramp-bsd-unames uname)
-			(list :tabs "stty tabs" "stty tab0"))
+		  :tabs ,(if (string-match-p tramp-bsd-unames uname)
+			     "stty tabs" "stty tab0")
 		  ;; Set utf8 encoding.  Needed for macOS, for
 		  ;; example.  This is non-POSIX and may fail.
-		  :iutf8 (concat "stty iutf8 2>" null-device)
+		  :iutf8 ,(concat "stty iutf8 2>" null-device)
 		  ;; Show tty.
 		  :tty "echo \\\"`tty`\\\""
 		  ;; Dump stty settings in the traces.
@@ -4868,7 +4868,7 @@ Goes through the list `tramp-local-coding-commands' and
 		    (tramp-message
 		     vec 5 "Checking remote test command `%s'" rem-test)
 		    (unless
-			(tramp-send-command-and-check vec rem-test 'sub-shell)
+			(tramp-send-command-and-check vec rem-test 'subshell)
 		      (throw 'wont-work-remote nil)))
 		  ;; Check if remote encoding and decoding commands can be
 		  ;; called remotely with null input and output.  This makes
@@ -5345,7 +5345,7 @@ connection if a previous connection has died for some reason."
 		      60 (time-since
 			  (tramp-get-connection-property p "last-cmd-time" 0)))
 		     (process-live-p p))
-	    (tramp-send-command vec "echo are you awake" 'neveropen 'noutput)
+	    (tramp-send-command vec "echo are you awake" 'neveropen 'nooutput)
 	    (unless (and (process-live-p p)
 			 (tramp-wait-for-output p 10))
 	      ;; The error will be caught locally.
@@ -5650,7 +5650,7 @@ If remote echo is on, send the commands individually."
   (when commands
     (tramp-message
      vec 5 "Sending batch commands %s"
-     (seq-partition (mapcar #'eval commands) 2))
+     (seq-partition commands 2))
     (unless neveropen (tramp-maybe-open-connection vec))
     (let ((proc (tramp-get-connection-process vec))
 	  (buffer (tramp-get-connection-buffer vec))
