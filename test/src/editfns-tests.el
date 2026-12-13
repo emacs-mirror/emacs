@@ -658,6 +658,29 @@ sufficiently large to avoid truncation."
             (should (= m7a (+ (point-min) 7)))))
         (widen)))))
 
+(ert-deftest editfns-tests--replace-region-with-inherit ()
+  "Test `replace-region-contents' with INHERIT argument non-nil."
+  (with-temp-buffer
+    (insert (propertize "aaa" 'face 'bold) "bbb")
+    ;; Replacing _after_ the face properties -- replaced text should not
+    ;; have the property.
+    (replace-region-contents 4 7 "foo" 0 nil t)
+    (should-not (eq (get-text-property 4 'face) 'bold)))
+  (with-temp-buffer
+    (insert (propertize "aaaa" 'face 'bold) "bbb")
+    ;; Replacing _at_the_end_ of the face property -- part of replaced
+    ;; text should have the property.
+    (replace-region-contents 4 7 "foo" 0 nil t)
+    (should (eq (get-text-property 4 'face) 'bold))
+    (should-not (eq (get-text-property 5 'face) 'bold)))
+  (with-temp-buffer
+    (insert (propertize "aaaa" 'face 'bold) "bbb")
+    ;; Replacing _in_the_middle_ of the face property -- all of replaced
+    ;; text should have the property.
+    (replace-region-contents 2 3 "foo" 0 nil t)
+    (should (eq (get-text-property 2 'face) 'bold))
+    (should (eq (get-text-property 4 'face) 'bold))))
+
 (ert-deftest editfns-tests--insert-via-replace ()
   (with-temp-buffer
     (insert "bar")
