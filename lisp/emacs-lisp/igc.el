@@ -78,7 +78,6 @@ Should be either the symbol human-readable or nil.")
   (setq igc--display-mode 'b)
   (igc-stats))
 
-;;;###autoload
 (defun igc-collect ()
   "Perform a full GC.
 This triggers an immediate garbage collection of the entire memory
@@ -219,7 +218,6 @@ IGC statistics:
     (dolist (row sorted-rows)
       (igc--insert-info-row row widths))))
 
-;;;###autoload
 (defun igc-stats ()
   "Display memory statistics from `igc-info'.
 You can display two snapshots A and B containing the info from `igc-info'
@@ -369,7 +367,6 @@ root.  Each element has the form (LABEL TYPE START END), where
 		(igc--roots-snapshot)
 		(igc-roots-stats))))
 
-;;;###autoload
 (defun igc-roots-stats ()
   "Display root statistics from `igc--roots'.
 You can display two snapshots A and B containing the info from `igc--roots'
@@ -403,7 +400,6 @@ Type \\`?' to see the mode's help."
 (defvar igc--collect-file nil)
 (defvar igc--sqlite nil)
 
-;;;###autoload
 (defun igc-stop-collecting-stats ()
   "Stop collecting IGC stats."
   (interactive)
@@ -459,7 +455,6 @@ This function is called from a timer;  see `igc-start-collecting-stats'."
                                   "ON igc (type)")))
     con))
 
-;;;###autoload
 (defun igc-start-collecting-stats (type file secs)
   "Start collecting IGC statistics."
   (interactive
@@ -501,7 +496,6 @@ This function is called from a timer;  see `igc-start-collecting-stats'."
 (defvar igc--step-interval 0.01
   "Time, in seconds, MPS is allowed to use for one step.")
 
-;;;###autoload
 (defun igc-start-idle-timer ()
   "Start a timer to do GC work while Emacs is idle."
   (cl-assert (< igc--step-interval igc--idle-delay))
@@ -569,6 +563,17 @@ See `igc-start-idle-timer'."
     (with-current-buffer standard-output
       (insert (igc--describe-arena))
       (setq truncate-lines t))))
+
+
+;;;###autoload(when (featurep 'mps)
+;;;###autoload  (mapc (lambda (sym)
+;;;###autoload          (autoload sym "igc" nil t))
+;;;###autoload        '(igc-collect
+;;;###autoload          igc-stats
+;;;###autoload          igc-roots-stats
+;;;###autoload          igc-start-collecting-stats
+;;;###autoload          igc-stop-collecting-stats
+;;;###autoload          igc-start-idle-timer)))
 
 (provide 'igc)
 
