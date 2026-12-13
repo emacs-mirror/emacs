@@ -90,6 +90,7 @@
 (defvar comp-warn-primitives)
 (defvar tramp-connection-properties)
 (defvar tramp-copy-size-limit)
+(defvar tramp-end-of-heredoc)
 (defvar tramp-fuse-remove-hidden-files)
 (defvar tramp-fuse-unmount-on-cleanup)
 (defvar tramp-inline-compress-start-size)
@@ -7159,9 +7160,12 @@ Check also tilde and environment variable expansion."
 	(should
 	 (equal
 	  (tramp-send-commands-batch tramp-test-vec
-	    '(:first "printf 'one\n'" :second "(exit 42)"
-	      :third "printf three"))
-	  '(:first (0 . "one\n") :second (42 . "") :third (0 . "three"))))
+	    `(:first "printf 'one\n'" :second "(exit 42)"
+	      :third "printf three"
+	      :heredoc ,(format "cat <<'%s'\nfoo\n%s"
+				tramp-end-of-heredoc tramp-end-of-heredoc)))
+	  '(:first (0 . "one\n") :second (42 . "")
+	    :third (0 . "three") :heredoc (0 . "foo\n"))))
 
 	;; A failing script definition stops before sending later commands.
 	(tramp-send-command tramp-test-vec "unset tramp_test_after")
@@ -7193,9 +7197,15 @@ Check also tilde and environment variable expansion."
 
 (ert-deftest tramp-test36-send-commands-batch-large-output ()
   "Parse large output and separators crossing search limits."
-  ;; TODO: Does this work also for here-commands?
   (skip-unless (tramp--test-enabled))
   (skip-unless (tramp--test-sh-p))
+  ;; We must refill the cache.  `file-truename' does it.
+  (file-truename ert-remote-temporary-file-directory)
+  ;; With remote echo, commands are sent individually, and the exit
+  ;; status of commands following a here-document is not checked.
+  (skip-unless
+   (not (tramp-get-connection-property
+	 (tramp-get-connection-process tramp-test-vec) "remote-echo")))
 
   (let* ((large (make-string 1024 ?x)))
     (dolist
@@ -7210,6 +7220,12 @@ Check also tilde and environment variable expansion."
 	  (cons
 	   (format "printf '%s\n'\nprintf '%s\n'\nprintf '%s\n'\nprintf '%s\n'"
 		   large large large large)
+	   (concat large "\n" large "\n" large "\n" large "\n"))
+	  ;; Produce several large lines using a here-document.
+	  (cons
+	   (format "cat <<'%s'\n%s\n%s\n%s\n%s\n%s"
+		   tramp-end-of-heredoc large large large large
+		   tramp-end-of-heredoc)
 	   (concat large "\n" large "\n" large "\n" large "\n"))))
       (should
        (equal (tramp-send-commands-batch tramp-test-vec
