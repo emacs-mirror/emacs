@@ -681,6 +681,33 @@ sufficiently large to avoid truncation."
     (should (eq (get-text-property 2 'face) 'bold))
     (should (eq (get-text-property 4 'face) 'bold))))
 
+(ert-deftest editfns-tests--replace-region-positions-in-wron-order ()
+  "Test `replace-region-contents' when position arguments are in wrong order."
+  (with-temp-buffer
+    (insert "0123456789")
+    (let ((buf (current-buffer)))
+      (with-temp-buffer
+        (replace-region-contents 1 1 (vector buf 6 2))
+        (should (string-equal (buffer-string) "1234")))))
+
+  (with-temp-buffer
+    (insert "0123456789")
+    (let ((buf (current-buffer))
+	  (m1 (copy-marker 6))
+	  (m2 (copy-marker 2)))
+      (with-temp-buffer
+        (replace-region-contents 1 1 (vector buf m1 m2))
+        (should (string-equal (buffer-string) "1234")))))
+
+  (with-temp-buffer
+    (insert "0123456789")
+    (let ((buf (current-buffer))
+	  (m1 (copy-marker 6))
+	  (m2 (copy-marker 2)))
+      (with-temp-buffer
+        (replace-region-contents 1 1 (vector buf m2 m1))
+        (should (string-equal (buffer-string) "1234"))))))
+
 (ert-deftest editfns-tests--insert-via-replace ()
   (with-temp-buffer
     (insert "bar")

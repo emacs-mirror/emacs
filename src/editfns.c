@@ -1964,7 +1964,7 @@ This function returns t if a non-destructive replacement could be
 performed.  Otherwise, i.e., if MAX-SECS was exceeded or too much
 memory would have been needed, it returns nil.
 
-SOURCE can also be a function that will be called with no arguments
+2038SOURCE can also be a function that will be called with no arguments
 and with current buffer narrowed to BEG..END, and should return
 a buffer or a string.  But this is deprecated.  */)
   (Lisp_Object beg, Lisp_Object end, Lisp_Object source,
@@ -2011,6 +2011,7 @@ a buffer or a string.  But this is deprecated.  */)
       /* Let Faref signal an error if SOURCE is too small.  */
       Lisp_Object send = Faref (source, make_fixnum (2));
       Lisp_Object sbeg = AREF (source, 1);
+      Lisp_Object sbeg0 = sbeg;
       CHECK_BUFFER (AREF (source, 0));
       b = XBUFFER (AREF (source, 0));
       specpdl_ref count = SPECPDL_INDEX ();
@@ -2020,6 +2021,14 @@ a buffer or a string.  But this is deprecated.  */)
       unbind_to (count, Qnil);
       min_b = XFIXNUM (sbeg);
       size_b = XFIXNUM (send) - min_b;
+      if (!EQ (sbeg, sbeg0))
+	{
+	  /* Either SBEG and SEND were positions in the wrong order, or
+	     they were markers.  Make a new vector with two positions in
+	     the right order, since replace_range is not equipped to
+	     handle markers and positions in the wrong order.  */
+	  source = CALLN (Fvector, AREF (source, 0), sbeg, send);
+	}
     }
   eassume (0 <= size_b);
   bool b_empty = size_b == 0;
