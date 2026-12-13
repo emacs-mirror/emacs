@@ -1964,7 +1964,7 @@ This function returns t if a non-destructive replacement could be
 performed.  Otherwise, i.e., if MAX-SECS was exceeded or too much
 memory would have been needed, it returns nil.
 
-2038SOURCE can also be a function that will be called with no arguments
+SOURCE can also be a function that will be called with no arguments
 and with current buffer narrowed to BEG..END, and should return
 a buffer or a string.  But this is deprecated.  */)
   (Lisp_Object beg, Lisp_Object end, Lisp_Object source,
