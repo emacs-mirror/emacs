@@ -171,9 +171,9 @@ void * w32_add_non_lisp_thread (void *);
 void w32_remove_non_lisp_thread (void *);
 #endif
 
-void igc_init_header (union igc_header *, enum igc_obj_type);
-void igc_init_header_bytes (union igc_header *,
-			    enum igc_obj_type type, size_t bytes);
+void igc_init_symbol_gc_header (struct Lisp_Symbol *);
+void igc_init_subr_gc_header (struct Lisp_Subr *);
+void igc_init_thread_gc_header (struct thread_state *);
 
 extern void igc_scan_for_untraced_objects (void *start, void *end) EXTERNALLY_VISIBLE;
 

@@ -5157,7 +5157,7 @@ init_obarray_once (void)
   for (int i = 0; i < countof (lispsym); i++)
     {
 #ifdef HAVE_MPS
-      igc_init_header (&lispsym[i].gc_header, IGC_OBJ_SYMBOL);
+      igc_init_symbol_gc_header (&lispsym[i]);
 #endif
       define_symbol (builtin_lisp_symbol (i), defsym_name[i]);
     }
@@ -5186,7 +5186,7 @@ defsubr (union Aligned_Lisp_Subr *aname)
 {
   struct Lisp_Subr *sname = &aname->s;
 #ifdef HAVE_MPS
-  igc_init_header (&sname->header.gc_header, IGC_OBJ_VECTOR);
+  igc_init_subr_gc_header (sname);
 #endif
   Lisp_Object sym, tem;
   sym = intern_c_string (sname->symbol_name);

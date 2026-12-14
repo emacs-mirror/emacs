@@ -422,17 +422,6 @@ pseudo_vector_type (const struct Lisp_Vector *v)
 }
 
 static bool
-is_builtin_subr (enum igc_obj_type type, void *addr)
-{
-  if (type == IGC_OBJ_VECTOR && pseudo_vector_type (addr) == PVEC_SUBR)
-    {
-      Lisp_Object subr = make_lisp_ptr (addr, Lisp_Vectorlike);
-      return !NATIVE_COMP_FUNCTIONP (subr);
-    }
-  return false;
-}
-
-static bool
 is_builtin_obj (Lisp_Object obj)
 {
   void *ptr = igc_xpointer (obj);
@@ -445,7 +434,7 @@ is_builtin_obj (Lisp_Object obj)
   if (ptr == &main_thread.s)
     return true;
 
-  if (SUBRP (obj) && is_builtin_subr (IGC_OBJ_VECTOR, ptr))
+  if (SUBRP (obj) && !NATIVE_COMP_FUNCTIONP (obj))
     return true;
 
   return false;
@@ -797,107 +786,6 @@ set_header (union igc_header *h, enum igc_obj_type type,
 				  .hash = hash,
 				  .nwords = nwords } };
   *h = val;
-}
-
-static unsigned alloc_hash (void);
-static size_t igc_round (size_t nbytes, size_t align);
-
-/* Called throughout Emacs to initialize the GC header of an object
-   which does not live in GC-managed memory, such as a builtin
-   symbol.  */
-void igc_init_header (union igc_header *header, enum igc_obj_type type)
-{
-  union igc_header *h = header;
-  switch (type)
-    {
-    case IGC_OBJ_CONS:
-      set_header (h, IGC_OBJ_CONS, sizeof (struct Lisp_Cons), alloc_hash ());
-      break;
-    case IGC_OBJ_STRING:
-      set_header (h, IGC_OBJ_STRING, sizeof (struct Lisp_String), alloc_hash ());
-      break;
-    case IGC_OBJ_FLOAT:
-      set_header (h, IGC_OBJ_FLOAT, sizeof (struct Lisp_Float), alloc_hash ());
-      break;
-    case IGC_OBJ_SYMBOL:
-      set_header (h, IGC_OBJ_SYMBOL, sizeof (struct Lisp_Symbol), alloc_hash ());
-      break;
-    case IGC_OBJ_VECTOR:
-      {
-	ssize_t nbytes;
-	ptrdiff_t size = ((struct Lisp_Vector *) header)->header.size;
-	if (size & PSEUDOVECTOR_FLAG)
-	  {
-	    /* Correct some incorrect pseudovector headers:
-	     * - lisp.h sets the pseudovector tag of builtin subrs to
-	     *   PVEC_SUBR, but doesn't set the pseudovector flag or the
-	     *   lispsize/restsize fields.
-	     * - thread.c uses VECSIZE (struct thread_state) for the
-	     *   restsize without subtracting the lispsize.
-	     */
-	    if (PSEUDOVECTOR_TYPE ((struct Lisp_Vector *) header) == PVEC_SUBR)
-	      nbytes = sizeof (struct Lisp_Subr);
-	    else if (PSEUDOVECTOR_TYPE ((struct Lisp_Vector *) header) == PVEC_THREAD)
-	      nbytes = sizeof (struct thread_state);
-	    else
-	      nbytes = vectorlike_nbytes (&((struct Lisp_Vector *) header)->header);
-	  }
-	else
-	  nbytes = size * sizeof (Lisp_Object) + header_size;
-	set_header (h, IGC_OBJ_VECTOR, nbytes, alloc_hash ());
-	break;
-      }
-    case IGC_OBJ_INVALID:
-    case IGC_OBJ_PAD:
-    case IGC_OBJ_FWD:
-    case IGC_OBJ_INTERVAL:
-    case IGC_OBJ_STRING_DATA:
-    case IGC_OBJ_MARKER_VECTOR:
-    case IGC_OBJ_ITREE_TREE:
-    case IGC_OBJ_ITREE_NODE:
-    case IGC_OBJ_IMAGE:
-    case IGC_OBJ_IMAGE_CACHE:
-    case IGC_OBJ_FACE:
-    case IGC_OBJ_FACE_CACHE:
-    case IGC_OBJ_BLV:
-    case IGC_OBJ_HANDLER:
-    case IGC_OBJ_BYTES:
-    case IGC_OBJ_BUILTIN_SYMBOL:
-    case IGC_OBJ_BUILTIN_THREAD:
-    case IGC_OBJ_BUILTIN_SUBR:
-    case IGC_OBJ_DUMPED_CODE_SPACE_MASKS:
-    case IGC_OBJ_DUMPED_BUFFER_TEXT:
-    case IGC_OBJ_DUMPED_BIGNUM_DATA:
-    case IGC_OBJ_DUMPED_BYTES:
-#ifndef USE_EPHEMERON_POOL
-    case IGC_OBJ_WEAK_HASH_TABLE_WEAK_PART:
-    case IGC_OBJ_WEAK_HASH_TABLE_STRONG_PART:
-#endif
-#ifdef USE_EPHEMERON_POOL
-    case IGC_OBJ_PAIR_VECTOR:
-    case IGC_OBJ_WEAK_KEY_PAIR_VECTOR:
-    case IGC_OBJ_WEAK_VALUE_PAIR_VECTOR:
-    case IGC_OBJ_WEAK_OR_PAIR_VECTOR:
-    case IGC_OBJ_WEAK_AND_PAIR_VECTOR:
-#endif
-    case IGC_OBJ_NUM_TYPES:
-      emacs_abort ();
-    }
-}
-
-void igc_init_header_bytes (union igc_header *header, enum igc_obj_type type,
-			    size_t nbytes)
-{
-  union igc_header *h = header;
-  switch (type)
-    {
-    case IGC_OBJ_STRING_DATA:
-      set_header (h, IGC_OBJ_STRING_DATA, sizeof (struct Lisp_String_Data) +
-		  igc_round (nbytes, IGC_ALIGN), alloc_hash());
-      break;
-    default:
-      emacs_abort ();
-    }
 }
 
 /* Round NBYTES to the next multiple of ALIGN.  */
@@ -1603,7 +1491,11 @@ scan_lispsym (mps_ss_t ss, void *start, void *end, void *closure)
   MPS_SCAN_BEGIN (ss)
   {
     for (struct Lisp_Symbol *sym = start; (void *) sym < end; ++sym)
-      IGC_FIX_CALL_FN (ss, sym, fix_symbol);
+      {
+	igc_assert (igc_header_type (&sym->gc_header)
+		    == IGC_OBJ_BUILTIN_SYMBOL);
+	IGC_FIX_CALL_FN (ss, sym, fix_symbol);
+      }
   }
   MPS_SCAN_END (ss);
   return MPS_RES_OK;
@@ -3638,6 +3530,42 @@ root_create_xg_pending_quit_event (struct igc *gc)
 	       false, "xg_pending_quit_event");
 }
 #endif
+
+/* This is used to initialize objects that are placed in the data
+   section but that have a GC header anyway.  Specifically these objects
+   are the builtin symbols (lispsym), subrs (DEFUNs), and the main
+   thread.  At this stage, the arena should be parked to avoid scanning
+   partially initialized roots.  */
+static void
+init_builtin_obj_header (union igc_header *h, enum igc_obj_type type,
+			 size_t size)
+{
+  igc_assert (igc_state == IGC_STATE_USABLE_PARKED);
+  igc_assert (!mps_arena_has_addr (global_igc->arena, h));
+  igc_assert (h->v == 0);
+  set_header (h, type, size, alloc_hash ());
+}
+
+void
+igc_init_symbol_gc_header (struct Lisp_Symbol *sym)
+{
+  union igc_header *h = &sym->gc_header;
+  init_builtin_obj_header (h, IGC_OBJ_BUILTIN_SYMBOL, sizeof *sym);
+}
+
+void
+igc_init_subr_gc_header (struct Lisp_Subr *subr)
+{
+  union igc_header *h = &subr->header.gc_header;
+  init_builtin_obj_header (h, IGC_OBJ_BUILTIN_SUBR, sizeof *subr);
+}
+
+void
+igc_init_thread_gc_header (struct thread_state *t)
+{
+  union igc_header *h = &t->header.gc_header;
+  init_builtin_obj_header (h, IGC_OBJ_BUILTIN_THREAD, sizeof *t);
+}
 
 
 /***********************************************************************
@@ -6122,39 +6050,6 @@ igc_header_size (void)
   return sizeof (union igc_header);
 }
 
-static enum igc_obj_type
-builtin_obj_type_and_hash (size_t *hash, enum igc_obj_type type, void *addr)
-{
-  if (c_symbol_p (addr))
-    {
-      *hash = igc_hash (make_lisp_symbol (addr));
-      return IGC_OBJ_BUILTIN_SYMBOL;
-    }
-
-  if (addr == &main_thread.s)
-    {
-      *hash = igc_hash (make_lisp_ptr (addr, Lisp_Vectorlike));
-      return IGC_OBJ_BUILTIN_THREAD;
-    }
-
-  if (is_builtin_subr (type, addr))
-    {
-      *hash = igc_hash (make_lisp_ptr (addr, Lisp_Vectorlike));
-      return IGC_OBJ_BUILTIN_SUBR;
-    }
-
-  if (type == IGC_OBJ_DUMPED_CODE_SPACE_MASKS
-      || type == IGC_OBJ_DUMPED_BUFFER_TEXT
-      || type == IGC_OBJ_DUMPED_BIGNUM_DATA
-      || type == IGC_OBJ_DUMPED_BYTES)
-    {
-      *hash = 0;
-      return type;
-    }
-
-  emacs_abort ();
-}
-
 /* Called from the dumper at the end of dumping an object.  This
    function is responsible for filling out the igc_header of the dumped
    object.  CLIENT points to the object being dumped.  TYPE is the type
@@ -6168,52 +6063,41 @@ char *
 igc_dump_finish_obj (void *client, enum igc_obj_type type,
 		     char *base, char *end)
 {
-  if (client == NULL)
-    return end;
-
-  bool is_in_dump;
+  igc_assert (client != NULL);
+  union igc_header *out = (union igc_header *) base;
   switch (type)
     {
     case IGC_OBJ_DUMPED_CODE_SPACE_MASKS:
     case IGC_OBJ_DUMPED_BUFFER_TEXT:
     case IGC_OBJ_DUMPED_BIGNUM_DATA:
     case IGC_OBJ_DUMPED_BYTES:
-      is_in_dump = true;
-      break;
-
-    default:
-      is_in_dump = false;
-      break;
-    }
-
-  union igc_header *out = (union igc_header *) base;
-
-  /* If the client object to be dumped has a header, copy that.  */
-  if (type != IGC_OBJ_DUMPED_BYTES && type != IGC_OBJ_DUMPED_CODE_SPACE_MASKS
-      && type != IGC_OBJ_DUMPED_BUFFER_TEXT)
-    if (!is_in_dump)
+      /* non-MPS, non-builtin objects that will be copied out of the
+	 segment at load time */
       {
-	union igc_header *h = client;
-	if (igc_header_type (h) == IGC_OBJ_MARKER_VECTOR)
-	  igc_assert ((type == IGC_OBJ_VECTOR
-		       && igc_header_type (h) == IGC_OBJ_MARKER_VECTOR)
-		      || header_type (h) == type);
-	igc_assert (base + obj_size (h) >= end);
-	if (type != IGC_OBJ_DUMPED_BYTES &&
-	    type != IGC_OBJ_DUMPED_CODE_SPACE_MASKS &&
-	    type != IGC_OBJ_DUMPED_BUFFER_TEXT)
-	  set_header (out, type, obj_size (h), igc_header_hash (h));
-	igc_assert (header_nwords (out) > 0);
-	return base + obj_size (h);
+	size_t size = end - base;
+	size_t nbytes = alloc_size (size);
+	size_t hash = 0;
+	set_header (out, type, nbytes, hash);
+	return base + nbytes;
       }
 
-  /* We are dumping some non-MPS object, e.g. a built-in symbol.  */
-  size_t size = end - base;
-  size_t nbytes = alloc_size (size);
-  size_t hash;
-  type = builtin_obj_type_and_hash (&hash, type, client);
-  set_header (out, type, nbytes, hash);
-  return base + nbytes;
+    default:
+      {
+	union igc_header *h = client;
+#ifdef USE_EPHEMERON_POOL
+	igc_assert (header_tag (h) == IGC_TAG_OBJ);
+	igc_assert (header_type (h) == type);
+	*out = *h;
+#else
+	/* FIXME: should we dump exthdrs?  */
+	igc_assert (igc_header_type (h) == type);
+	set_header (out, type, obj_size (h), igc_header_hash (h));
+#endif
+	igc_assert (header_nwords (h) > 0);
+	igc_assert (header_hash (h) > 0 || type == IGC_OBJ_STRING_DATA);
+	return base + obj_size (h);
+      }
+    }
 }
 
 void
