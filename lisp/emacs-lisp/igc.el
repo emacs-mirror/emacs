@@ -36,7 +36,7 @@
 	   when (and n1 n2 (/= n1 n2))
 	   collect (list t1 (- n1 n2) (and s1 (- s1 s2)))))
 
-(defvar igc--a nil
+(defvar igc--a 'uninitialized
   "IGC snapshot A.  Used for debugging.")
 (defvar igc--b nil
   "IGC snapshot B.  Used for debugging.")
@@ -46,18 +46,22 @@
   "Format for displaying numbers.
 Should be either the symbol human-readable or nil.")
 
+(defun igc--snapshot ()
+  (if (eq igc--display-mode 'a)
+      (setq igc--a (igc-info))
+    (setq igc--b (igc-info))))
+
 (defun igc-snapshot ()
   "Take snapshot A or B depending on igc--display-mode."
   (interactive)
-  (if (eq igc--display-mode 'a)
-      (setq igc--a (igc-info))
-    (setq igc--b (igc-info)))
+  (igc--snapshot)
   (igc-stats))
 
 (defun igc--info-to-display ()
   (cl-ecase igc--display-mode
     (diff (igc--diff igc--b igc--a))
-    (a igc--a)
+    (a (cond ((eq igc--a 'uninitialized) (igc--snapshot))
+             (t igc--a)))
     (b igc--b)))
 
 (defun igc-display-diff ()
