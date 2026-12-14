@@ -5820,7 +5820,7 @@ maybe_resize_weak_hash_table (struct Lisp_Weak_Hash_Table *h)
 	  h->strong->h.kv.values->contents[i] = Qnil;
 	}
 
-      ptrdiff_t index_size = (ptrdiff_t) 1 << index_bits;
+      ptrdiff_t index_size = (ptrdiff_t) { 1 } << index_bits;
       for (ptrdiff_t i = 0; i < index_size; i++)
 	h->strong->h.index[i] = -1;
 

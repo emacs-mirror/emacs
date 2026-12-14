@@ -5320,7 +5320,7 @@ igc_make_weak_hash_table_strong_part (hash_table_weakness_t weak,
   sizes[0] = sizeof (struct Lisp_Weak_Hash_Table_Strong_Part);
   sizes[1] = sizeof (struct Lisp_String_Data) + size * sizeof (hash_idx_t);
   sizes[2] = sizeof (struct Lisp_String_Data) + size * sizeof (hash_hash_t);
-  sizes[3] = sizeof (struct Lisp_String_Data) + ((ptrdiff_t) 1 << index_bits) * sizeof (hash_idx_t);
+  sizes[3] = sizeof (struct Lisp_String_Data) + ((ptrdiff_t) {1} << index_bits) * sizeof (hash_idx_t);
   sizes[4] = weak == Weak_Key_Strong_Value ? (header_size + size * word_size) : 0;
   types[0] = IGC_OBJ_WEAK_HASH_TABLE_STRONG_PART;
   types[1] = IGC_OBJ_STRING_DATA;
@@ -6092,6 +6092,8 @@ igc_dump_finish_obj (void *client, enum igc_obj_type type,
 	/* FIXME: should we dump exthdrs?  */
 	igc_assert (igc_header_type (h) == type);
 	set_header (out, type, obj_size (h), igc_header_hash (h));
+	/* FIXME: fails on 32-bit config */
+	igc_assert (header_nwords (h) > 0);
 #endif
 	igc_assert (header_nwords (h) > 0);
 	igc_assert (header_hash (h) > 0 || type == IGC_OBJ_STRING_DATA);

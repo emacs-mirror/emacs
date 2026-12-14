@@ -3029,7 +3029,7 @@ WEAK_HASH_TABLE_SIZE (const struct Lisp_Weak_Hash_Table *h)
 INLINE ptrdiff_t
 weak_hash_table_index_size (const struct Lisp_Weak_Hash_Table *h)
 {
-  return (ptrdiff_t)1 << h->strong->h.index_bits;
+  return (ptrdiff_t) { 1 } << h->strong->h.index_bits;
 }
 
 /* Hash value for KEY in hash table H.  */
