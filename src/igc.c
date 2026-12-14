@@ -1603,7 +1603,7 @@ scan_lispsym (mps_ss_t ss, void *start, void *end, void *closure)
   MPS_SCAN_BEGIN (ss)
   {
     for (struct Lisp_Symbol *sym = start; (void *) sym < end; ++sym)
-      IGC_FIX_CALL (ss, dflt_scan_obj (ss, sym));
+      IGC_FIX_CALL_FN (ss, sym, fix_symbol);
   }
   MPS_SCAN_END (ss);
   return MPS_RES_OK;
