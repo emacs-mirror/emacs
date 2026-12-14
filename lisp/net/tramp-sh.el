@@ -1554,8 +1554,8 @@ Operations not mentioned here will be handled by the normal Emacs functions.")
   (tramp-message vec 5 "file attributes with stat: %s" localname)
   (cond
    ((tramp-remote-selinux-p vec)
-    (tramp--send-command-and-read-with-script
-	vec tramp-stat-file-attributes-with-selinux
+    (tramp--send-command-and-read-with-script vec
+	tramp-stat-file-attributes-with-selinux
 	"tramp_stat_file_attributes_with_selinux"
       (format "tramp_stat_file_attributes_with_selinux %s"
 	      (tramp-shell-quote-argument localname))))
@@ -1948,8 +1948,8 @@ ID-FORMAT valid values are `string' and `integer'."
   "Implement `directory-files-and-attributes' for Tramp files using a Perl script."
   (tramp-message vec 5 "directory-files-and-attributes with perl: %s" localname)
   (let ((object
-	 (tramp--send-command-and-read-with-script
-	     vec tramp-perl-directory-files-and-attributes
+	 (tramp--send-command-and-read-with-script vec
+	     tramp-perl-directory-files-and-attributes
 	     "tramp_perl_directory_files_and_attributes"
 	   (format "tramp_perl_directory_files_and_attributes %s"
 		   (tramp-shell-quote-argument localname)))))
@@ -1962,14 +1962,14 @@ ID-FORMAT valid values are `string' and `integer'."
   (tramp-message vec 5 "directory-files-and-attributes with stat: %s" localname)
   (cond
    ((tramp-remote-selinux-p vec)
-    (tramp--send-command-and-read-with-script
-	vec tramp-stat-directory-files-and-attributes-with-selinux
+    (tramp--send-command-and-read-with-script vec
+	tramp-stat-directory-files-and-attributes-with-selinux
 	"tramp_stat_directory_files_and_attributes_with_selinux"
       (format "tramp_stat_directory_files_and_attributes_with_selinux %s"
 	      (tramp-shell-quote-argument localname))))
    (t
-    (tramp--send-command-and-read-with-script
-	vec tramp-stat-directory-files-and-attributes
+    (tramp--send-command-and-read-with-script vec
+	tramp-stat-directory-files-and-attributes
 	"tramp_stat_directory_files_and_attributes"
       (format "tramp_stat_directory_files_and_attributes %s"
 	      (tramp-shell-quote-argument localname))))))
@@ -1993,8 +1993,7 @@ ID-FORMAT valid values are `string' and `integer'."
 	;; Because I rock.  --daniel@danann.net
 	(dolist
 	    (elt
-	     (tramp--send-command-and-read-with-script
-		 v script name
+	     (tramp--send-command-and-read-with-script v script name
 	       (format "%s %s" name (tramp-shell-quote-argument localname))
 	       'noerror)
 	     result)
@@ -2041,7 +2040,7 @@ ID-FORMAT valid values are `string' and `integer'."
 	  (format "%s %s %s" ln
 		  (tramp-shell-quote-argument v1-localname)
 		  (tramp-shell-quote-argument v2-localname))
-	  "error with add-name-to-file, see buffer `%s' for details"
+	  "Error with add-name-to-file, see buffer `%s' for details"
 	  (buffer-name))))))
 
 (defun tramp-sh-handle-copy-file
@@ -4161,7 +4160,7 @@ VEC's connection buffer.  COMMAND must not contain a here-document."
 	(zerop (car result))))))
 
 (defun tramp--send-command-and-read-with-script
-  (vec script name command &optional noerror)
+    (vec script name command &optional noerror)
   "Define SCRIPT as NAME if needed, run COMMAND, and read Lisp output.
 Optional argument NOERROR is like in `tramp-send-command-and-read',
 and also suppresses script sending errors."
