@@ -102,8 +102,6 @@
 (cc-bytecomp-defun c-font-lock-invalid-string)
 (cc-bytecomp-defun c-font-lock-fontify-region)
 
-(cc-bytecomp-defvar font-lock-reference-face) ; For Emacs 29
-
 
 ;; Note that font-lock in XEmacs doesn't expand face names as
 ;; variables, so we have to use the (eval . FORM) in the font lock
@@ -117,9 +115,7 @@
 	 ;; In Emacs font-lock-builtin-face has traditionally been
 	 ;; used for preprocessor directives.
 	 'font-lock-builtin-face)
-	((and (c-face-name-p 'font-lock-reference-face)
-	      (boundp 'font-lock-reference-face)
-	      (eq font-lock-reference-face 'font-lock-reference-face))
+	((c-face-name-p 'font-lock-reference-face)
 	 'font-lock-reference-face)
 	(t 'font-lock-constant-face)))
 
@@ -129,29 +125,20 @@
 	 ;; pragmatic reason is to get unique faces for the test
 	 ;; suite.)
 	 'font-lock-label-face)
-	((and (c-face-name-p 'font-lock-constant-face)
-	      (boundp 'font-lock-constant-face)
-	      (eq font-lock-constant-face 'font-lock-constant-face))
-	 ;; Test both if font-lock-constant-face exists and that it's
-	 ;; not an alias for something else.  This is important since
-	 ;; we compare already set faces in various places.
+	((c-face-name-p 'font-lock-constant-face)
 	 'font-lock-constant-face)
 	(t
 	 'font-lock-reference-face)))
 
 (defconst c-constant-face-name
-  (if (and (c-face-name-p 'font-lock-constant-face)
-	   (boundp 'font-lock-constant-face)
-	   (eq font-lock-constant-face 'font-lock-constant-face))
+  (if (c-face-name-p 'font-lock-constant-face)
       ;; This doesn't exist in some earlier versions of XEmacs 21.
       'font-lock-constant-face
     c-label-face-name))
 
 (defconst c-reference-face-name
   (cond
-   ((and (c-face-name-p 'font-lock-reference-face)
-	   (boundp 'font-lock-reference-face)
-	   (eq font-lock-reference-face 'font-lock-reference-face))
+   ((c-face-name-p 'font-lock-reference-face)
     ;; This is considered obsolete in Emacs, but it still maps well
     ;; to this use.  (Another reason to do this is to get unique
     ;; faces for the test suite.)
@@ -589,7 +576,7 @@ stuff.  Used on level 1 and higher."
 			 (regexp-opt-depth (c-lang-const c-cpp-include-key))
 			 sws-depth
 			 (if (featurep 'xemacs) 2 1))
-		     font-lock-string-face t)))
+		     'font-lock-string-face t)))
 
 	      ;; #define.
 	      ,@(when (c-lang-const c-opt-cpp-macro-define)
@@ -802,7 +789,7 @@ casts and declarations are fontified.  Used on level 2 and higher."
       ;; this, but it doesn't give the control we want since any
       ;; fontification done inside the function will be
       ;; unconditionally overridden.
-      ("\\s|" 0 font-lock-warning-face t nil)
+      ("\\s|" 0 'font-lock-warning-face t nil)
 
       ;; Invalid single quotes.
       c-font-lock-invalid-single-quotes
@@ -827,9 +814,9 @@ casts and declarations are fontified.  Used on level 2 and higher."
 	   ;; No symbol is a keyword after "->" in Pike.
 	   `(,(concat "\\(\\=.?\\|[^>]\\|[^-]>\\)"
 		      "\\_<" (c-lang-const c-regular-keywords-regexp))
-	     2 font-lock-keyword-face)
+	     2 'font-lock-keyword-face)
 	 `(,(concat "\\_<" (c-lang-const c-regular-keywords-regexp))
-	   1 font-lock-keyword-face))
+	   1 'font-lock-keyword-face))
 
       ;; Fontify leading identifiers in fully qualified names like
       ;; "foo::bar" in languages that supports such things.
@@ -909,7 +896,7 @@ casts and declarations are fontified.  Used on level 2 and higher."
 	     (,(+ 1 (regexp-opt-depth
 		     (c-lang-const c-equals-nontype-decl-key))
 		  (c-lang-const c-simple-ws-depth))
-	      font-lock-type-face t))))
+	      'font-lock-type-face t))))
 
       ;; Fontify the special declarations in Objective-C.
       ,@(when (c-major-mode-is 'objc-mode)
@@ -2225,7 +2212,7 @@ casts and declarations are fontified.  Used on level 2 and higher."
 		  (setq end (point)))
 		(if (featurep 'xemacs)
 		    (c-put-font-lock-face
-		     (1+ beg) (if end (1- end) (point)) font-lock-string-face)
+		     (1+ beg) (if end (1- end) (point)) 'font-lock-string-face)
 		  (c-put-font-lock-face
 		   beg (or end (point)) 'font-lock-string-face))
 		(c-forward-syntactic-ws limit)
@@ -2413,7 +2400,7 @@ on level 2 only and so aren't combined with `c-complex-decl-matchers'."
 	     ;; No symbol is a keyword after "->" in Pike.
 	     `(,(concat "\\(\\=.?\\|[^>]\\|[^-]>\\)"
 			"\\_<\\(" re "\\)\\_>")
-	       2 font-lock-type-face)
+	       2 'font-lock-type-face)
 	   `(,(concat "\\_<\\(" re "\\)\\_>")
 	     1 'font-lock-type-face)))
       ;; Fontify the type in C++ "new" expressions.
@@ -3541,10 +3528,10 @@ need for `pike-font-lock-extra-types'.")
     ;; surrounded with double quotes which may or may not be considered a good
     ;; thing.
     ("\\(?:^\\|[^\\@]\\)\\(\"[^\"[:cntrl:]]+\"\\)"
-     1 font-lock-string-face prepend nil)
+     1 'font-lock-string-face prepend nil)
     ;; HTML comments inside of the Doxygen comments.
     ("\\(?:^\\|[^\\@]\\)\\(<!--.*?-->\\)"
-     1 font-lock-comment-face prepend nil)
+     1 'font-lock-comment-face prepend nil)
     ;; Autolinking. Doxygen auto-links anything that is a class name but we have
     ;; no hope of matching those.  We are, however, able to match functions and
     ;; members using explicit scoped syntax.  For functions, we can also find
@@ -3563,7 +3550,7 @@ need for `pike-font-lock-extra-types'.")
            "\\|" ref     "\\(?1:" "~?" id "\\)"
            "\\|" ref-opt "\\(?1:~[A-Z][a-zA-Z0-9_]+\\)"
          "\\)"))
-     1 font-lock-function-name-face prepend nil)
+     1 'font-lock-function-name-face prepend nil)
     ;; Match URLs and emails.  This has two purposes.  First of all, Doxygen
     ;; autolinks URLs.  Second of all, `@bar' in `foo@bar.baz' has been matched
     ;; above as a command; try and overwrite it.
@@ -3573,7 +3560,7 @@ need for `pike-font-lock-extra-types'.")
              (path (concat "/\\(?:" comp "[.]+" "\\)*" comp)))
         (concat "\\(?:mailto:\\)?[a-zA-0_.]+@" fqdn
                 "\\|https?://" fqdn "\\(?:" path "\\)?"))
-     0 font-lock-keyword-face prepend nil)))
+     0 'font-lock-keyword-face prepend nil)))
 
 (defconst doxygen-font-lock-keywords
   `((,(lambda (limit)

@@ -257,10 +257,10 @@
 (defconst c-awk-non-/-syn-ws*-re
   (concat
    "\\(" c-awk-escaped-nls*-with-space*
-         "\\(" c-awk-_-harmless-nonws-char-re "\\|"
-               c-awk-non-eol-esc-pair-re "\\|"
+	 "\\(" c-awk-_-harmless-nonws-char-re "\\|"
+	       c-awk-non-eol-esc-pair-re "\\|"
 	       c-awk-possibly-open-string-re
-         "\\)"
+	 "\\)"
    "\\)*"))
 (defconst c-awk-space*-/-re (concat c-awk-escaped-nls*-with-space* "/"))
 ;; Matches optional whitespace followed by "/".
@@ -341,12 +341,12 @@
    (save-excursion
      (let ((par-pos (c-safe (scan-lists (point) -1 0))))
        (when par-pos
-        (goto-char par-pos)            ; back over "(...)"
-        (c-backward-token-1)           ; BOB isn't a problem.
+	 (goto-char par-pos)            ; back over "(...)"
+	 (c-backward-token-1)           ; BOB isn't a problem.
 	 (or (looking-at "\\(if\\|for\\)\\_>")
 	     (and (looking-at "while\\_>") ; Ensure this isn't a do-while.
-                 (not (eq (c-beginning-of-statement-1 do-lim)
-                          'beginning)))))))))
+		  (not (eq (c-beginning-of-statement-1 do-lim)
+			   'beginning)))))))))
 
 (defun c-awk-after-function-decl-param-list ()
   ;; Are we just after the ) in "function foo (bar)" ?
@@ -354,13 +354,13 @@
   ;; This function might do hidden buffer changes.
   (and (eq (char-before) ?\))
        (save-excursion
-         (let ((par-pos (c-safe (scan-lists (point) -1 0))))
-           (when par-pos
-             (goto-char par-pos)        ; back over "(...)"
-             (c-backward-token-1)       ; BOB isn't a problem
+	 (let ((par-pos (c-safe (scan-lists (point) -1 0))))
+	   (when par-pos
+	     (goto-char par-pos)        ; back over "(...)"
+	     (c-backward-token-1)       ; BOB isn't a problem
 	     (and (looking-at "[_a-zA-Z][_a-zA-Z0-9]*\\_>"
 			      )
-                  (progn (c-backward-token-1)
+		  (progn (c-backward-token-1)
 			 (looking-at "func\\(tion\\)?\\_>"))))))))
 
 ;; 2002/11/8:  FIXME!  Check c-backward-token-1/2 for success (0 return code).
@@ -372,7 +372,7 @@
   (save-excursion
     (c-backward-token-1)              ; FIXME 2002/10/27.  What if this fails?
     (if (and (looking-at "[&|]") (not (bobp)))
-        (backward-char)) ; c-backward-token-1 doesn't do this :-(
+	(backward-char)) ; c-backward-token-1 doesn't do this :-(
     (looking-at "[,{?:]\\|&&\\|||\\|do\\_>\\|else\\_>")))
 
 (defun c-awk-after-rbrace-or-statement-semicolon ()
@@ -384,11 +384,11 @@
       (and
        (eq (char-before) ?\;)
        (save-excursion
-         (let ((par-pos (c-safe (scan-lists (point) -1 1))))
-           (when par-pos
-             (goto-char par-pos) ; go back to containing (
-             (not (and (looking-at "(")
-                       (c-backward-token-1) ; BOB isn't a problem
+	 (let ((par-pos (c-safe (scan-lists (point) -1 1))))
+	   (when par-pos
+	     (goto-char par-pos) ; go back to containing (
+	     (not (and (looking-at "(")
+		       (c-backward-token-1) ; BOB isn't a problem
 		       (looking-at "for\\_>")))))))))
 
 (defun c-awk-back-to-contentful-text-or-NL-prop ()
@@ -409,36 +409,36 @@
   ;;
   ;; This function might do hidden buffer changes.
   (let ((nl-prop nil)
-        bol-pos bsws-pos) ; starting pos for a backward-syntactic-ws call.
+	bol-pos bsws-pos) ; starting pos for a backward-syntactic-ws call.
     (while ;; We are at a BOL here.  Go back one line each iteration.
-        (and
-         (not (bobp))
-         (not (setq nl-prop (c-get-char-property (1- (point)) 'c-awk-NL-prop)))
-         (progn (setq bol-pos (c-point 'bopl))
-                (setq bsws-pos (point))
-                ;; N.B. the following function will not go back past an EOL if
-                ;; there is an open string (without \) on the previous line.
-                ;; If we find such, set the c-awk-NL-prop on it, too
-                ;; (2004/3/29).
-                (c-backward-syntactic-ws bol-pos)
-                (or (/= (point) bsws-pos)
-                    (progn (setq nl-prop ?\$)
+	(and
+	 (not (bobp))
+	 (not (setq nl-prop (c-get-char-property (1- (point)) 'c-awk-NL-prop)))
+	 (progn (setq bol-pos (c-point 'bopl))
+		(setq bsws-pos (point))
+		;; N.B. the following function will not go back past an EOL if
+		;; there is an open string (without \) on the previous line.
+		;; If we find such, set the c-awk-NL-prop on it, too
+		;; (2004/3/29).
+		(c-backward-syntactic-ws bol-pos)
+		(or (/= (point) bsws-pos)
+		    (progn (setq nl-prop ?\$)
 			   (c-put-char-property (1- (point)) 'c-awk-NL-prop nl-prop)
-                           nil)))
-         ;; If we had a backslash at EOL, c-backward-syntactic-ws will
-         ;; have gone backwards over it.  Check the backslash was "real".
-         (progn
-           (if (looking-at "[ \t]*\\\\+$")
-               (if (progn
-                     (end-of-line)
-                     (search-backward-regexp
-                      "\\(^\\|[^\\]\\)\\(\\\\\\\\\\)*\\\\$" ; ODD number of \s at EOL  :-)
-                      bol-pos t))
-                   (progn (end-of-line)   ; escaped EOL.
-                          (backward-char)
-                          (c-backward-syntactic-ws bol-pos))
-                 (end-of-line)))          ; The \ at eol is a fake.
-           (bolp))))
+			   nil)))
+	 ;; If we had a backslash at EOL, c-backward-syntactic-ws will
+	 ;; have gone backwards over it.  Check the backslash was "real".
+	 (progn
+	   (if (looking-at "[ \t]*\\\\+$")
+	       (if (progn
+		     (end-of-line)
+		     (search-backward-regexp
+		      "\\(^\\|[^\\]\\)\\(\\\\\\\\\\)*\\\\$" ; ODD number of \s at EOL  :-)
+		      bol-pos t))
+		   (progn (end-of-line)	  ; escaped EOL.
+			  (backward-char)
+			  (c-backward-syntactic-ws bol-pos))
+		 (end-of-line)))	  ; The \ at eol is a fake.
+	   (bolp))))
     nl-prop))
 
 (defun c-awk-calculate-NL-prop-prev-line (&optional do-lim)
@@ -459,42 +459,42 @@
     (save-match-data
       (beginning-of-line)
       (let* ((pos (point))
-             (nl-prop (c-awk-back-to-contentful-text-or-NL-prop)))
-        ;; We are either (1) at a BOL (with nl-prop containing the previous
-        ;; line's c-awk-NL-prop) or (2) after contentful text on a line.  At
-        ;; the BOB counts as case (1), so we test next for bolp rather than
-        ;; non-nil nl-prop.
-        (when (not (bolp))
-          (setq nl-prop
-                (cond
-                 ;; Incomplete statement which doesn't require escaped EOL?
-                 ((or (c-awk-after-if-for-while-condition-p do-lim)
-                      (c-awk-after-function-decl-param-list)
-                      (c-awk-after-continue-token))
-                  ?\{)
-                 ;; Escaped EOL (where there's also something to continue)?
-                 ((and (looking-at "[ \t]*\\\\$")
-                       (not (c-awk-after-rbrace-or-statement-semicolon)))
-                  ?\\)
+	     (nl-prop (c-awk-back-to-contentful-text-or-NL-prop)))
+	;; We are either (1) at a BOL (with nl-prop containing the previous
+	;; line's c-awk-NL-prop) or (2) after contentful text on a line.  At
+	;; the BOB counts as case (1), so we test next for bolp rather than
+	;; non-nil nl-prop.
+	(when (not (bolp))
+	  (setq nl-prop
+		(cond
+		 ;; Incomplete statement which doesn't require escaped EOL?
+		 ((or (c-awk-after-if-for-while-condition-p do-lim)
+		      (c-awk-after-function-decl-param-list)
+		      (c-awk-after-continue-token))
+		  ?\{)
+		 ;; Escaped EOL (where there's also something to continue)?
+		 ((and (looking-at "[ \t]*\\\\$")
+		       (not (c-awk-after-rbrace-or-statement-semicolon)))
+		  ?\\)
 		 ;; A statement was completed on this line.  How?
 		 ((memq (char-before) '(?\; ?\}))  ?\})	; Real ; or }
-                 (t ?\$)))            ; A virtual semicolon.
-          (end-of-line)
-          (c-put-char-property (point) 'c-awk-NL-prop nl-prop)
-          (forward-line))
+		 (t ?\$)))	      ; A virtual semicolon.
+	  (end-of-line)
+	  (c-put-char-property (point) 'c-awk-NL-prop nl-prop)
+	  (forward-line))
 
-        ;; We are now at a (possibly empty) sequence of content-free lines.
-        ;; Set c-awk-NL-prop on each of these lines's EOL.
-        (while (< (point) pos)         ; one content-free line each iteration.
-          (cond              ; recalculate nl-prop from previous line's value.
-           ((memq nl-prop '(?\} ?\$ nil)) (setq nl-prop ?\#))
-           ((eq nl-prop ?\\)
-            (if (not (looking-at "[ \t]*\\\\$")) (setq nl-prop ?\$)))
-           ;; ?\# (empty line) and ?\{ (open stmt) don't change.
-           )
-          (forward-line)
-          (c-put-char-property (1- (point)) 'c-awk-NL-prop nl-prop))
-        nl-prop))))
+	;; We are now at a (possibly empty) sequence of content-free lines.
+	;; Set c-awk-NL-prop on each of these lines's EOL.
+	(while (< (point) pos)	       ; one content-free line each iteration.
+	  (cond		     ; recalculate nl-prop from previous line's value.
+	   ((memq nl-prop '(?\} ?\$ nil)) (setq nl-prop ?\#))
+	   ((eq nl-prop ?\\)
+	    (if (not (looking-at "[ \t]*\\\\$")) (setq nl-prop ?\$)))
+	   ;; ?\# (empty line) and ?\{ (open stmt) don't change.
+	   )
+	  (forward-line)
+	  (c-put-char-property (1- (point)) 'c-awk-NL-prop nl-prop))
+	nl-prop))))
 
 (defun c-awk-get-NL-prop-prev-line (&optional do-lim)
   ;; Get the c-awk-NL-prop text-property from the previous line, calculating
@@ -505,7 +505,7 @@
   (if (bobp)
       nil
     (or (c-get-char-property (c-point 'eopl) 'c-awk-NL-prop)
-        (c-awk-calculate-NL-prop-prev-line do-lim))))
+	(c-awk-calculate-NL-prop-prev-line do-lim))))
 
 (defun c-awk-get-NL-prop-cur-line (&optional do-lim)
   ;; Get the c-awk-NL-prop text-property from the current line, calculating it
@@ -520,10 +520,10 @@
     (let ((extra-nl nil))
       (end-of-line)                ; Necessary for the following test to work.
       (when (= (forward-line) 1)        ; if we were on the last line....
-        (insert-char ?\n 1) ; ...artificial eol is needed for comment detection.
-        (setq extra-nl t))
+	(insert-char ?\n 1) ; ...artificial eol is needed for comment detection.
+	(setq extra-nl t))
       (prog1 (c-awk-get-NL-prop-prev-line do-lim)
-        (if extra-nl (delete-char -1))))))
+	(if extra-nl (delete-char -1))))))
 
 (defsubst c-awk-prev-line-incomplete-p (&optional do-lim)
   ;; Is there an incomplete statement at the end of the previous line?
@@ -613,22 +613,22 @@
   ;; inherit any c-awk-NL-prop from the old newline.  This would be a Bad
   ;; Thing.  This function's action is required by c-put-char-property.
   (if (and (boundp 'text-property-default-nonsticky) ; doesn't exist in XEmacs
-           (not (assoc 'c-awk-NL-prop text-property-default-nonsticky)))
+	   (not (assoc 'c-awk-NL-prop text-property-default-nonsticky)))
       (setq text-property-default-nonsticky
-            (cons '(c-awk-NL-prop . t) text-property-default-nonsticky))))
+	    (cons '(c-awk-NL-prop . t) text-property-default-nonsticky))))
 
 ;; The following is purely a diagnostic command, to be commented out of the
 ;; final release.  ACM, 2002/6/1
 ;; (defun NL-props ()
 ;;   (interactive)
 ;;   (let (pl-prop cl-prop)
-;;     (message "Prev-line: %s  Cur-line: %s"
-;;              (if (setq pl-prop (c-get-char-property (c-point 'eopl) 'c-awk-NL-prop))
-;;                  (char-to-string pl-prop)
-;;                "nil")
-;;              (if (setq cl-prop (c-get-char-property (c-point 'eol) 'c-awk-NL-prop))
-;;                  (char-to-string cl-prop)
-;;                "nil"))))
+;;     (message "Prev-line: %s	Cur-line: %s"
+;;		(if (setq pl-prop (c-get-char-property (c-point 'eopl) 'c-awk-NL-prop))
+;;		    (char-to-string pl-prop)
+;;		  "nil")
+;;		(if (setq cl-prop (c-get-char-property (c-point 'eol) 'c-awk-NL-prop))
+;;		    (char-to-string cl-prop)
+;;		  "nil"))))
 ;(define-key awk-mode-map [?\C-c ?\r] 'NL-props) ; commented out, 2002/8/31
 ;for now.  In the byte compiled version, this causes things to crash because
 ;awk-mode-map isn't yet defined.  :-(
@@ -691,7 +691,7 @@
       (c-put-font-lock-face (- (match-end 3) 2) (match-end 3)
 			    'font-lock-warning-face)
       (goto-char (- (match-end 3) 2)))))
-    nil)
+  nil)
 
 (defun c-awk-beginning-of-logical-line (&optional pos)
 ;; Go back to the start of the (apparent) current line (or the start of the
@@ -706,7 +706,7 @@
   (if pos (goto-char pos))
   (forward-line 0)
   (while (and (> (point) (point-min))
-              (eq (char-before (1- (point))) ?\\))
+	      (eq (char-before (1- (point))) ?\\))
     (forward-line -1))
   (point))
 
@@ -821,13 +821,13 @@
       (search-forward-regexp c-awk-regexp-without-end-re)
       (c-awk-set-string-regexp-syntax-table-properties
        (match-beginning 0) (match-end 0))
-      (cond ((looking-at "/")           ; Terminating /
-             (forward-char)
-             t)
-            ((looking-at "[\n\r]")      ; Incomplete regexp terminated by EOL
-             (forward-char)
-             nil)                  ; / on next line would start another regexp
-            (t nil)))))                 ; Unterminated regexp at EOB
+      (cond ((looking-at "/")		; Terminating /
+	     (forward-char)
+	     t)
+	    ((looking-at "[\n\r]")	; Incomplete regexp terminated by EOL
+	     (forward-char)
+	     nil)		   ; / on next line would start another regexp
+	    (t nil)))))			; Unterminated regexp at EOB
 
 (defun c-awk-set-syntax-table-properties (lim)
 ;;     Scan the buffer text between point and LIM, setting (and clearing) the
@@ -863,10 +863,10 @@
     (c-clear-syntax-table-properties-trim-caches (point) lim)
     ;; Once round the next loop for each string, regexp, or div sign
     (while (progn
-             ;; Skip any "harmless" lines before the next tricky one.
-             (if (search-forward-regexp c-awk-harmless-lines+-here-re nil t)
-                 (setq anchor-state-/div nil))
-             (< (point) lim))
+	     ;; Skip any "harmless" lines before the next tricky one.
+	     (if (search-forward-regexp c-awk-harmless-lines+-here-re nil t)
+		 (setq anchor-state-/div nil))
+	     (< (point) lim))
       (setq anchor (point))
       (search-forward-regexp c-awk-harmless-string*-here-re nil t)
       ;; We are now looking at either a " or a / or a brace/paren/semicolon.
@@ -981,9 +981,8 @@
 				       'font-lock-warning-face)))
 	     nil))))
 
-
-     ;; Variable names.
-     ,(cons
+      ;; Variable names.
+      ,(cons
 	(regexp-opt
 	 '("ARGC" "ARGIND" "ARGV" "BINMODE" "CONVFMT" "ENVIRON"
 	   "ERRNO" "FIELDWIDTHS" "FILENAME" "FNR" "FPAT" "FS" "FUNCTAB"
@@ -991,23 +990,23 @@
 	   "PROCINFO" "RLENGTH" "ROUNDMODE" "RS" "RSTART" "RT" "SUBSEP"
 	   "SYNTAB" "TEXTDOMAIN")
 	 'symbols)
-        'font-lock-variable-name-face)
+	'font-lock-variable-name-face)
 
       ;; Special file names.  (acm, 2002/7/22)
-     ;; The following regexp was created by first evaluating this in GNU Emacs 21.1:
-     ;; (regexp-opt '("/dev/stdin" "/dev/stdout" "/dev/stderr" "/dev/fd/n" "/dev/pid"
-     ;;                 "/dev/ppid" "/dev/pgrpid" "/dev/user") 'words)
-     ;; , removing the "?:" from each "\\(?:" (for backward compatibility with older Emacsen)
-     ;; , replacing the "n" in "dev/fd/n" with "[0-9]+"
-     ;; , removing the unwanted \\< at the beginning, and finally filling out the
-     ;; regexp so that a " must come before, and either a " or heuristic stuff after.
-     ;; The surrounding quotes are fontified along with the filename, since, semantically,
-     ;; they are an indivisible unit.
-     ("\\(\"/dev/\\(fd/[0-9]+\\|p\\(\\(\\(gr\\)?p\\)?id\\)\\|\
+      ;; The following regexp was created by first evaluating this in GNU Emacs 21.1:
+      ;; (regexp-opt '("/dev/stdin" "/dev/stdout" "/dev/stderr" "/dev/fd/n" "/dev/pid"
+      ;;			"/dev/ppid" "/dev/pgrpid" "/dev/user") 'words)
+      ;; , removing the "?:" from each "\\(?:" (for backward compatibility with older Emacsen)
+      ;; , replacing the "n" in "dev/fd/n" with "[0-9]+"
+      ;; , removing the unwanted \\< at the beginning, and finally filling out the
+      ;; regexp so that a " must come before, and either a " or heuristic stuff after.
+      ;; The surrounding quotes are fontified along with the filename, since, semantically,
+      ;; they are an indivisible unit.
+      ("\\(\"/dev/\\(fd/[0-9]+\\|p\\(\\(\\(gr\\)?p\\)?id\\)\\|\
 std\\(err\\|in\\|out\\)\\|user\\)\\)\\_>\
 \\(\\(\"\\)\\|\\([^\"/\n\r][^\"\n\r]*\\)?$\\)"
-       (1 font-lock-variable-name-face t)
-       (8 font-lock-variable-name-face t t))
+       (1 'font-lock-variable-name-face t)
+       (8 'font-lock-variable-name-face t t))
      ;; Do the same (almost) with
      ;; (regexp-opt '("/inet/tcp/lport/rhost/rport" "/inet/udp/lport/rhost/rport"
      ;;                 "/inet/raw/lport/rhost/rport") 'words)
@@ -1017,8 +1016,8 @@ std\\(err\\|in\\|out\\)\\|user\\)\\)\\_>\
      ;; for the (optional) closing \" would then exceed 9.
      ("\\(\"/inet[46]?/\\(\\(raw\\|\\(tc\\|ud\\)p\\)/[[:alnum:]]+/[[:alnum:]]+/[[:alnum:]]+\\)\\)\\_>\
 \\(\\(\"\\)\\|\\([^\"/\n\r][^\"\n\r]*\\)?$\\)"
-       (1 font-lock-variable-name-face t)
-       (6 font-lock-variable-name-face t t))
+       (1 'font-lock-variable-name-face t)
+       (6 'font-lock-variable-name-face t t))
 
      ;; Keywords.
      ,(regexp-opt
@@ -1039,7 +1038,7 @@ std\\(err\\|in\\|out\\)\\|user\\)\\)\\_>\
 		  "strftime" "strtonum" "sub" "substr"  "system"
 		  "systime" "tolower" "toupper" "typeof" "xor")
 		'symbols)
-	       0 c-preprocessor-face-name))
+	      0 c-preprocessor-face-name))
 
       ;; Directives
       (eval . '("@\\(include\\|load\\|namespace\\)\\_>" 0 ,c-preprocessor-face-name))
@@ -1059,14 +1058,14 @@ std\\(err\\|in\\|out\\)\\|user\\)\\)\\_>\
       c-awk-font-lock-invalid-namespace-separators
 
       ;; Space after \ in what looks like an escaped newline.  2002/5/31
-      ("\\\\\\s +$" 0 font-lock-warning-face t)
+      ("\\\\\\s +$" 0 'font-lock-warning-face t)
 
       ;; Unbalanced string (") or regexp (/) delimiters.  2002/02/16.
-      ("\\s|" 0 font-lock-warning-face t nil)
+      ("\\s|" 0 'font-lock-warning-face t nil)
       ;; gawk 3.1 localizable strings ( _"translate me!").  2002/5/21
-      ("\\(_\\)\\s|" 1 font-lock-warning-face)
+      ("\\(_\\)\\s|" 1 'font-lock-warning-face)
       ,@(unless (featurep 'xemacs)
-	  '(("\\(_\\)\\s\"" 1 font-lock-string-face)))
+	  '(("\\(_\\)\\s\"" 1 'font-lock-string-face)))
       ))
   "Default expressions to highlight in AWK mode.")
 
@@ -1118,26 +1117,26 @@ comment at the start of cc-engine.el for more info."
   (c-with-string-fences
    (or arg (setq arg 1))
    (save-match-data
-     (c-save-buffer-state	     ; ensures the buffer is writable.
+     (c-save-buffer-state		; ensures the buffer is writable.
 	 nil
        (let ((found t))	; Has the most recent regexp search found b-of-defun?
 	 (if (>= arg 0)
-             ;; Go back one defun each time round the following loop. (For +ve arg)
-             (while (and found (> arg 0) (not (eq (point) (point-min))))
-               ;; Go back one "candidate" each time round the next loop until one
-               ;; is genuinely a beginning-of-defun.
-               (while (and (setq found (search-backward-regexp
+	     ;; Go back one defun each time round the following loop. (For +ve arg)
+	     (while (and found (> arg 0) (not (eq (point) (point-min))))
+	       ;; Go back one "candidate" each time round the next loop until one
+	       ;; is genuinely a beginning-of-defun.
+	       (while (and (setq found (search-backward-regexp
 					"^[^#} \t\n\r]" (point-min) 'stop-at-limit))
-                           (not (memq (c-awk-get-NL-prop-prev-line) '(?\$ ?\} ?\#)))))
-               (setq arg (1- arg)))
-           ;; The same for a -ve arg.
-           (if (not (eq (point) (point-max))) (forward-char 1))
-           (while (and found (< arg 0) (not (eq (point) (point-max)))) ; The same for -ve arg.
-             (while (and (setq found (search-forward-regexp
-                                      "^[^#} \t\n\r]" (point-max) 'stop-at-limit))
+			   (not (memq (c-awk-get-NL-prop-prev-line) '(?\$ ?\} ?\#)))))
+	       (setq arg (1- arg)))
+	   ;; The same for a -ve arg.
+	   (if (not (eq (point) (point-max))) (forward-char 1))
+	   (while (and found (< arg 0) (not (eq (point) (point-max)))) ; The same for -ve arg.
+	     (while (and (setq found (search-forward-regexp
+				      "^[^#} \t\n\r]" (point-max) 'stop-at-limit))
 			 (not (memq (c-awk-get-NL-prop-prev-line) '(?\$ ?\} ?\#)))))
-             (setq arg (1+ arg)))
-           (if found (goto-char (match-beginning 0))))
+	     (setq arg (1+ arg)))
+	   (if found (goto-char (match-beginning 0))))
 	 (eq arg 0))))))
 
 (defun c-awk-forward-awk-pattern ()
@@ -1150,18 +1149,18 @@ comment at the start of cc-engine.el for more info."
   ;; This function might do hidden buffer changes.
   (while
       (progn
-        (search-forward-regexp c-awk-harmless-pattern-characters*)
-        (if (looking-at "#") (end-of-line))
-        (cond
-         ((eobp) nil)
-         ((looking-at "[{;]") nil)  ; We've finished!
-         ((eolp)
-          (if (c-awk-cur-line-incomplete-p)
-              (forward-line)            ; returns non-nil
-            nil))
-         ((search-forward-regexp c-awk-terminated-regexp-or-string-here-re nil t))
-         ((search-forward-regexp c-awk-unterminated-regexp-or-string-here-re nil t))
-         ((looking-at "/") (forward-char) t))))) ; division sign.
+	(search-forward-regexp c-awk-harmless-pattern-characters*)
+	(if (looking-at "#") (end-of-line))
+	(cond
+	 ((eobp) nil)
+	 ((looking-at "[{;]") nil)  ; We've finished!
+	 ((eolp)
+	  (if (c-awk-cur-line-incomplete-p)
+	      (forward-line)		; returns non-nil
+	    nil))
+	 ((search-forward-regexp c-awk-terminated-regexp-or-string-here-re nil t))
+	 ((search-forward-regexp c-awk-unterminated-regexp-or-string-here-re nil t))
+	 ((looking-at "/") (forward-char) t))))) ; division sign.
 
 (defun c-awk-end-of-defun1 ()
   ;; point is at the start of a "defun".  Move to its end.  Return end position.
@@ -1203,31 +1202,31 @@ comment at the start of cc-engine.el for more info."
 	 ;; Strategy: (For +ve ARG): If we're not already at a beginning-of-defun,
 	 ;; move backwards to one.
 	 ;; Repeat [(i) move forward to end-of-current-defun (see below);
-	 ;;         (ii) If this isn't it, move forward to beginning-of-defun].
+	 ;;	    (ii) If this isn't it, move forward to beginning-of-defun].
 	 ;; We start counting ARG only when step (i) has passed the original point.
 	 (when (> arg 0)
-           ;; Try to move back to a beginning-of-defun, if not already at one.
-           (if (not (c-awk-beginning-of-defun-p))
-               (when (not (c-awk-beginning-of-defun 1)) ; No bo-defun before point.
+	   ;; Try to move back to a beginning-of-defun, if not already at one.
+	   (if (not (c-awk-beginning-of-defun-p))
+	       (when (not (c-awk-beginning-of-defun 1)) ; No bo-defun before point.
 		 (goto-char start-point)
 		 (c-awk-beginning-of-defun -1))) ; if this fails, we're at EOB, tough!
-           ;; Now count forward, one defun at a time
-           (while (and (not (eobp))
-                       (c-awk-end-of-defun1)
-                       (if (> (point) start-point) (setq arg (1- arg)) t)
-                       (> arg 0)
-                       (c-awk-beginning-of-defun -1))))
+	   ;; Now count forward, one defun at a time
+	   (while (and (not (eobp))
+		       (c-awk-end-of-defun1)
+		       (if (> (point) start-point) (setq arg (1- arg)) t)
+		       (> arg 0)
+		       (c-awk-beginning-of-defun -1))))
 
 	 (when (< arg 0)
-           (setq end-point start-point)
-           (while (and (not (bobp))
-                       (c-awk-beginning-of-defun 1)
-                       (if (< (setq end-point (if (bobp) (point)
+	   (setq end-point start-point)
+	   (while (and (not (bobp))
+		       (c-awk-beginning-of-defun 1)
+		       (if (< (setq end-point (if (bobp) (point)
 						(save-excursion (c-awk-end-of-defun1))))
-                              start-point)
-                           (setq arg (1+ arg)) t)
-                       (< arg 0)))
-           (goto-char (min start-point end-point))))))))
+			      start-point)
+			   (setq arg (1+ arg)) t)
+		       (< arg 0)))
+	   (goto-char (min start-point end-point))))))))
 
 
 (cc-provide 'cc-awk)			; Changed from 'awk-mode, ACM 2002/5/21
