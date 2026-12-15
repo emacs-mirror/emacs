@@ -2247,7 +2247,7 @@ BASE is the URL of the HTML being rendered."
   (shr-ensure-newline)
   (let ((start (point)))
     (let* ((marker
-	    (if (listp shr-list-mode)
+	    (if (and shr-list-mode (listp shr-list-mode))
 		(prog1
 		    (format shr-ol-marker-format
                             (shr--ol-li-marker (nth 0 shr-list-mode)

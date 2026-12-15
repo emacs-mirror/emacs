@@ -1,0 +1,4 @@
+*   This is a list item with no parent.
+
+*   This is a proper list item.
+*   This is a list item after an extraneous </li>.
