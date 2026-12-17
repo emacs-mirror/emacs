@@ -3764,8 +3764,13 @@ treesit_predicate_match (Lisp_Object args, struct capture_range captures,
   ZV = end_pos;
   ZV_BYTE = end_byte;
 
+  specpdl_ref count = SPECPDL_INDEX ();
+  specbind (Qparse_sexp_lookup_properties, Qnil);
+
   ptrdiff_t val = search_buffer (regexp, start_pos, start_byte,
 				 end_pos, end_byte, 1, true, Qnil, Qnil, false);
+
+  unbind_to (count, Qnil);
 
   BEGV = old_begv;
   BEGV_BYTE = old_begv_byte;
@@ -5332,6 +5337,7 @@ syms_of_treesit (void)
   DEFSYM (Qand, "and");
 
   DEFSYM (Qhaskell, "haskell");
+  DEFSYM (Qparse_sexp_lookup_properties, "parse-sexp-lookup-properties");
 
 #ifdef WINDOWSNT
   DEFSYM (Qtree_sitter, "tree-sitter");
