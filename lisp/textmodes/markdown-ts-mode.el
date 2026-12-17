@@ -3110,6 +3110,19 @@ content as a standalone markdown document, which is what we want."
              (kill-buffer indirect-buffer))
            (nreverse res)))))
 
+(defun markdown-ts--major-mode-p (mode)
+  "Return non-nil if MODE is a major mode.
+Load MODE first if it is autoloaded.  A major mode either derives from
+another mode or is one that Emacs uses to visit files."
+  (let* ((names (cons mode (function-alias-p mode)))
+         (target (car (last names))))
+    (autoload-do-load (symbol-function target) target)
+    (or (get target 'derived-mode-parent)
+        (seq-some (lambda (entry)
+                    (let ((fun (cdr entry)))
+                      (memq (if (consp fun) (car fun) fun) names)))
+                  (append auto-mode-alist interpreter-mode-alist)))))
+
 (defun markdown-ts--code-block-language-mode (lang)
   "Compute and cache a mode symbol from LANG, a symbol.
 Consult the `markdown-ts-code-block-modes' cache, or consult
@@ -3136,7 +3149,7 @@ force mode probe.  Return a valid mode symbol or nil."
                       ;; Try a conventional mode using the downcased string.
                       (concat (downcase lang-string) "-mode")))
               (setq mode (intern mode))
-              (when (fboundp mode)
+              (when (and (fboundp mode) (markdown-ts--major-mode-p mode))
                 (push (list lang mode) markdown-ts-code-block-modes)
                 (throw :mode mode)))))))))
 
