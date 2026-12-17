@@ -224,6 +224,43 @@ amounts like $5 use it too."
                     (treesit-ready-p 'markdown-inline t)))
   (ert-test-erts-file (ert-resource-file "fill-region.erts")))
 
+(ert-deftest markdown-ts-mode-test-code-block-major-mode ()
+  "A code block language resolves only to a major mode.
+Modes derived from another mode, modes Emacs uses to visit files and
+aliases of those are accepted.  Minor modes, loaded or autoloaded, and
+other functions whose name ends in \"-mode\" are rejected."
+  (let ((markdown-ts-code-block-modes nil))
+    (dolist (case '(;; Derived from another mode.
+                    (emacs-lisp . emacs-lisp-mode)
+                    (markdown   . markdown-ts-mode)
+                    ;; Derived from nothing, but in `auto-mode-alist'.
+                    (diff       . diff-mode)
+                    (conf       . conf-mode)
+                    ;; An alias of `nxml-mode'.
+                    (xml        . xml-mode)))
+      (should (eq (markdown-ts--code-block-language-mode (car case))
+                  (cdr case))))
+    (dolist (lang '(;; Minor modes: loaded, global but not in
+                    ;; `minor-mode-list', and autoloaded.
+                    column-number scroll-bar whitespace
+                    ;; Not modes at all.
+                    normal describe set-auto))
+      (should-not (markdown-ts--code-block-language-mode lang)))))
+
+(ert-deftest markdown-ts-mode-test-code-block-minor-mode-not-run ()
+  "Fontifying a code block named after a minor mode does not run it."
+  (skip-unless (and (treesit-ready-p 'markdown t)
+                    (treesit-ready-p 'markdown-inline t)))
+  (let ((markdown-ts-code-block-modes nil)
+        (before column-number-mode))
+    (unwind-protect
+        (ert-with-test-buffer ()
+          (insert "```column-number\nfoo\n```\n")
+          (markdown-ts-mode)
+          (font-lock-ensure)
+          (should (eq column-number-mode before)))
+      (column-number-mode (if before 1 -1)))))
+
 (provide 'markdown-ts-mode-tests)
 
 ;;; markdown-ts-mode-tests.el ends here
