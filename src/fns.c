@@ -2135,6 +2135,10 @@ by altering the list structure.
 If SEQ is not a list, deletion is never performed destructively;
 instead this function creates and returns a new vector or string.
 
+Also, when SEQ is a list and the function removes elements only
+at the very beginning of that list, the original list is not modified;
+instead the function returns the remaining tail of the original list.
+
 Write `(setq foo (delete element foo))' to be sure of correctly
 changing the value of a sequence `foo'.  See also `remove', which
 does not modify the argument.  */)
