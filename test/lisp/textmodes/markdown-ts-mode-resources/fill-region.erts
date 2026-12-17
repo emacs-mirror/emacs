@@ -56,3 +56,38 @@ This code block line is very long and must never be reflowed by fill-region, eve
 | a long header cell | another long header cell | and a third long header cell |
 | ------------------ | ------------------------ | ---------------------------- |
 =-=-=
+
+Name: paragraphs of a list item stay separate
+
+=-=
+- First paragraph of an item that is long enough to need wrapping by fill-region.
+
+  Second paragraph of the same item, also long enough to need wrapping by fill-region.
+- Next item.
+=-=
+- First paragraph of an item that is long enough to need wrapping by
+  fill-region.
+
+  Second paragraph of the same item, also long enough to need wrapping
+  by fill-region.
+- Next item.
+=-=-=
+
+Name: nested list items are filled with their own prefix
+
+=-=
+- Outer item paragraph that is long enough to need wrapping by fill-region.
+  - Nested item paragraph that is long enough to need wrapping by fill-region.
+
+    Second paragraph of the nested item, long enough to need wrapping too.
+- Last item.
+=-=
+- Outer item paragraph that is long enough to need wrapping by
+  fill-region.
+  - Nested item paragraph that is long enough to need wrapping by
+    fill-region.
+
+    Second paragraph of the nested item, long enough to need wrapping
+    too.
+- Last item.
+=-=-=
