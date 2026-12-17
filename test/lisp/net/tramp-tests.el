@@ -82,6 +82,7 @@
 (declare-function tramp-list-tramp-buffers "tramp-cmds")
 (declare-function tramp-method-out-of-band-p "tramp-sh")
 (declare-function tramp-send-command "tramp-sh")
+(declare-function tramp-send-command-and-check "tramp-sh")
 (declare-function tramp-send-commands-batch "tramp-sh")
 (declare-function tramp-smb-get-localname "tramp-smb")
 (defvar ange-ftp-make-backup-files)
@@ -7150,10 +7151,22 @@ Check also tilde and environment variable expansion."
   "Check status, output, and script failure when remote echo is enabled."
   (skip-unless (tramp--test-enabled))
   (skip-unless (tramp--test-sh-p))
+  ;; Busdybox is not trustworthy.
+  (skip-unless
+   (not (and-let*
+	    ((default-directory ert-remote-temporary-file-directory)
+	     (stty (executable-find "stty" 'remote))
+	     (target
+	      (file-symlink-p
+	       (concat
+		(file-remote-p ert-remote-temporary-file-directory) stty)))
+	     (string-match-p "busybox")))))
+
   (unwind-protect
       (progn
 	;; Enable echo.
-	(tramp-send-command tramp-test-vec "stty echo")
+	(skip-unless
+	 (tramp-send-command-and-check tramp-test-vec "stty echo"))
 	(tramp-set-connection-property
 	 (tramp-get-connection-process tramp-test-vec) "remote-echo" t)
 

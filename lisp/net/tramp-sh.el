@@ -4512,10 +4512,10 @@ process to set up.  VEC specifies the connection."
     ;; Disable line editing.  Dump option settings in the traces.
     ;; Disable echo expansion.
     (tramp-send-commands-batch vec
-      (list
-       :set (if (>= tramp-verbose 9)
-		"set +o vi +o emacs -o" "set +o vi +o emacs")
-       :stty "stty -inlcr -onlcr -echo kill '^U' erase '^H'")
+      `(:set "set +o vi +o emacs || true"
+	,@(when (>= tramp-verbose 9)
+	    (list :dump "set"))
+	:stty "stty -inlcr -onlcr -echo kill '^U' erase '^H'")
       'neveropen)
     ;; Check whether the echo has really been disabled.  Some
     ;; implementations, like busybox of embedded GNU/Linux, don't
