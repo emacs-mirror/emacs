@@ -8282,7 +8282,7 @@ kitty_kbd_proto_consume (const unsigned char *cbuf, int cbuf_len,
     {
       if (cbuf_len == 1 && cbuf[0] == '\033')
 	  *carryover = true;
-	return 0;
+      return 0;
     }
   unsigned code1 = 0, code2 = 0, code3 = 0, mods = 0, final = 0,
     text = 0, i, cbuf_text_len = 0;
