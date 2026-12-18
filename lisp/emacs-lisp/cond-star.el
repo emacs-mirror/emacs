@@ -4,7 +4,7 @@
 
 ;; Maintainer: Richard Stallman <rms@gnu.org>
 ;; Package: cond-star
-;; Version: 1.0
+;; Version: 1.1
 ;; Package-Requires: ((emacs "24.3"))
 
 ;; This is a GNU ELPA :core package.  Avoid functionality that is not
