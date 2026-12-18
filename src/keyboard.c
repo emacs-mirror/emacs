@@ -8386,8 +8386,7 @@ kitty_kbd_proto_consume (const unsigned char *cbuf, int cbuf_len,
      For all the special cases, these come from the
      "Functional key definitions" table in the specification:
      <https://sw.kovidgoyal.net/kitty/keyboard-protocol/#functional-key-definitions>.
-     We should handle everything in that table except for modifier
-     keys, which aren't sent at the base progressive enhancement level.  */
+     We should handle everything in that table.  */
   if (code1 == 1)
     {
       /* These are the ten special cases that use arg1==1, with the
