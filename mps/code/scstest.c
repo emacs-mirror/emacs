@@ -5,9 +5,9 @@
  * See end of file for license.
  *
  * .overview: This test sets some callee-saved registers to some
- * randomly choosen numbers.  Then uses STACK_CONTEXT_SAVE to copy the
+ * randomly choosen addresses.  Then uses STACK_CONTEXT_SAVE to copy the
  * registers to the stack.  Finally we check that we can find the random
- * numbers on the stack.
+ * addresses on the stack.
  *
  * .compilation: Because we want the compiler to use callee-saved
  * registers, we can't use -O0 for the test_callee_saved function.  We
@@ -32,7 +32,7 @@ mps_addr_t random_addrs[NRANDOM_ADDRS];
 
 static mps_word_t *stack_cold;
 
-static void search_number(void* stack_hot, size_t i)
+static void search_addr(void* stack_hot, size_t i)
 {
   mps_addr_t addr = random_addrs[i];
   mps_word_t* p;
@@ -58,18 +58,18 @@ static void search_number(void* stack_hot, size_t i)
 }
 
 ATTRIBUTE_NOINLINE
-static void search_numbers(void* stack_hot, size_t n)
+static void search_addrs(void* stack_hot, size_t n)
 {
   size_t i;
   for (i = 0; i != n; i += 1)
-    search_number(stack_hot, i);
+    search_addr(stack_hot, i);
 }
 
 void search_stack(size_t n)
 {
   StackContextStruct sc;
   STACK_CONTEXT_SAVE(&sc);
-  search_numbers((void*)&sc, n);
+  search_addrs((void*)&sc, n);
 }
 
 ATTRIBUTE_NOINLINE
@@ -79,7 +79,7 @@ void test_random_addr(mps_addr_t addr, size_t i)
 }
 
 ATTRIBUTE_NOINLINE
-static void init_random_numbers(void)
+static void init_random_addrs(void)
 {
   size_t i;
   for (i = 0; i != NRANDOM_ADDRS; i += 1) {
@@ -100,7 +100,7 @@ int main(int argc, char* argv[])
   void* marker = &marker;
   testlib_init(argc, argv);
 
-  init_random_numbers();
+  init_random_addrs();
 
   test();
 
