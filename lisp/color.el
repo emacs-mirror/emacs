@@ -436,16 +436,18 @@ Given a color defined in terms of hue, saturation, and luminance
 saturated.  Returns a list (HUE SATURATION LUMINANCE)."
   (list H (color-clamp (+ S (/ percent 100.0))) L))
 
-(defun color-saturate-name (name percent)
+(defun color-saturate-name (name percent &optional digits-per-component)
   "Make a color with a specified NAME more saturated by PERCENT.
 See `color-saturate-hsl'."
   (apply 'color-rgb-to-hex
-	 (apply 'color-hsl-to-rgb
-		(apply 'color-saturate-hsl
-		       (append
-			(apply 'color-rgb-to-hsl
-			       (color-name-to-rgb name))
-			(list percent))))))
+         (append
+	  (apply 'color-hsl-to-rgb
+		 (apply 'color-saturate-hsl
+		        (append
+			 (apply 'color-rgb-to-hsl
+			        (color-name-to-rgb name))
+			 (list percent))))
+          (list digits-per-component))))
 
 (defun color-desaturate-hsl (H S L percent)
   "Make a color less saturated by a specified amount.
@@ -454,10 +456,10 @@ Given a color defined in terms of hue, saturation, and luminance
 saturated.  Returns a list (HUE SATURATION LUMINANCE)."
   (color-saturate-hsl H S L (- percent)))
 
-(defun color-desaturate-name (name percent)
+(defun color-desaturate-name (name percent &optional digits-per-component)
   "Make a color with a specified NAME less saturated by PERCENT.
 See `color-desaturate-hsl'."
-  (color-saturate-name name (- percent)))
+  (color-saturate-name name (- percent) digits-per-component))
 
 (defun color-lighten-hsl (H S L percent)
   "Make a color lighter by a specified amount.
@@ -470,16 +472,21 @@ Returns a list (HUE SATURATION LUMINANCE)."
       (setq p (- (* L (abs p)))))
     (list H S (color-clamp (+ L p)))))
 
-(defun color-lighten-name (name percent)
+(defun color-lighten-name (name percent &optional digits-per-component)
   "Make a color with a specified NAME lighter by PERCENT.
-See `color-lighten-hsl'."
+Optional argument DIGITS-PER-COMPONENT can be either 4 (the default)
+or 2; use the latter if you need a 24-bit specification of a color.
+
+See `color-lighten-hsl' and `color-rgb-to-hex'."
   (apply 'color-rgb-to-hex
-	 (apply 'color-hsl-to-rgb
-		(apply 'color-lighten-hsl
-		       (append
-			(apply 'color-rgb-to-hsl
-			       (color-name-to-rgb name))
-			(list percent))))))
+         (append
+	  (apply 'color-hsl-to-rgb
+		 (apply 'color-lighten-hsl
+		        (append
+			 (apply 'color-rgb-to-hsl
+			        (color-name-to-rgb name))
+			 (list percent))))
+          (list digits-per-component))))
 
 (defun color-darken-hsl (H S L percent)
     "Make a color darker by a specified amount.
@@ -488,10 +495,13 @@ Given a color defined in terms of hue, saturation, and luminance
 Returns a list (HUE SATURATION LUMINANCE)."
   (color-lighten-hsl H S L (- percent)))
 
-(defun color-darken-name (name percent)
+(defun color-darken-name (name percent &optional digits-per-component)
   "Make a color with a specified NAME darker by PERCENT.
-See `color-darken-hsl'."
-  (color-lighten-name name (- percent)))
+Optional argument DIGITS-PER-COMPONENT can be either 4 (the default)
+or 2; use the latter if you need a 24-bit specification of a color.
+
+See `color-darken-hsl' and `color-rgb-to-hex'."
+  (color-lighten-name name (- percent) digits-per-component))
 
 (provide 'color)
 

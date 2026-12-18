@@ -175,6 +175,16 @@ of the terminal emulator:
   first code point in the sequence.  In this case, it might help to set
   'tty-display-emoji-force-wide' to nil.
 
+
+---
+** color.el: color-...-name functions accept optional parameter digits-per-component
+
+'color-saturate-name', 'color-desaturate-name', 'color-lighten-name',
+and 'color-darken-name' have a uniform calling convention.  They follow
+'color-rgb-to-hex' and support the optional parameter
+'digits-per-component'.  You can now override the default 4 digits per
+component assumption and generate colors with 2 digits per component.
+
 ** Faces
 
 *** New face 'header-line-emphasis'.
