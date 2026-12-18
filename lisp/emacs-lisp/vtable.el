@@ -322,17 +322,31 @@ TABLE must be at point in the current buffer."
             (setcar line object)
             (setcdr line (vtable--compute-cached-line table object))
             ;; ... and redisplay the line in question.
-            (save-excursion
-              (vtable-goto-object old-object)
-              (let ((keymap (slot-value table '-cached-keymap))
-                    (start (point)))
-                (delete-line)
+            (let* ((start (save-excursion
+                            (vtable-goto-object old-object)))
+                   (end (save-excursion
+                          (goto-char start)
+                          (pos-bol 2)))
+                   ;; If point is in the deleted region,
+                   ;; `save-excursion' won't preserve it; manually save
+                   ;; its current line and column to restore afterwards.
+                   (saved-line-and-col
+                    (and (<= start (point) end)
+                         (cons (line-number-at-pos) (current-column))))
+                   (keymap (slot-value table '-cached-keymap)))
+              (save-excursion
+                (goto-char start)
+                (delete-region start end)
                 (vtable--insert-line table line line-number
                                      (vtable--cache-widths cache)
                                      (vtable--spacer table))
                 (put-text-property start (point) 'vtable table)
                 (when keymap
-                  (put-text-property start (point) 'keymap keymap))))
+                  (put-text-property start (point) 'keymap keymap)))
+              (when saved-line-and-col
+                (goto-char (point-min))
+                (forward-line (1- (car saved-line-and-col)))
+                (move-to-column (cdr saved-line-and-col))))
             ;; We may have inserted a non-numerical value into a previously
             ;; all-numerical table, so recompute.
             (vtable--recompute-numerical table (cdr line))))
