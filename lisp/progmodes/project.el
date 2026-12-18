@@ -2462,17 +2462,17 @@ from that map which will take priority over the global ones."
          (root (project-root pr))
          (buffer (current-buffer)))
     (when command
-      (if (when (symbolp command)
-            (or (string-prefix-p "project-" (symbol-name command))
-                (get command 'project-aware)))
-          (unwind-protect
-              (progn
-                (setq-local project-current-directory-override root)
-                (call-interactively command))
-            (with-current-buffer buffer
-              (kill-local-variable 'project-current-directory-override)))
-        (let ((default-directory root))
-          (call-interactively command))))))
+      (unwind-protect
+          (progn
+            (setq-local project-current-directory-override root)
+            (if (when (symbolp command)
+                  (or (string-prefix-p "project-" (symbol-name command))
+                      (get command 'project-aware)))
+                (call-interactively command)
+              (let ((default-directory root))
+                (call-interactively command))))
+        (with-current-buffer buffer
+          (kill-local-variable 'project-current-directory-override))))))
 
 ;;;###autoload
 (defun project-prefix-or-any-command ()
