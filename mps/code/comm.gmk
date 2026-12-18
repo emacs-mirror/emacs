@@ -177,6 +177,7 @@ FMTDY = fmtdy.c fmtno.c
 FMTDYTST = fmtdy.c fmtno.c fmtdytst.c
 FMTHETST = fmthe.c fmtdy.c fmtno.c fmtdytst.c
 FMTSCM = fmtscheme.c
+SCSTEST = scstest-opt.c
 PLINTH = mpsliban.c mpsioan.c
 MPMCOMMON = \
     abq.c \
@@ -251,6 +252,7 @@ PLINTHOBJ = $(PLINTH:%.c=$(PFM)/$(VARIETY)/%.o)
 POOLNOBJ = $(POOLN:%.c=$(PFM)/$(VARIETY)/%.o)
 TESTLIBOBJ = $(TESTLIB:%.c=$(PFM)/$(VARIETY)/%.o)
 TESTTHROBJ = $(TESTTHR:%.c=$(PFM)/$(VARIETY)/%.o)
+SCSTESTOBJ = $(SCSTEST:%.c=$(PFM)/$(VARIETY)/%.o)
 endif
 
 
@@ -300,6 +302,7 @@ TEST_TARGETS=\
     prmctest$(EXEEXT) \
     qs$(EXEEXT) \
     sacss$(EXEEXT) \
+    scstest$(EXEEXT) \
     segsmss$(EXEEXT) \
     sncss$(EXEEXT) \
     sparerrtest$(EXEEXT) \
@@ -579,6 +582,11 @@ $(PFM)/$(VARIETY)/qs$(EXEEXT): $(PFM)/$(VARIETY)/qs.o \
 $(PFM)/$(VARIETY)/sacss$(EXEEXT): $(PFM)/$(VARIETY)/sacss.o \
 	$(TESTLIBOBJ) $(PFM)/$(VARIETY)/mps.a
 
+$(PFM)/$(VARIETY)/scstest$(EXEEXT): $(PFM)/$(VARIETY)/scstest.o \
+	$(SCSTESTOBJ) $(TESTLIBOBJ) $(PFM)/$(VARIETY)/mps.a
+
+$(PFM)/$(VARIETY)/scstest-opt.o: CFLAGS := $(CFLAGSOPT) $(CFLAGS)
+
 $(PFM)/$(VARIETY)/segsmss$(EXEEXT): $(PFM)/$(VARIETY)/segsmss.o \
 	$(FMTDYTSTOBJ) $(TESTLIBOBJ) $(PFM)/$(VARIETY)/mps.a
 
@@ -702,6 +710,7 @@ endif # VARIETY != rash
     $(POOLN:%.c=$(PFM)/$(VARIETY)/%.d) \
     $(TESTLIB:%.c=$(PFM)/$(VARIETY)/%.d) \
     $(TESTTHR:%.c=$(PFM)/$(VARIETY)/%.d) \
+    $(SCSTEST:%.c=$(PFM)/$(VARIETY)/%.d) \
     $(EXTRA_TARGETS:mps%=$(PFM)/$(VARIETY)/%.d) \
     $(TEST_TARGETS:%=$(PFM)/$(VARIETY)/%.d)
 

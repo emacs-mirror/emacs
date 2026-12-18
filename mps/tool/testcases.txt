@@ -38,6 +38,7 @@ poolncv
 prmctest
 qs
 sacss
+scstest
 segsmss
 sncss
 sparerrtest

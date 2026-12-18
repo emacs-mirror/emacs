@@ -24,7 +24,10 @@
 #include <setjmp.h>
 
 typedef struct StackContextStruct {
-  jmp_buf jumpBuffer;
+  union {
+    jmp_buf jumpBuffer;
+    Word w;			/* ensure word alignment */
+  } u;
 } StackContextStruct;
 
 
@@ -68,14 +71,19 @@ void StackHot(void **stackOut);
  * setjmp also saves the signal mask, which we don't care about. See
  * _setjmp(2). */
 
-#define STACK_CONTEXT_SAVE(sc) ((void)_setjmp((sc)->jumpBuffer))
+#define STACK_CONTEXT_SAVE_2(sc) ((void)_setjmp((sc)->u.jumpBuffer))
 
 #else  /* other platforms */
 
-#define STACK_CONTEXT_SAVE(sc) ((void)setjmp((sc)->jumpBuffer))
+#define STACK_CONTEXT_SAVE_2(sc) ((void)setjmp((sc)->u.jumpBuffer))
 
 #endif /* platform defines */
 
+#define STACK_CONTEXT_SAVE(sc) \
+  BEGIN \
+    AVER(AddrIsAligned((sc), sizeof(Word))); \
+    STACK_CONTEXT_SAVE_2(sc); \
+  END
 
 /* StackScan -- scan the mutator's stack and registers
  *
