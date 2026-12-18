@@ -1035,6 +1035,10 @@ No debugging output.  This is the default.
 @item 1
 Emit debugging symbols with the native code.  This allows easier
 debugging of the native code with debuggers such as @command{gdb}.
+On GNU systems, it also improves the quality of output produced
+when Emacs crashes and produces a backtrace.
+@xref{Crashing,, When Emacs Crashes, emacs, The GNU Emacs Manual}.
+
 @item 2
 Like 1, and in addition dump pseudo-C code.
 @item 3
