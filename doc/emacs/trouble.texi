@@ -290,29 +290,38 @@ example for a GNU system:
 @example
 Fatal error 11: Segmentation fault
 Backtrace:
-emacs[0x5094e4]
-emacs[0x4ed3e6]
-emacs[0x4ed504]
-/lib64/libpthread.so.0[0x375220efe0]
-/lib64/libpthread.so.0(read+0xe)[0x375220e08e]
-emacs[0x509af6]
-emacs[0x5acc26]
+emacs(+0x238da0) [0x564e1eaf1da0]
+emacs(+0xcee84) [0x564e1e987e84]
+emacs(+0xcf4ad) [0x564e1e9884ad]
+emacs(+0xcf4b4) [0x564e1e9884b4]
+emacs(+0x237859) [0x564e1eaf0859]
+/lib64/libc.so.6(+0x940f0) [0x7f166fc940f0]
+/lib64/libc.so.6(+0xefcec) [0x7f166fcefcec]
+/lib64/libc.so.6(gsignal+0x1e) [0x7f166fc93fce]
+/lib64/libc.so.6(abort+0x26) [0x7f166fc7b437]
+emacs(+0xd2551) [0x564e1e98b551]
+emacs(+0x2ae676) [0x564e1eb67676]
 @dots{}
 @end example
 
 @noindent
 The number @samp{11} is the system signal number corresponding to the
-crash---in this case a segmentation fault.  The hexadecimal numbers
-are program addresses, which can be associated with source code lines
-using a debugging tool.  For example, the GDB command
-@samp{list *0x509af6} prints the source-code lines corresponding to
-the @samp{emacs[0x509af6]} entry.  If your system has the
+crash---in this case a segmentation fault.  If your system has the
 @command{addr2line} utility, the following shell command outputs a
-backtrace with source-code line numbers:
+more-useful backtrace:
 
 @example
-sed -n 's/.*\[\(.*\)]$/\1/p' @var{backtrace} |
-  addr2line -C -f -i -p -e @var{bindir}/@var{emacs-binary}
+# Run this script in the same directory that you ran Emacs.
+emacs=@var{bindir}/@var{emacs-binary}
+sed -En '
+  s/^([^ ("]+)\(\+(0x[[:xdigit:]]+)\).*/\1 \2/p
+  s/^([^ ("]+)\([^)]*\) \[(0x[[:xdigit:]]+)].*/\1 \2/p
+' @var{backtrace} |
+while read -r obj addr; do
+  case $obj in "$@{emacs##*/@}") file=$emacs;; *) file=$obj;; esac
+  printf '%s (%s): %s\n' "$obj" "$addr" \
+    "$(addr2line -Cfip -e "$file" "$addr" | paste -sd ' ')"
+done
 @end example
 
 @noindent
@@ -329,11 +338,12 @@ Backtrace:
 @end example
 
 @noindent
-Therefore, the filtering via @command{sed} is not required, and the
+Therefore, the filtering via @command{sed}
+and the shell is not required, and the
 command to show the source-code line number is
 
 @example
- addr2line -C -f -i -p -e @var{bindir}/@var{emacs-binary} < @var{backtrace}
+addr2line -Cfip -e @var{bindir}/@var{emacs-binary} < @var{backtrace}
 @end example
 
 @noindent
