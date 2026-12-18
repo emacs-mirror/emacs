@@ -1067,4 +1067,14 @@ This evaluates the TESTS test cases from glibc using posix matching."
     (should (> (* 2 (tmatchmin "\\(?:a\\|a\\)*b\\|a" (make-string 6 ?a)))
                (tmatchmin "\\(?:a\\|a\\)*b\\|a" (make-string 9 ?a))))))
 
+(ert-deftest regexp-match-point-in-string ()
+  (dolist (prefix '(" " "ABC"))
+    (let ((str (concat prefix "foo")))
+      (should (string-match "\\=foo" str (length prefix)))
+      (should-not (string-match "\\=foo" str (1- (length prefix))))
+      ;; The above tests enjoy the "anchored match" optimization, so
+      ;; make sure it also works without that optimization.
+      (should (string-match "\\=foo\\|bar" str (length prefix)))
+      (should-not (string-match "\\=foo\\|bar" str (1- (length prefix)))))))
+
 ;;; regex-emacs-tests.el ends here

@@ -888,7 +888,8 @@ the buffer or string being matched against.
 @item \=
 @cindex @samp{\=} in regexp
 matches the empty string, but only at point.
-(This construct is not defined when matching against a string.)
+(when matching against a string, it matches at the position of the
+beginning of the search.)
 
 @item \b
 @cindex @samp{\b} in regexp

@@ -3494,9 +3494,14 @@ re_search_2 (struct re_pattern_buffer *bufp, const char *str1, ptrdiff_t size1,
      don't keep searching past point.  */
   if (bufp->used > 0 && (re_opcode_t) bufp->buffer[0] == at_dot && range > 0)
     {
-      range = PT_BYTE - BEGV_BYTE - startpos;
-      if (range < 0)
-	return -1;
+      if (STRINGP (re_match_object))
+	range = 0;		/* The regexp can match only at one place.  */
+      else
+	{ /* FIXME: We could also use range = 0 here.  */
+	  range = PT_BYTE - BEGV_BYTE - startpos;
+	  if (range < 0)
+	    return -1;
+	}
     }
 
   /* Update the fastmap now if not correct already.  */
@@ -5615,7 +5620,7 @@ re_match_2_internal (struct re_pattern_buffer *bufp,
 
 	case at_dot:
 	  DEBUG_PRINT ("EXECUTING at_dot.\n");
-	  if (PTR_BYTE_POS (d) != PT_BYTE)
+	  if (POINTER_TO_OFFSET (d) != gl_state.dotpos)
 	    goto fail;
 	  break;
 
