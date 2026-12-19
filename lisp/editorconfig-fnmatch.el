@@ -135,11 +135,7 @@ translation is found for PATTERN."
                              editorconfig-fnmatch--right-brace-regexp
                              pattern)))
 
-        current-char
-        pos
-        has-slash
-        has-comma
-        num-range)
+        current-char)
 
     (while (< index length)
       (if (and (not is-escaped)
@@ -159,13 +155,13 @@ translation is found for PATTERN."
         (push
          (cl-case current-char
            (?*
-            (setq pos index)
-            (if (and (< pos length)
-                     (= (aref pattern pos) ?*))
-                (progn
-                  (setq index (1+ index))
-                  ".*")
-              "[^/]*"))
+            (let ((pos index))
+              (if (and (< pos length)
+                       (= (aref pattern pos) ?*))
+                  (progn
+                    (setq index (1+ index))
+                    ".*")
+                "[^/]*")))
 
            (?? "[^/]")
 
@@ -177,68 +173,68 @@ translation is found for PATTERN."
                   (progn
                     (setq index (+ index 1))
                     "\\[/")
-                (setq pos index
-                      has-slash nil)
-                (while (and (< pos length)
-                            (not (= (aref pattern pos) ?\]))
-                            (not has-slash))
-                  (if (and (= (aref pattern pos) ?/)
-                           (not (= (aref pattern (- pos 1)) ?\\)))
-                      (setq has-slash t)
-                    (setq pos (1+ pos))))
-                (if has-slash
-                    (let ((content (substring pattern index (1+ pos))))
-                      (setq index (+ pos 2))
-                      (concat "\\[" content "\\]"))
-                  (setq in-brackets t)
-                  (if (and (< index length)
-                           (memq (aref pattern index)
-                                 '(?! ?^)))
-                      (progn
-                        (setq index (1+ index))
-                        "[^")
-                    "[")))))
+                (let ((pos index)
+                      (has-slash nil))
+                  (while (and (< pos length)
+                              (not (= (aref pattern pos) ?\]))
+                              (not has-slash))
+                    (if (and (= (aref pattern pos) ?/)
+                             (not (= (aref pattern (- pos 1)) ?\\)))
+                        (setq has-slash t)
+                      (setq pos (1+ pos))))
+                  (if has-slash
+                      (let ((content (substring pattern index (1+ pos))))
+                        (setq index (+ pos 2))
+                        (concat "\\[" content "\\]"))
+                    (setq in-brackets t)
+                    (if (and (< index length)
+                             (memq (aref pattern index)
+                                   '(?! ?^)))
+                        (progn
+                          (setq index (1+ index))
+                          "[^")
+                      "["))))))
 
            (?\] (setq in-brackets nil) "]")
 
            (?\{
-            (setq pos index
-                  has-comma nil)
-            (while (and (or (and (< pos length)
-                                 (not (= (aref pattern pos) ?})))
-                            is-escaped)
-                        (not has-comma))
-              (if (and (eq (aref pattern pos) ?,)
-                       (not is-escaped))
-                  (setq has-comma t)
-                (setq is-escaped (and (eq (aref pattern pos)
-                                          ?\\)
-                                      (not is-escaped))
-                      pos (1+ pos))))
-            (if (and (not has-comma)
-                     (< pos length))
-                (let ((pattern-sub (substring pattern index pos)))
-                  (setq num-range (string-match
-                                   editorconfig-fnmatch--numeric-range-regexp
-                                   pattern-sub))
-                  (setq index (1+ pos))
-                  (if num-range
-                      (let ((number-start (string-to-number
-                                           (match-string 1 pattern-sub)))
-                            (number-end (string-to-number
-                                         (match-string 2 pattern-sub))))
-                        (regexp-opt
-                         (mapcar #'number-to-string
-                                 (cl-loop for i from number-start to number-end
-                                          collect i))))
-                    (let ((inner (editorconfig-fnmatch--do-translate
-                                  pattern-sub t)))
-                      (format "{%s}" inner))))
-              (if matching-braces
-                  (progn
-                    (setq brace-level (1+ brace-level))
-                    "\\(?:")
-                "{")))
+            (let ((pos index)
+                  (has-comma nil))
+              (while (and (or (and (< pos length)
+                                   (not (= (aref pattern pos) ?})))
+                              is-escaped)
+                          (not has-comma))
+                (if (and (eq (aref pattern pos) ?,)
+                         (not is-escaped))
+                    (setq has-comma t)
+                  (setq is-escaped (and (eq (aref pattern pos)
+                                            ?\\)
+                                        (not is-escaped))
+                        pos (1+ pos))))
+              (if (and (not has-comma)
+                       (< pos length))
+                  (let* ((pattern-sub (substring pattern index pos))
+                         (num-range (string-match
+                                     editorconfig-fnmatch--numeric-range-regexp
+                                     pattern-sub)))
+                    (setq index (1+ pos))
+                    (if num-range
+                        (let ((number-start (string-to-number
+                                             (match-string 1 pattern-sub)))
+                              (number-end (string-to-number
+                                           (match-string 2 pattern-sub))))
+                          (regexp-opt
+                           (mapcar #'number-to-string
+                                   (cl-loop for i from number-start to number-end
+                                            collect i))))
+                      (let ((inner (editorconfig-fnmatch--do-translate
+                                    pattern-sub t)))
+                        (format "{%s}" inner))))
+                (if matching-braces
+                    (progn
+                      (setq brace-level (1+ brace-level))
+                      "\\(?:")
+                  "{"))))
 
            (?,
             (if (and (> brace-level 0)
