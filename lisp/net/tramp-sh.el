@@ -5394,7 +5394,7 @@ connection if a previous connection has died for some reason."
 		     (previous-hop tramp-null-hop)
 		     ;; We will apply `tramp-ssh-or-plink-options'
 		     ;; only for the first hop.
-		     (options (tramp-ssh-or-plink-options vec))
+		     (options (tramp-ssh-or-plink-options (car target-alist)))
 		     (process-connection-type tramp-process-connection-type)
 		     (process-adaptive-read-buffering nil)
 		     ;; There are unfortunate settings for "cmdproxy"
