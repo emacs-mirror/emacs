@@ -2648,6 +2648,16 @@ the width of the list marker if no paragraph is found."
         (- (treesit-node-end marker)
            (treesit-node-start marker))))))
 
+(defun markdown-ts--list-item-paragraph (item pos)
+  "Return the paragraph of list ITEM at or after POS.
+If no paragraph of ITEM ends after POS, return its last one.  Return nil
+if ITEM has no paragraph."
+  (let ((paras (seq-filter (lambda (node)
+                             (equal (treesit-node-type node) "paragraph"))
+                           (treesit-node-children item))))
+    (or (seq-find (lambda (node) (> (treesit-node-end node) pos)) paras)
+        (car (last paras)))))
+
 (defun markdown-ts--fill-list-item (item justify)
   "Fill a paragraph of ITEM, a `list_item' node.
 Choose the first paragraph child of ITEM that ends after point, or the
@@ -2656,14 +2666,7 @@ Indent every line after the first with as many spaces as the column
 where the paragraph's text starts.  If ITEM has no paragraphs, do
 nothing.  JUSTIFY is as in `fill-paragraph'.  Return t, so that
 `fill-paragraph' does not do its normal filling."
-  (when-let* ((paras (seq-filter
-                      (lambda (node)
-                        (equal (treesit-node-type node) "paragraph"))
-                      (treesit-node-children item)))
-              (para (or (seq-find (lambda (node)
-                                    (> (treesit-node-end node) (point)))
-                                  paras)
-                        (car (last paras)))))
+  (when-let* ((para (markdown-ts--list-item-paragraph item (point))))
     (let ((fill-prefix (save-excursion
                          (goto-char (treesit-node-start para))
                          (skip-chars-forward " \t")
@@ -2706,7 +2709,7 @@ the item's text starts."
 
 (defun markdown-ts--fill-forward-paragraph (arg)
   "Move forward by ARG paragraphs, respecting Markdown structure.
-List items are treated as individual paragraphs.  Blocks matched
+Each paragraph of a list item is a paragraph on its own.  Blocks matched
 by `markdown-ts--fill-unfillable-block-query' are skipped: both
 forward and backward motion move to the end of the block, so
 `fill-region' sees a zero-length region and leaves the block
@@ -2745,21 +2748,27 @@ unfilled."
          (block
           (goto-char (treesit-node-end (cdr block)))
           (setq moved (1+ moved)))
-         ;; Inside a list item: treat as paragraph boundary.
+         ;; Inside a list item: move over its paragraph at point, so the
+         ;; item's other paragraphs are filled apart.
          (item
-          (let ((target (if (< direction 0)
-                            (treesit-node-start item)
-                          ;; The item node extends over the blank line
-                          ;; separating the list from the block that
-                          ;; follows it; stop after the item's last
-                          ;; non-blank line, or filling deletes that
-                          ;; blank line (bug#81712).
-                          (save-excursion
-                            (goto-char (treesit-node-end item))
-                            (skip-chars-backward
-                             " \t\n" (treesit-node-start item))
-                            (line-beginning-position 2)))))
-            ;; Move to the item boundary only when that makes progress;
+          (let* ((node (or (markdown-ts--list-item-paragraph
+                            item indented-pos)
+                           item))
+                 (target (if (< direction 0)
+                             (save-excursion
+                               (goto-char (treesit-node-start node))
+                               (pos-bol))
+                           ;; The node can extend over the blank line
+                           ;; separating it from the block that follows
+                           ;; it; stop after its last non-blank line, or
+                           ;; filling deletes that blank line
+                           ;; (bug#81712).
+                           (save-excursion
+                             (goto-char (treesit-node-end node))
+                             (skip-chars-backward
+                              " \t\n" (treesit-node-start node))
+                             (line-beginning-position 2)))))
+            ;; Move to the boundary only when that makes progress;
             ;; reporting a move we did not make loops `fill-region'
             ;; forever (bug#81712).
             (if (if (> direction 0) (> target (point)) (< target (point)))
