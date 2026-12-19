@@ -157,7 +157,7 @@ If necessary, pass PROMPT to `read-passwd'."
 
 (defun erc-sasl--plain-response (client steps)
   (let ((sasl-read-passphrase #'erc-sasl--read-password))
-    (sasl-plain-response client steps)))
+    (erc-compat--32-sasl-plain-response client steps)))
 
 (declare-function erc-compat--29-sasl-scram--client-final-message "erc-compat"
                   (hash-fun block-length hash-length client step))

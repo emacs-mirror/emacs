@@ -314,6 +314,15 @@ If START or END is negative, it counts from the end."
   (concat (erc-compat--29-sasl-scram-construct-gs2-header client)
           (sasl-scram--client-first-message-bare client)))
 
+;; This function was further modified in ERC 5.7 from its upstream
+;; version.  The `encode-coding-string' application was moved from the
+;; `auth-messsage' portion of the `hmac-fun' funcall in the
+;; `client-signature' varlist binding to the `hmac-fun' definition
+;; itself and there duplicated to cover its KEY parameter as well.  This
+;; change shouldn't be implemented verbatim upstream because it's merely
+;; a kludge for the lack of proper Unicode string prep, as mentioned in
+;; various comments in lisp/net/sasl-scram-rfc.el and as outlined in
+;; https://www.rfc-editor.org/info/rfc8265/#section-4.2.1 and elsewhere.
 (defun erc-compat--29-sasl-scram--client-final-message
     (hash-fun block-length hash-length client step)
   (unless (string-match
@@ -322,6 +331,10 @@ If START or END is negative, it counts from the end."
     (sasl-error "Unexpected server response"))
   (let* ((hmac-fun
           (lambda (text key)
+            (when (multibyte-string-p text)
+              (setq text (encode-coding-string text 'utf-8)))
+            (when (multibyte-string-p key)
+              (setq key (encode-coding-string key 'utf-8)))
             (decode-hex-string
              (rfc2104-hash hash-fun block-length hash-length key text))))
          (step-data (sasl-step-data step))
@@ -357,9 +370,7 @@ If START or END is negative, it counts from the end."
          (auth-message (concat "n=" (sasl-client-name client)
                                ",r=" c-nonce "," step-data
                                "," client-final-message-without-proof))
-         (client-signature (funcall hmac-fun
-                                    (encode-coding-string auth-message 'utf-8)
-                                    stored-key))
+         (client-signature (funcall hmac-fun auth-message stored-key))
          (client-proof (funcall string-xor client-key client-signature))
          (client-final-message
           (concat client-final-message-without-proof ","
@@ -367,6 +378,26 @@ If START or END is negative, it counts from the end."
     (sasl-client-set-property client 'auth-message auth-message)
     (sasl-client-set-property client 'salted-password salted-password)
     client-final-message))
+
+(defun erc-compat--32-sasl-plain-response (client _step)
+  "Construct response body for \"PLAIN\" CLIENT."
+  (encode-coding-string
+   (mapconcat
+    ;; https://www.rfc-editor.org/info/rfc4616/ says to escape null
+    ;; chars, but doing so is probably academic for networks that only
+    ;; allow setting a password via IRC, which disallows NULs.
+    ;; Moreover, account names likely can't contain NULs either because
+    ;; servers routinely include them in responses.
+    (lambda (s) (string-replace "\0" "%x00" s))
+    (list (if-let* ((authzid (sasl-client-property client 'authenticator-name))
+                    (_ (not (string= authzid (sasl-client-name client)))))
+              authzid
+            "")
+          (sasl-client-name client)
+          (sasl-read-passphrase (format "PLAIN passphrase for %s: "
+                                        (sasl-client-name client))))
+    "\0")
+   'utf-8 'nocopy))
 
 
 ;;;; Misc 28.1
