@@ -1623,6 +1623,23 @@ wildcards, erases the buffer, and builds the subdir-alist anew
       (run-hooks 'dired-after-readin-hook))))
 
 ;; Subroutines of dired-readin
+(defun dired--readin-insert-dirname (name)
+  "Insert the line containing the NAME of the directory."
+  (let* ((dir-indent "  ")
+	 (dir-name-point (+ (point) (length dir-indent)))
+	 (hideable-location
+	  (and dired-hide-details-hide-absolute-location
+	       (not (string-empty-p (file-name-nondirectory name))))))
+    ;; Inserted directory name must be absolute, but keep in
+    ;; mind it may be replaced in some instances like in
+    ;; `dired-build-subdir-alist'.
+    (insert dir-indent name ":\n")
+    (when hideable-location
+      (put-text-property
+       dir-name-point
+       (+ dir-name-point
+	  (length (file-name-directory name)))
+       'invisible 'dired-hide-details-absolute-location))))
 
 (defun dired-readin-insert ()
   ;; Insert listing for the specified dir (and maybe file list)
@@ -1635,6 +1652,8 @@ wildcards, erases the buffer, and builds the subdir-alist anew
 	    file-list nil))
     (setq dir (expand-file-name dir))
     (cond
+     ((and (consp dired-directory) (not file-list))
+      (dired--readin-insert-dirname dir))
      ((and (equal "" (file-name-nondirectory dir))
            (not file-list))
       ;; If we are reading a whole single directory...
@@ -1930,25 +1949,10 @@ see `dired-use-ls-dired' for more details.")
 	  (when (and (or hdr wildcard)
 		     (not (and (looking-at "^  \\(.*\\):$")
 			       (file-name-absolute-p (match-string 1)))))
-            (let* ((dir-indent "  ")
-                   (dir-name (or (car-safe dir-wildcard)
-                                 (directory-file-name
-                                  (file-name-directory dir))))
-                   (dir-name-point (+ (point) (length dir-indent)))
-                   (hideable-location
-                    (and dired-hide-details-hide-absolute-location
-                         (not (string-empty-p (file-name-nondirectory
-                                               dir-name))))))
-	      ;; Inserted directory name must be absolute, but keep in
-              ;; mind it may be replaced in some instances like in
-              ;; `dired-build-subdir-alist'.
-              (insert dir-indent dir-name ":\n")
-              (when hideable-location
-                (put-text-property
-                 dir-name-point
-                 (+ dir-name-point
-                    (length (file-name-directory dir-name)))
-                 'invisible 'dired-hide-details-absolute-location)))
+	    (dired--readin-insert-dirname
+	     (or (car-safe dir-wildcard)
+		 (directory-file-name
+		  (file-name-directory dir))))
 	    (setq content-point (point)))
 	  (when wildcard
 	    ;; Insert "wildcard" line where "total" line would be for a full dir.
