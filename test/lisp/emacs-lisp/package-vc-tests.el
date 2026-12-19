@@ -2,7 +2,7 @@
 
 ;; Copyright (C) 2025-2026 Free Software Foundation, Inc.
 
-;; Author: Przemsyław Kryger <pkryger@gmail.com>
+;; Author: Przemysław Kryger <pkryger@gmail.com>
 ;; Maintainer: Philip Kaludercic <philipk@posteo.net>
 ;; Keywords: package
 
