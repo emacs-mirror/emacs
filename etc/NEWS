@@ -770,8 +770,10 @@ older '(HIGH LOW USEC PSEC)' form.
 * Lisp Changes in Emacs 32.1
 
 +++
-** '\=' regexp operator now always has a defined meaning.
-When matching against a string it now matches the beginning of the search.
+** '\=' regexp operator now has a defined meaning for strings.
+When matching against a string it now matches an empty string at the
+beginning of the search, e.g., at the string position defined by the
+START argument of 'string-match'.
 
 ---
 ** The regexp engine now matches in linear time.
