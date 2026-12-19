@@ -126,33 +126,26 @@ translation is found for PATTERN."
         (brace-level 0)
         ;; List of strings of resulting regexp, in reverse order.
         (result ())
-        (is-escaped nil)
         (matching-braces (= (editorconfig-fnmatch--match-num
                              editorconfig-fnmatch--left-brace-regexp
                              pattern)
                             (editorconfig-fnmatch--match-num
                              editorconfig-fnmatch--right-brace-regexp
-                             pattern)))
-
-        current-char)
+                             pattern))))
 
     (while (< index length)
-      (if (and (not is-escaped)
-               (string-match "[^\\*?[{},/]+"
+      (if (and (string-match "[^\\*?[{},/]+"
                              ;;(string-match "[^]\\*?[{},/\\-]+" "?.a")
                              pattern
                              index)
                (eq index (match-beginning 0)))
           (progn
             (push (regexp-quote (match-string 0 pattern)) result)
-            (setq index (match-end 0)
-                  is-escaped nil))
-
-        (setq current-char (aref pattern index)
-              index (1+ index))
+            (setq index (match-end 0)))
 
         (push
-         (cl-case current-char
+         (pcase (prog1 (aref pattern index)
+                  (setq index (1+ index)))
            (?*
             (let ((pos index))
               (if (and (< pos length)
@@ -189,7 +182,8 @@ translation is found for PATTERN."
 
            (?\{
             (let ((pos index)
-                  (has-comma nil))
+                  (has-comma nil)
+                  (is-escaped nil))
               (while (and (or (and (< pos length)
                                    (not (= (aref pattern pos) ?})))
                               is-escaped)
@@ -214,9 +208,8 @@ translation is found for PATTERN."
                               (number-end (string-to-number
                                            (match-string 2 pattern-sub))))
                           (regexp-opt
-                           (mapcar #'number-to-string
-                                   (cl-loop for i from number-start to number-end
-                                            collect i))))
+                           (cl-loop for i from number-start to number-end
+                            collect (number-to-string i))))
                       (let ((inner (editorconfig-fnmatch--do-translate
                                     pattern-sub t)))
                         (format "{%s}" inner))))
@@ -226,14 +219,10 @@ translation is found for PATTERN."
                       "\\(?:")
                   "{"))))
 
-           (?,
-            (if (and (> brace-level 0)
-                     (not is-escaped))
-                "\\|" ","))
+           (?, (if (> brace-level 0) "\\|" ","))
 
            (?\}
-            (if (and (> brace-level 0)
-                     (not is-escaped))
+            (if (> brace-level 0)
                 (progn
                   (setq brace-level (- brace-level 1))
                   "\\)")
@@ -247,11 +236,11 @@ translation is found for PATTERN."
                   "\\(?:/\\|/.*/\\)")
               "/"))
 
-           (?\\ (when is-escaped "\\\\"))
-           (t (regexp-quote (char-to-string current-char))))
-         result)
-
-        (setq is-escaped (and (= current-char ?\\) (not is-escaped)))))
+           (?\\ (prog1 (regexp-quote (if (>= index length) "\\"
+                                       (substring pattern index (1+ index))))
+                  (setq index (+ index 1))))
+           (current-char (regexp-quote (char-to-string current-char))))
+         result)))
     (unless nested
       (setq result `("\\'" ,@result "\\`")))
     (apply #'concat (reverse result))))
