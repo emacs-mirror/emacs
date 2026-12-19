@@ -47,7 +47,7 @@ static mps_gen_param_s testChain[genCOUNT] = {
 
 static mps_ap_t ap;
 static mps_addr_t exactRoots[exactRootsCOUNT];
-static size_t alloc_bytes;
+static volatile size_t alloc_bytes;
 
 /* Make a single Dylan object */
 

@@ -18,7 +18,7 @@ SRCID(abqtest, "$Id$");
 
 static mps_pool_t pool;
 static ABQStruct abq; /* the ABQ which we will use */
-static Size abqSize; /* the size of the current ABQ */
+static volatile Size abqSize; /* the size of the current ABQ */
 
 #define ABQ_SIZE 10
 #define TEST_ITER 10000
