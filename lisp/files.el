@@ -3590,23 +3590,29 @@ If CASE-INSENSITIVE, the file system of file NAME is case-insensitive."
                 (if case-insensitive
                     ;; Filesystem is case-insensitive.
                     (let ((case-fold-search t))
-                      (assoc-default name alist 'string-match))
+                      (assoc-default name alist #'string-match))
                   ;; Filesystem is case-sensitive.
                   (or
                    ;; First match case-sensitively.
                    (let ((case-fold-search nil))
-                     (assoc-default name alist 'string-match))
+                     (assoc-default name alist #'string-match))
                    ;; Fallback to case-insensitive match.
                    (and auto-mode-case-fold
                         (let ((case-fold-search t))
-                         (assoc-default name alist 'string-match)))))))
+                          (assoc-default name alist #'string-match)))))))
           (when newmode
             (let* ((mode-t ;; Is it a (REGEXP MODE NON-NIL) entry?
                     (and (not (functionp newmode))
                          (consp newmode) (cadr newmode)))
-                   (mode (if (null mode-t) newmode
-                           (setq name (substring name 0 (match-beginning 0)))
-                           (car newmode))))
+                   (mode
+                    (if (null mode-t) newmode
+                      (if (< (match-beginning 0) (length name))
+                          (setq name (substring name 0 (match-beginning 0)))
+                        (message
+                         "Ignoring NON-NIL because of 0-length match for: %S"
+                         newmode)
+                        (setq mode-t nil))
+                      (car newmode))))
               (when mode
                 (if (and dir-local
                          (not (set-auto-mode--dir-local-valid-p mode)))
@@ -3718,7 +3724,7 @@ we don't actually set it to the same mode the buffer already has."
 	     (setq done (or res done)))))
        done)
      ;; Check for auto-mode-alist entry in dir-locals.
-     (with-demoted-errors "Directory-local variables error: %s"
+     (with-demoted-errors "Directory-local variables error: %S"
        ;; Note this is a no-op if enable-local-variables is nil.
        ;; We don't use `hack-dir-local-get-variables-functions' here, because
        ;; modes are specific to Emacs.
@@ -4367,7 +4373,7 @@ all the specified local variables, but ignores any settings of \"mode:\"."
 	  ;; Note this is a no-op if enable-local-variables is nil.
 	  (hack-connection-local-variables
            (connection-local-criteria-for-default-directory))))
-      (with-demoted-errors "Directory-local variables error: %s"
+      (with-demoted-errors "Directory-local variables error: %S"
 	;; Note this is a no-op if enable-local-variables is nil.
 	(hack-dir-local-variables))
       (let ((result (append (hack-local-variables--find-variables handle-mode)

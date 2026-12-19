@@ -2789,7 +2789,7 @@ running their FOO-mode-hook."
     (setq delayed-mode-hooks nil)
     (apply #'run-hooks (cons 'change-major-mode-after-body-hook hooks))
     (if (buffer-file-name)
-        (with-demoted-errors "File local-variables error: %s"
+        (with-demoted-errors "File-local variables error: %S"
           (hack-local-variables 'no-mode)))
     (run-hooks 'after-change-major-mode-hook)
     (dolist (fun (prog1 (nreverse delayed-after-hook-functions)
