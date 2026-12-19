@@ -4579,7 +4579,7 @@ ring.  */)
   unsigned char *start1_addr, *start2_addr, *temp;
 
   INTERVAL cur_intv, tmp_interval1, tmp_interval2;
-  INTERVAL tmp_interval_mid, tmp_interval3;
+  INTERVAL tmp_interval_mid = NULL, tmp_interval3;
 
   validate_region (&startr1, &endr1);
   validate_region (&startr2, &endr2);
