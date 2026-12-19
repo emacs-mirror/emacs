@@ -124,7 +124,6 @@ translation is found for PATTERN."
   (let ((index 0)
         (length (length pattern))
         (brace-level 0)
-        (in-brackets nil)
         ;; List of strings of resulting regexp, in reverse order.
         (result ())
         (is-escaped nil)
@@ -139,7 +138,7 @@ translation is found for PATTERN."
 
     (while (< index length)
       (if (and (not is-escaped)
-               (string-match "[^]\\*?[{},/]+"
+               (string-match "[^\\*?[{},/]+"
                              ;;(string-match "[^]\\*?[{},/\\-]+" "?.a")
                              pattern
                              index)
@@ -166,36 +165,27 @@ translation is found for PATTERN."
            (?? "[^/]")
 
            (?\[
-            (if in-brackets
-                "\\["
-              (if (= (aref pattern index) ?/)
-                  ;; Slash after an half-open bracket
-                  (progn
-                    (setq index (+ index 1))
-                    "\\[/")
-                (let ((pos index)
-                      (has-slash nil))
-                  (while (and (< pos length)
-                              (not (= (aref pattern pos) ?\]))
-                              (not has-slash))
-                    (if (and (= (aref pattern pos) ?/)
-                             (not (= (aref pattern (- pos 1)) ?\\)))
-                        (setq has-slash t)
-                      (setq pos (1+ pos))))
-                  (if has-slash
-                      (let ((content (substring pattern index (1+ pos))))
-                        (setq index (+ pos 2))
-                        (concat "\\[" content "\\]"))
-                    (setq in-brackets t)
-                    (if (and (< index length)
-                             (memq (aref pattern index)
-                                   '(?! ?^)))
-                        (progn
-                          (setq index (1+ index))
-                          "[^")
-                      "["))))))
-
-           (?\] (setq in-brackets nil) "]")
+            (let ((pos index)
+                  (end nil))
+              (while (and (< pos length) (not end))
+                (pcase (aref pattern pos)
+                  (?/  (setq end ?/))
+                  (?\] (setq end ?\] pos (1+ pos)))
+                  (?\\ (setq pos (+ 2 pos)))
+                  (_   (setq pos (1+ pos)))))
+              (if (not (eq end ?\]))
+                  "\\[" ;; Not a char-range.
+                (prog1
+                    ;; FIXME: We probably need to adjust handling of special
+                    ;; chars like ], \, and - since it's unlikely they should
+                    ;; have exactly the same meaning as in ELisp regexps, but
+                    ;; the spec is unclear, so let's mostly preserve the old
+                    ;; behavior for now.
+                    (concat "["
+                            (if (not (memq (aref pattern index) '(?! ?^)))
+                                (substring pattern index pos)
+                              (concat "^" (substring pattern (1+ index) pos))))
+                  (setq index pos)))))
 
            (?\{
             (let ((pos index)

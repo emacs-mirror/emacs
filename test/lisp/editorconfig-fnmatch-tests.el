@@ -22,22 +22,30 @@
 (require 'editorconfig-fnmatch)
 
 (ert-deftest editorconfig-fnmatch ()
-  (pcase-dolist (`(,file ,re ,res)
-                 '(("ab[c/]e" "ab[c/]e"  t)
-                   ;; ("ab[c/d]e" "ab[c/d]e" t)
-                   ("a\\d"    "a\\\\d"   t)
-                   ;; ("a*d"     "a[*]d"    t)
-                   ;; ("a*d"     "a\\*d"    t)
-                   ("a\\d"    "a\\\\d"   t)
-                   ("abcd"    "a[*]d"    nil)
-                   ;; ("abcd"    "a\\*d"    nil)
-                   ("abcd"    "abc[a-c]" nil)
-                   ("abca"    "abc[a-c]" t)
-                   ;; ("abc-" "abc[a-c]" FIXME: nil or t?
-                   ;; ("abcb" "abc[a-c]" FIXME: nil or t?
+  (pcase-dolist (`(,glob ,file ,res)
+                 '(("ab[c/]e"       "ab[c/]e"  t)
+                   ("ab[c/d]e"      "ab[c/d]e" t)
+                   ("ab[c/d]e"      "abce"     nil)
+                   ("ab[cd]e"       "abce"     t)
+                   ;; The spec isn't clear about / in char sets, but the code
+                   ;; seemed clear that a / can't appear unless escaped.
+                   ("ab[c\\\\/d]e"  "ab[c\\/d]e" t)
+                   ("ab[c\\/d]e"    "ab[c\\/d]e" nil)
+                   ;; ("ab[c\\/d]e" "abce" FIXME: t?)
+                   ;; ("ab[c\\/d]e" "ab/e" FIXME: t?)
+                   ("a\\\\d"        "a\\d"   t)
+                   ("a[*]d"         "a*d"    t)
+                   ;; ("a\\*d"      "a*d"    t)
+                   ("a\\\\d"        "a\\d"   t)
+                   ("a[*]d"         "abcd"   nil)
+                   ;; ("a\\*d"      "abcd"   nil)
+                   ("abc[a-c]"      "abcd"   nil)
+                   ("abc[a-c]"      "abca"   t)
+                   ;; ("abc[a-c]"   "abc-" FIXME: nil or t?
+                   ;; ("abc[a-c]"   "abcb" FIXME: nil or t?
                    ))
     (if res
-        (should (editorconfig-fnmatch-p file re))
-      (should-not (editorconfig-fnmatch-p file re)))))
+        (should (editorconfig-fnmatch-p file glob))
+      (should-not (editorconfig-fnmatch-p file glob)))))
 
 ;;; editorconfig-fnmatch-tests.el ends here
