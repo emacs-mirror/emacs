@@ -5447,10 +5447,9 @@ if test "${with_mps}" != "no"; then
     debug) MPS_CONFIG=-DCONFIG_VAR_COOL ;;
     *) AC_MSG_ERROR([Invalid value for --with-mps: ${with_mps}]).
   esac
-  # Force -fno-omit-frame-pointer to avoid register scanning bug:
-  # https://github.com/Ravenbrook/mps/pull/38
-  MPS_CFLAGS="-fno-omit-frame-pointer"
-
+  # We used MPS_CFLAGS=-fno-omit-frame-pointer to work around a bug.
+  # Currently we don't need anything special.
+  MPS_CFLAGS=
   AC_CONFIG_SUBDIRS([mps])
 fi
 
