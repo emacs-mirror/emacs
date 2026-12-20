@@ -13,23 +13,7 @@
 
 #include "mpm.h"
 
-
-/* StackContext -- some of the mutator's state
- *
- * The jumpBuffer is used to capture most of the mutator's state on
- * entry to the MPS, but can't capture it all.  See
- * <design/stack-scan#.sol.setjmp.scan>.
- */
-
-#include <setjmp.h>
-
-typedef struct StackContextStruct {
-  union {
-    jmp_buf jumpBuffer;
-    Word w;			/* ensure word alignment */
-  } u;
-} StackContextStruct;
-
+typedef struct StackContextStruct StackContextStruct;
 
 /* StackHot -- capture a hot stack pointer
  *
@@ -62,6 +46,45 @@ void StackHot(void **stackOut);
 
 /* STACK_CONTEXT_SAVE -- save the callee-saves and stack pointer */
 
+#if defined(MPS_OS_LI) && defined(MPS_ARCH_I6)
+
+/* We can't use setjmp because it mangles the RBP register:
+   <https://sourceware.org/git/?p=glibc.git;a=blob_plain;f=sysdeps/x86_64/setjmp.S>
+ */
+
+struct StackContextStruct {
+  Word calleeSave[6];
+};
+
+#define STACK_CONTEXT_SAVE_2(sc)                                \
+  BEGIN                                                         \
+    Word *_save = (sc)->calleeSave;                             \
+    __asm__ volatile ("mov %%rbp, %0" : "=m" (_save[0]));       \
+    __asm__ volatile ("mov %%rbx, %0" : "=m" (_save[1]));       \
+    __asm__ volatile ("mov %%r12, %0" : "=m" (_save[2]));       \
+    __asm__ volatile ("mov %%r13, %0" : "=m" (_save[3]));       \
+    __asm__ volatile ("mov %%r14, %0" : "=m" (_save[4]));       \
+    __asm__ volatile ("mov %%r15, %0" : "=m" (_save[5]));       \
+  END
+
+#else /* jmp_buf platforms */
+
+/* StackContext -- some of the mutator's state
+ *
+ * The jumpBuffer is used to capture most of the mutator's state on
+ * entry to the MPS, but can't capture it all.  See
+ * <design/stack-scan#.sol.setjmp.scan>.
+ */
+
+#include <setjmp.h>
+
+struct StackContextStruct {
+  union {
+    jmp_buf jumpBuffer;
+    Word w;			/* ensure word alignment */
+  } u;
+};
+
 #if defined(MPS_OS_XC)
 
 /* We call _setjmp rather than setjmp because we can be confident what
@@ -77,7 +100,9 @@ void StackHot(void **stackOut);
 
 #define STACK_CONTEXT_SAVE_2(sc) ((void)setjmp((sc)->u.jumpBuffer))
 
-#endif /* platform defines */
+#endif /* jmp_buf platforms */
+
+#endif /* platform specific code */
 
 #define STACK_CONTEXT_SAVE(sc) \
   BEGIN \

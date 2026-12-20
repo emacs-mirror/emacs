@@ -14,11 +14,6 @@
  * split it out to a separate file, scstest-opt.c, for which we set
  * special compilation options in comm.gmk.
  *
- * .fail.lii6gc: The hot variety currently fails because glibc's setjump
- * tries to hide the frame pointer by xoring it with the %fs register.
- * This can be worked around by compiling with:
- *
- *   make -f lii6gc.gmp CFLAGSOPT='-O2 -g -fno-omit-frame-pointer'
  */
 
 #include "testlib.h"
