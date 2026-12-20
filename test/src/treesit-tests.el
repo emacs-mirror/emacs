@@ -731,17 +731,23 @@ BODY is the test body."
   "Tests for query API."
   (skip-unless (treesit-language-available-p 'json))
   (with-temp-buffer
-    (insert "[1,2,{\"name\": \"Bob\"},3]")
-    (treesit-parser-create 'json)
+    (set-buffer-multibyte t)
+    (insert "[\"\x10000\",1,2,{\"name\": \"Bob\"},3]")
+    (let ((parser (treesit-parser-create 'json)))
 
-    ;; Test marker.
-    (let* ((beg (point-min-marker))
-           (end (point-max-marker))
-           (res (treesit-query-capture 'json '((number) @num) beg end)))
-      (should (equal (length res) 3)))
+      ;; Test marker.
+      (let* ((beg (point-min-marker))
+             (end (point-max-marker))
+             (res (treesit-query-capture 'json '((number) @num) beg end)))
+        (should (equal (length res) 3)))
 
-    ;; Test out-of-range.
-    (should-error (treesit-query-capture 'json '((number) @num) -1 1))))
+      ;; Test out-of-range.
+      (should-error (treesit-query-capture 'json '((number) @num) -1 1))
+
+      ;; Test byte position calculation.
+      (with-temp-buffer
+        (insert "[1,2]")
+        (should (treesit-query-capture parser '("\"" @q) 4 5))))))
 
 ;;; Narrow
 
