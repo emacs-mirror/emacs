@@ -25,6 +25,7 @@
 ;;; Code:
 
 (require 'term/kitty-kbd-proto)
+(eval-when-compile (require 'cl-lib))
 
 (defgroup xterm nil
   "XTerm support."
@@ -37,6 +38,7 @@
   '(set (const :tag "modifyOtherKeys support" modifyOtherKeys)
         (const :tag "Kitty Keyboard Protocol support" kittyKeyboardProtocol)
         (const :tag "report background" reportBackground)
+        (const :tag "report palette" reportPalette)
         (const :tag "get X selection" getSelection)
         (const :tag "set X selection" setSelection)))
 
@@ -50,6 +52,7 @@ The relevant features are:
   modifyOtherKeys  -- if supported, more key bindings work (e.g., \"\\C-,\")
   kittyKeyboardProtocol  -- if supported, even more key bindings work
   reportBackground -- if supported, Xterm reports its background color
+  reportPalette    -- if supported, Xterm reports its palette colors
   getSelection     -- if supported, Xterm yanks text from the X selection
   setSelection     -- if supported, Xterm saves killed text to the X selection
 
@@ -776,27 +779,79 @@ Return the pasted text as a string."
     ("brightwhite"   15 (255 255 255)))	; white
   "Names of 16 standard xterm/aixterm colors, their numbers, and RGB values.")
 
+(defconst xterm--rgb-regexp
+  "\\(?:\\([0-9]+\\);\\)?rgb:\\([a-f0-9]+\\)/\\([a-f0-9]+\\)/\\([a-f0-9]+\\)")
+
 (defun xterm--report-background-handler ()
   ;; The reply should be: \e ] 11 ; rgb: NUMBER1 / NUMBER2 / NUMBER3 \e \\
   (let ((str (xterm--read-string ?\e ?\\)))
-    (when (string-match
-           "rgb:\\([a-f0-9]+\\)/\\([a-f0-9]+\\)/\\([a-f0-9]+\\)" str)
+    (when (string-match xterm--rgb-regexp str)
       (set-terminal-parameter
        nil 'xterm--background-color
-       (list (string-to-number (match-string 1 str) 16)
-             (string-to-number (match-string 2 str) 16)
-             (string-to-number (match-string 3 str) 16))))))
+       (list (string-to-number (match-string 2 str) 16)
+             (string-to-number (match-string 3 str) 16)
+             (string-to-number (match-string 4 str) 16))))))
 
 (defun xterm--report-foreground-handler ()
-  ;; The reply is similar to in `xterm--report-background-handler'.
+  ;; The reply is similar to that in `xterm--report-background-handler'.
   (let ((str (xterm--read-string ?\e ?\\)))
-    (when (string-match
-           "rgb:\\([a-f0-9]+\\)/\\([a-f0-9]+\\)/\\([a-f0-9]+\\)" str)
+    (when (string-match xterm--rgb-regexp str)
       (set-terminal-parameter
        nil 'xterm--foreground-color
-       (list (string-to-number (match-string 1 str) 16)
-             (string-to-number (match-string 2 str) 16)
-             (string-to-number (match-string 3 str) 16))))))
+       (list (string-to-number (match-string 2 str) 16)
+             (string-to-number (match-string 3 str) 16)
+             (string-to-number (match-string 4 str) 16))))))
+
+(eval-and-compile (defconst xterm--osc4-leader "\e]4;"))
+
+(defun xterm--query-palette ()
+  "Send OSC 4 queries for the terminal's palette colors and handle replies."
+  ;; Replies are similar to the one in `xterm--report-background-handler'.
+  (let ((ncolors (min (display-color-cells) 16)))
+    (when (plusp ncolors)
+      (cl-labels
+          ((read-and-define-color ()
+             ;; If any of these tests fail we don't push anything back
+             ;; because we read garbage, and we don't break the (outer)
+             ;; loop because even after an invalid OSC 4 reply the
+             ;; terminal will probably send more OSC 4 replies, and we
+             ;; don't want those to end up in the buffer.
+             (when-let* ((str (xterm--read-string ?\e ?\\))
+                         (_ (string-match xterm--rgb-regexp str))
+                         (n (match-string 1 str))
+                         (n (string-to-number n))
+                         (_ (> ncolors n -1)))
+               (tty-color-define
+                (car (nth n xterm-standard-colors))
+                n
+                (list (string-to-number (match-string 2 str) 16)
+                      (string-to-number (match-string 3 str) 16)
+                      (string-to-number (match-string 4 str) 16)))))
+           (read-replies ()
+             (read-and-define-color)
+             (catch 'done
+               (dotimes (_ (1- ncolors))
+                 (let ((want (eval-when-compile
+                               (string-to-list xterm--osc4-leader)))
+                       push-back)
+                   (dotimes (_ (eval-when-compile
+                                 (length xterm--osc4-leader)))
+                     (let ((evt (xterm--read-event-for-query)))
+                       (unless (and evt
+                                    (progn (push evt push-back)
+                                           (eq evt (pop want))))
+                         (setq unread-command-events
+                               ;; Our good friend `cl-nreconc',
+                               ;; if we weren't pseudo-preloaded.
+                               (nconc (nreverse push-back)
+                                      unread-command-events))
+                         (throw 'done nil)))))
+                 (read-and-define-color)))
+             (clear-face-cache)))
+        (xterm--query (cl-loop for n below ncolors
+                               concat (format "%s%d;?\e\\"
+                                              xterm--osc4-leader n))
+                      `((,xterm--osc4-leader . ,#'read-replies)))))))
 
 (defun xterm--version-handler ()
   ;; The reply should be: \e [ > NUMBER1 ; NUMBER2 ; NUMBER3 c
@@ -819,11 +874,14 @@ Return the pasted text as a string."
           ;; Gnome terminal 3.22.2 reports 1;4601;0 and *does* support
           ;; background color querying (Bug#29716).
           ;; Gnome terminal 3.38.0 reports 65;6200;1.
+          ;; Gnome terminal has supported palette querying for longer
+          ;; than it has supported fg and bg color querying.
           (when (> version 4000)
             (xterm--query "\e]11;?\e\\"
                           '(("\e]11;" . xterm--report-background-handler)))
             (xterm--query "\e]10;?\e\\"
-                          '(("\e]10;" . xterm--report-foreground-handler))))
+                          '(("\e]10;" . xterm--report-foreground-handler)))
+            (xterm--query-palette))
           (setq version 200))
         (when (equal (match-string 1 str) "83")
           ;; `screen' (which returns 83;40003;0) seems to also lack support for
@@ -833,12 +891,13 @@ Return the pasted text as a string."
           ;; to a fixed value, rather than using the dynamic checking.
           (setq version 200))
         ;; If version is 242 or higher, assume we can query the
-        ;; foreground and background colors.
+        ;; foreground, background and palette colors.
         ;;
-        ;; Xterm itself has supported these queries since version #94,
-        ;; but we may be querying an Xterm-compatible terminal, instead.
-        ;; Indeed, most terminals used with Emacs are Xterm-compatible
-        ;; but not Xterm itself.
+        ;; Xterm itself has supported these queries since version #94
+        ;; for foreground and background colors and version #112 for
+        ;; palette colors.  However, we may be querying an
+        ;; Xterm-compatible terminal, instead.  Indeed, most terminals
+        ;; used with Emacs are Xterm-compatible but not Xterm itself.
         ;; According to Vim's term.c, there are some terminals that
         ;; reply 242>VERSION>94 and some of these may support the
         ;; queries.  So this choice of 242 means we are potentially not
@@ -851,7 +910,8 @@ Return the pasted text as a string."
           (xterm--query "\e]11;?\e\\"
                         '(("\e]11;" . xterm--report-background-handler)))
           (xterm--query "\e]10;?\e\\"
-                        '(("\e]10;" . xterm--report-foreground-handler))))
+                        '(("\e]10;" . xterm--report-foreground-handler)))
+          (xterm--query-palette))
 
         ;; If version is 216 (the version when modifyOtherKeys was
         ;; introduced) or higher, initialize the
@@ -1049,6 +1109,8 @@ We run the first FUNCTION whose STRING matches the input events."
                     '(("\e]11;" . xterm--report-background-handler)))
       (xterm--query "\e]10;?\e\\"
                     '(("\e]10;" . xterm--report-foreground-handler))))
+    (when (memq 'reportPalette xterm-extra-capabilities)
+      (xterm--query-palette))
 
     (cond ((and tty-use-kitty-kbd-proto
                 (memq 'kittyKeyboardProtocol xterm-extra-capabilities))
