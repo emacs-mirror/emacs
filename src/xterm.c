@@ -24733,7 +24733,9 @@ handle_one_xevent (struct x_display_info *dpyinfo,
 						 * ++dpyinfo->num_devices);
 #ifdef HAVE_MPS
 			      dpyinfo->devices =
-				igc_realloc_ambig (dpyinfo->devices, new_size);
+				igc_realloc_ambig (dpyinfo->devices,
+						   new_size,
+						   "xi_device_t[]");
 #else
 			      dpyinfo->devices =
 				xrealloc (dpyinfo->devices, new_size);
