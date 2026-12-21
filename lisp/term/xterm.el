@@ -838,10 +838,11 @@ Return the pasted text as a string."
         ;; Xterm itself has supported these queries since version #94,
         ;; but we may be querying an Xterm-compatible terminal, instead.
         ;; Indeed, most terminals used with Emacs are Xterm-compatible
-        ;; but not Xterm itself.  According to Vim's term.c, there are
-        ;; some terminals that support the query for 242>VERSION>94.
-        ;; So this choice of 242 means we are potentially not querying
-        ;; on a terminal that would indeed support it.
+        ;; but not Xterm itself.
+        ;; According to Vim's term.c, there are some terminals that
+        ;; reply 242>VERSION>94 and some of these may support the
+        ;; queries.  So this choice of 242 means we are potentially not
+        ;; querying on a terminal that would indeed support it.
         ;;
         ;; Since we haven't had bug reports saying that using 242 here
         ;; is a practical problem for someone, and since lowering it
