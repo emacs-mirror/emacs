@@ -2953,7 +2953,9 @@ merge_face_ref (struct window *w,
 		}
 	      else if (EQ (keyword, QCfont))
 		{
-		  if (FONTP (value))
+		  if (FONTP (value)
+		      /* Font must be open.  */
+		      && !NILP (AREF (value, FONT_TYPE_INDEX)))
 		    to[LFACE_FONT_INDEX] = value;
 		  else
 		    err = true;
