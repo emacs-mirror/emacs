@@ -3960,37 +3960,40 @@ igc_park_arena (void)
   return count;
 }
 
+typedef igc_root_list *(*root_create_fn) (struct igc *gc, void *start,
+					  void *end,
+					  const char *label);
+
+static void *
+igc_zalloc (size_t size, root_create_fn create_root,
+	    const char *label)
+{
+  void *p = xzalloc (size);
+  create_root (global_igc, p, (char *) p + size, label);
+  return p;
+}
+
 Lisp_Object *
 igc_xalloc_lisp (size_t n, const char *label)
 {
-  size_t size = n * sizeof (Lisp_Object);
-  void *p = xzalloc (size);
-  root_create_exact (global_igc, p, (char *) p + size, scan_exact, label);
-  return p;
+  static_assert (NIL_IS_ZERO);
+  return igc_zalloc (n * sizeof (Lisp_Object), root_create_lisp,
+		     label);
 }
 
 void *
 igc_xalloc_raw (size_t n, const char *label)
 {
-  size_t size = n * sizeof (void *);
-  void *p = xzalloc (size);
-  root_create_exact (global_igc, p, (char *) p + size, scan_ptr_exact,
-		     label);
-  return p;
+  return igc_zalloc (n * sizeof (void *), root_create_raw, label);
 }
 
 void *
 igc_xzalloc_ambig (size_t size, const char *label)
 {
-  /* Can't make a root that has zero length.  Want one to be able to
-     detect calling igc_xfree on something not having a root.  */
-  if (size == 0)
-    size = IGC_ALIGN_DFLT;
-  size = ROUNDUP (size, IGC_ALIGN_DFLT);
-  void *p = xzalloc (size);
-  void *end = (char *) p + size;
-  root_create_ambig (global_igc, p, end, label);
-  return p;
+  if (size == 0)		/* save_current_matrix wants this */
+    size = sizeof (mps_word_t);
+
+  return igc_zalloc (size, root_create_ambig, label);
 }
 
 void *
@@ -4021,10 +4024,6 @@ igc_xfree (void *p)
   igc_destroy_root_with_start (p);
   xfree (p);
 }
-
-typedef igc_root_list *(*root_create_fn) (struct igc *gc, void *start,
-					  void *end,
-					  const char *label);
 
 static void *
 igc_xpalloc (void *old_pa, ptrdiff_t *nitems,
