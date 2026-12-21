@@ -508,7 +508,8 @@ hold_event (struct input_event *event)
       size_t nbytes = hold_event_q.cap * sizeof *event;
       /* Never freed. */
 #ifdef HAVE_MPS
-      hold_event_q.q = igc_realloc_ambig (hold_event_q.q, nbytes);
+      hold_event_q.q = igc_realloc_ambig (hold_event_q.q, nbytes,
+					  "hold_event_q");
 #else
       hold_event_q.q = xrealloc (hold_event_q.q, nbytes);
 #endif
