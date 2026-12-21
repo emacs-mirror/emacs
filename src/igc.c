@@ -3994,47 +3994,24 @@ igc_xzalloc_ambig (size_t size, const char *label)
 }
 
 void *
-igc_realloc_ambig (void *block, size_t size)
+igc_realloc_ambig (void *block, size_t size, const char *label)
 {
   if (block == NULL)
-    return igc_xzalloc_ambig (size, __func__);
+    return igc_xzalloc_ambig (size, label);
 
-  void *p = xzalloc (size);
+  if (size == 0)
+    emacs_abort ();		/* not yet implemented */
+
   struct igc *gc = global_igc;
-  struct igc_root_list *r = root_find (block);
-  igc_assert (r);
-  eassume (r != NULL);
-
-  /* Work around GCC bug 125471.  */
-  #if GNUC_PREREQ (14, 0, 0)
-   #pragma GCC diagnostic push
-   #pragma GCC diagnostic ignored "-Wnull-dereference"
-  #endif
-  ptrdiff_t old_size = (char *) r->d.end - (char *) r->d.start;
-  #if GNUC_PREREQ (14, 0, 0)
-   #pragma GCC diagnostic pop
-  #endif
-
-  ptrdiff_t min_size = min (old_size, size);
-  root_create_ambig (gc, p, (char *) p + size, "realloc-ambig");
-  mps_word_t *old_pw = block;
-  mps_word_t *new_pw = p;
-  for (ptrdiff_t i = 0; i < min_size / sizeof (mps_word_t); i++)
-    {
-      /* This is volatile so it's on the stack, where MPS sees it and it
-	 pins its references.  Omitting the "volatile" would mean the
-	 compiler might optimize it away, keeping only the heap copy.  */
-      volatile mps_word_t word = old_pw[i];
-      eassert (memcmp ((void *) &word, old_pw + i, sizeof word) == 0);
-      new_pw[i] = word;
-    }
-  memcpy (new_pw + (min_size / sizeof (mps_word_t)),
-	  old_pw + (min_size / sizeof (mps_word_t)),
-	  min_size % sizeof (mps_word_t));
-  igc_xfree (block);
-  return p;
+  void *block2;
+  IGC_WITH_CLAMPED (gc)
+  {
+    igc_destroy_root_with_start (block);
+    block2 = xrealloc (block, size);
+    root_create_ambig (gc, block2, (char *) block2 + size, label);
+  }
+  return block2;
 }
-
 
 void
 igc_xfree (void *p)
