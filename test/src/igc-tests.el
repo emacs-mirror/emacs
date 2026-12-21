@@ -457,4 +457,11 @@ exited abnormally with code 255$"))))))
     (should finalizer1-called)
     (should (not finalizer2-called))))
 
+;; This tests SAFE_ALLOCA in base64_encode_string_1 with a size that is
+;; not a multiple of word size.
+(ert-deftest igc-tests-base64-encode ()
+  (dotimes (i 16)
+    (let* ((string (make-string (+ (* 1024 64) i) ?a)))
+      (ignore (base64-encode-string string)))))
+
 ;;; igc-tests.el ends here.

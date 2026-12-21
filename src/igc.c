@@ -3993,6 +3993,9 @@ igc_xzalloc_ambig (size_t size, const char *label)
   if (size == 0)		/* save_current_matrix wants this */
     size = sizeof (mps_word_t);
 
+  /* currently needed for SAFE_ALLOCA */
+  size = ROUNDUP (size, sizeof (mps_word_t));
+
   return igc_zalloc (size, root_create_ambig, label);
 }
 
