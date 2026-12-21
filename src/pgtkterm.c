@@ -318,7 +318,9 @@ evq_enqueue (union buffered_input_event *ev)
     {
       evq->cap += evq->cap / 2;
 #ifdef HAVE_MPS
-      evq->q = igc_realloc_ambig (evq->q, sizeof *evq->q * evq->cap);
+      evq->q = igc_realloc_ambig (evq->q,
+				  sizeof *evq->q * evq->cap,
+				  "buffered_input_event");
 #else
       evq->q = xrealloc (evq->q, sizeof *evq->q * evq->cap);
 #endif
