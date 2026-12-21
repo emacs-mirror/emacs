@@ -832,9 +832,20 @@ Return the pasted text as a string."
           ;; since term/screen.el now binds xterm-extra-capabilities
           ;; to a fixed value, rather than using the dynamic checking.
           (setq version 200))
-        ;; If version is 242 or higher, assume the xterm supports
-        ;; reporting the background color (TODO: maybe earlier
-        ;; versions do too...)
+        ;; If version is 242 or higher, assume we can query the
+        ;; foreground and background colors.
+        ;;
+        ;; Xterm itself has supported these queries since version #94,
+        ;; but we may be querying an Xterm-compatible terminal, instead.
+        ;; Indeed, most terminals used with Emacs are Xterm-compatible
+        ;; but not Xterm itself.  According to Vim's term.c, there are
+        ;; some terminals that support the query for 242>VERSION>94.
+        ;; So this choice of 242 means we are potentially not querying
+        ;; on a terminal that would indeed support it.
+        ;;
+        ;; Since we haven't had bug reports saying that using 242 here
+        ;; is a practical problem for someone, and since lowering it
+        ;; could introduce bugs, we keep 242.
         (when (>= version 242)
           (xterm--query "\e]11;?\e\\"
                         '(("\e]11;" . xterm--report-background-handler)))
