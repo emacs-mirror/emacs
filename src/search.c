@@ -2348,11 +2348,11 @@ Leave point at the end of the replacement text.
 If optional second arg FIXEDCASE is non-nil, do not alter the case of
 the replacement text.  Otherwise, maybe capitalize the whole text, or
 maybe just word initials, based on the replaced text.  If the replaced
-text has only capital letters and has at least one multiletter word,
-convert NEWTEXT to all caps.  Otherwise if all words are capitalized
-in the replaced text, capitalize each word in NEWTEXT.  Note that
-what exactly is a word is determined by the syntax tables in effect
-in the current buffer, and the variable `case-symbols-as-words'.
+text is all upper case, convert NEWTEXT to all caps.  Otherwise if all
+words are capitalized in the replaced text, capitalize each word in
+NEWTEXT.  Note that what exactly is a word is determined by the syntax
+tables in effect in the current buffer, and the variable
+`case-symbols-as-words'.
 
 If optional third arg LITERAL is non-nil, insert NEWTEXT literally.
 Otherwise treat `\\' as special:

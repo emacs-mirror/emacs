@@ -2340,9 +2340,7 @@ the replacement text depending upon the capitalization of the text to
 be replaced.  If the original text is all upper case, this converts
 the replacement text to upper case.  If all words of the original text
 are capitalized, this capitalizes all the words of the replacement
-text.  If all the words are one-letter and they are all upper case,
-they are treated as capitalized words rather than all-upper-case
-words.
+text.
 
 If @var{literal} is non-@code{nil}, then @var{replacement} is inserted
 exactly as it is, the only alterations being case changes as needed.
