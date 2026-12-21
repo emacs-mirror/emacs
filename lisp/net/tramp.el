@@ -3955,6 +3955,8 @@ BODY is the backend specific code."
 	      ((file-symlink-p ,filename)
 	       (ignore-errors
 		 (file-exists-p (file-truename ,filename))))
+	      ((tramp-file-property-p v localname "file-attributes")
+	       (and (tramp-get-file-property v localname "file-attributes") t))
 	      (t ,@body)))))))
 
 (defmacro tramp-skeleton-file-local-copy (filename &rest body)
