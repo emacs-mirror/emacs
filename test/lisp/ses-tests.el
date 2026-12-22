@@ -93,7 +93,8 @@ This is done using low level functions, `ses-rename-cell' is not
 called but instead we use text replacement in the buffer
 previously passed in text mode."
   (ses-tests-unbind-local-vars)
-  (let ((ses-initial-size '(2 . 1)))
+  (let ((ses-initial-size '(2 . 1))
+        (trusted-content :all))
     (with-temp-buffer
       (ses-mode)
       (dolist (c '((0 0 1) (1 0 (1+ A1))))

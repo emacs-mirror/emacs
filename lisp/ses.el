@@ -568,11 +568,19 @@ the corresponding cell with name PROPERTY-NAME."
 		     (< (cdr rowcol) ses--numcols)
 		     (eq (ses-cell-symbol (car rowcol) (cdr rowcol)) sym)))))))
 
+(defun ses--simple-cell-name-p (sym)
+  "Return non-nil if SYM is a standard cell name."
+  (let ((case-fold-search nil))
+    (string-match-p "\\`[A-Z]+[0-9]+\\'" (symbol-name sym))))
+
 (defun ses--cell (sym value formula printer references)
   "Load a cell SYM from the spreadsheet file.
 Does not recompute VALUE from FORMULA, does not reprint using
 PRINTER, does not check REFERENCES.  Safety-checking for FORMULA
 and PRINTER are deferred until first use."
+  (unless (or (ses--simple-cell-name-p sym) (trusted-content-p))
+    (error "Cannot load cell with name `%s' in untrusted file %s"
+           sym buffer-file-name))
   (let ((rowcol (ses-sym-rowcol sym)))
     (ses-formula-record formula)
     (ses-printer-record printer)
@@ -796,14 +804,22 @@ Return nil if STR is not a canonical cell name."
 SYM is the symbol for that variable, ROW and COL are integers for
 row and column of the cell, with numbering starting from 0.
 
-Return nil in case of failure."
-  (unless (local-variable-p sym)
-    (make-local-variable  sym)
-    (if (let (case-fold-search) (string-match-p "\\`[A-Z]+[0-9]+\\'" (symbol-name sym)))
-	(put sym 'ses-cell (cons row col))
-      (put sym 'ses-cell :ses-named)
-      (setq ses--named-cell-hashmap (or ses--named-cell-hashmap (make-hash-table :test 'eq)))
-      (puthash sym (cons row col) ses--named-cell-hashmap))))
+Signal an error or return nil in case of failure."
+  (cond ((local-variable-p sym)
+         nil)
+        ((ses--simple-cell-name-p sym)
+         (make-local-variable sym)
+         (put sym 'ses-cell (cons row col)))
+        ((trusted-content-p)
+         (make-local-variable sym)
+         (put sym 'ses-cell :ses-named)
+         (setq ses--named-cell-hashmap
+               (or ses--named-cell-hashmap
+                   (make-hash-table :test 'eq)))
+         (puthash sym (cons row col) ses--named-cell-hashmap))
+        (t
+         (error "Cannot use cell name `%s' in untrusted file %s"
+                sym buffer-file-name))))
 
 ;; We do not delete the ses-cell properties for the cell-variables, in
 ;; case a formula that refers to this cell is in the kill-ring and is

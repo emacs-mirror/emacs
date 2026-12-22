@@ -4149,6 +4149,9 @@ the query.  */)
   if (needs_to_free_query_and_cursor)
     record_unwind_protect_ptr (treesit_query_capture_cleanup, &cleanup);
 
+  record_unwind_current_buffer ();
+  set_buffer_internal (buf);
+
   /* Set query range.  */
   if (!NILP (beg) && !NILP (end))
     {
@@ -4195,9 +4198,6 @@ the query.  */)
   Lisp_Object prev_result = result;
   Lisp_Object predicates_table = make_vector (patterns_count, Qt);
   Lisp_Object predicate_signal_data = Qnil;
-
-  record_unwind_current_buffer ();
-  set_buffer_internal (buf);
 
   while (ts_query_cursor_next_match (cursor, &match))
     {

@@ -443,7 +443,9 @@ is used in buffers that have no alternative completion configured."
       shell-command-switch
       (format "%s %s -o - %s"
               etags-regen-program (mapconcat #'identity options " ")
-              (mapconcat fun file-names " ")))))
+              (mapconcat #'shell-quote-argument
+                         (mapcar fun file-names)
+                         " ")))))
   ;; FIXME: Is there a better way to do this?
   ;; Completion table is the only remaining place where the
   ;; update is not incremental.
