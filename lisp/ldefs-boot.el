@@ -5449,7 +5449,7 @@ list.")
 
 ;;; Generated autoloads from emacs-lisp/cond-star.el
 
-(push '(cond-star 1 0) package--builtin-versions)
+(push '(cond-star 1 1) package--builtin-versions)
 (autoload 'cond* "cond-star"
 "Extended form of traditional Lisp `cond' construct.
 A `cond*' construct is a series of clauses, and a clause
@@ -34090,9 +34090,9 @@ Possibilities include `symbol', `list', `sexp', `defun', `number',
 (autoload 'bounds-of-thing-at-point "thingatpt"
 "Determine the start and end buffer locations for the THING at point.
 THING should be a symbol specifying a type of syntactic entity.
-Possibilities include `symbol', `list', `sexp', `defun', `number',
-`filename', `url', `email', `uuid', `word', `sentence', `whitespace',
-`line', and `page'.
+Possibilities include \\+`symbol', \\+`list', \\+`sexp', \\+`defun', \\+`number',
+\\+`filename', \\+`url', \\+`email', \\+`uuid', \\+`word', \\+`sentence',
+\\+`whitespace', \\+`line', and \\+`page'.
 
 See the file `thingatpt.el' for documentation on how to define a
 valid THING.
@@ -34104,9 +34104,9 @@ positions of the thing found.
 (autoload 'thing-at-point "thingatpt"
 "Return the THING at point.
 THING should be a symbol specifying a type of syntactic entity.
-Possibilities include `symbol', `list', `sexp', `defun',
-`filename', `existing-filename', `url', `email', `uuid', `word',
-`sentence', `whitespace', `line', `number', `face' and `page'.
+Possibilities include \\+`symbol', \\+`list', \\+`sexp', \\+`defun',
+\\+`filename', \\+`existing-filename', \\+`url', \\+`email', \\+`uuid', \\+`word',
+\\+`sentence', \\+`whitespace', \\+`line', \\+`number', \\+`face' and \\+`page'.
 
 When the optional argument NO-PROPERTIES is non-nil,
 strip text properties from the return value.
