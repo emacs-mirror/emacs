@@ -1,6 +1,6 @@
 ;;; igc.el --- Support functions for IGC  -*- lexical-binding: t -*-
 
-;; Copyright (C) 2024-2025 Free Software Foundation, Inc.
+;; Copyright (C) 2024-2026 Free Software Foundation, Inc.
 
 ;; Keywords: GC
 
@@ -41,10 +41,10 @@
 (defvar igc--b nil
   "IGC snapshot B.  Used for debugging.")
 (defvar igc--display-mode 'a
-  "IGC stats current snapshot, \='a or \='b.")
+  "IGC stats current snapshot, \\='a or \\='b.")
 (defvar igc--number-format 'human-readable
   "Format for displaying numbers.
-Should be either the symbol human-readable or nil.")
+Should be either the symbol `human-readable' or nil.")
 
 (defun igc--snapshot ()
   (if (eq igc--display-mode 'a)
@@ -52,7 +52,7 @@ Should be either the symbol human-readable or nil.")
     (setq igc--b (igc-info))))
 
 (defun igc-snapshot ()
-  "Take snapshot A or B depending on igc--display-mode."
+  "Take snapshot A or B depending on `igc--display-mode'."
   (interactive)
   (igc--snapshot)
   (igc-stats))
@@ -71,23 +71,22 @@ Should be either the symbol human-readable or nil.")
   (igc-stats))
 
 (defun igc-display-a ()
-  "Display IGC stats snapshot A.  See igc-stats-mode."
+  "Display IGC stats snapshot A.  See `igc-stats-mode'."
   (interactive)
   (setq igc--display-mode 'a)
   (igc-stats))
 
 (defun igc-display-b ()
-  "Display IGC stats snapshot B.  See igc-stats-mode."
+  "Display IGC stats snapshot B.  See `igc-stats-mode'."
   (interactive)
   (setq igc--display-mode 'b)
   (igc-stats))
 
 (defun igc-collect ()
   "Perform a full GC.
-This triggers an immediate garbage collection of the entire memory
-used for Lisp objects, recycling any unreachable objects whose
-memory can be freed and attempting to reduce the size of
-the memory used for objects."
+This triggers an immediate garbage collection of the entire memory used
+for Lisp objects, recycling any unreachable objects whose memory can be
+freed and attempting to reduce the size of the memory used for objects."
   (interactive)
   (let ((garbage-collection-messages t))
     (igc--collect)))
@@ -108,10 +107,11 @@ the memory used for objects."
 
 (define-derived-mode igc-stats-mode special-mode "Statistics"
   "Display memory statistics from `igc-info', about incremental GC.
-You can display two snapshots A and B containing the info from `igc-info'
-at different times.  These can be displayed either as-is, or by showing the
-difference between them.  Type \\`a' to switch to snapshot A
-and \\`b' to switch to snapshot B.  To take a snapshot, type \\`s'.
+You can display two snapshots A and B containing the info from
+`igc-info' at different times.  These can be displayed either as-is, or
+by showing the difference between them.  Type \\`a' to switch to
+snapshot A and \\`b' to switch to snapshot B.
+To take a snapshot, type \\`s'.
 To reset the current snapshot, type \\`s'.
 To display the difference between A and B, type \\`d'.
 To perform a full GC, type \\`c'.
@@ -224,13 +224,13 @@ IGC statistics:
 
 (defun igc-stats ()
   "Display memory statistics from `igc-info'.
-You can display two snapshots A and B containing the info from `igc-info'
-at different times.  These can be displayed either as-is, or by showing the
-difference between them.  \\<igc-stats-mode-map>Type \\[igc-display-a] to switch to snapshot A and \\[igc-display-b] to switch to
-snapshot B.  To take a snapshot, type \\[igc-snapshot].
-To reset the current snapshot, type \\[igc-clear].
-To display the difference between A and B, type \\[igc-display-diff].
-Type \\`g' to refresh the the difference view.
+You can display two snapshots A and B containing the info from
+`igc-info' at different times.  These can be displayed either as-is, or
+by showing the difference between them.  \\<igc-stats-mode-map>Type \\[igc-display-a] to
+switch to snapshot A and \\[igc-display-b] to switch to snapshot B.  To
+take a snapshot, type \\[igc-snapshot].  To reset the current snapshot,
+type \\[igc-clear].  To display the difference between A and B, type
+\\[igc-display-diff].  Type \\`g' to refresh the the difference view.
 Type \\`?' to see the mode's help."
   (interactive)
   (with-current-buffer (get-buffer-create "*igc*")
@@ -337,18 +337,18 @@ Type \\`?' to see the mode's help."
   (igc-roots-stats))
 
 (define-derived-mode igc-roots-mode special-mode "Roots"
-    "Display root statistics from `igc--roots'.
-You can display two snapshots A and B containing the info from `igc--roots'
-at different times.  These can be displayed either as-is, or by showing the
-difference between them.  \\<igc-roots-mode-map>Type \\[igc-roots-display-a] to switch to snapshot A and \\[igc-roots-display-b] to switch to
-snapshot B.  To take a snapshot, type \\[igc--roots-snapshot].
-To reset the current snapshot, type \\[igc-roots-clear].
-To display the difference between A and B, type \\[igc-roots-display-diff].
-Type \\`g' to refresh the the difference view.
-Type \\`?' to see the mode's help.
+  "Display root statistics from `igc--roots'.
+You can display two snapshots A and B containing the info from
+`igc--roots' at different times.  These can be displayed either as-is,
+or by showing the difference between them.  \\<igc-roots-mode-map>Type \\[igc-roots-display-a]
+to switch to snapshot A and \\[igc-roots-display-b] to switch to
+snapshot B.  To take a snapshot, type \\[igc--roots-snapshot].  To reset
+the current snapshot, type \\[igc-roots-clear].  To display the
+difference between A and B, type \\[igc-roots-display-diff].  Type \\`g'
+to refresh the the difference view.  Type \\`?' to see the mode's help.
 
-The list of IGC roots is a list of elements, one each for every
-root.  Each element has the form (LABEL TYPE START END), where
+The list of IGC roots is a list of elements, one each for every root.
+Each element has the form (LABEL TYPE START END), where
 - LABEL is the label of the root
 - TYPE is either `ambig' or `exact'
 - START is the start address
@@ -373,10 +373,12 @@ root.  Each element has the form (LABEL TYPE START END), where
 
 (defun igc-roots-stats ()
   "Display root statistics from `igc--roots'.
-You can display two snapshots A and B containing the info from `igc--roots'
-at different times.  These can be displayed either as-is, or by showing the
-difference between them.  \\<igc-roots-mode-map>Type \\[igc-roots-display-a] to switch to snapshot A and \\[igc-roots-display-b] to switch to
-snapshot B.  To take a snapshot, type \\[igc--roots-snapshot].
+You can display two snapshots A and B containing the info from
+`igc--roots' at different times.  These can be displayed either as-is,
+or by showing the difference between them.  \\<igc-roots-mode-map>Type
+\\[igc-roots-display-a] to switch to snapshot A and
+\\[igc-roots-display-b] to switch to snapshot B.  To take a snapshot,
+type \\[igc--roots-snapshot].
 To reset the current snapshot, type \\[igc-roots-clear].
 To display the difference between A and B, type \\[igc-roots-display-diff].
 Type \\`g' to refresh the the difference view.
@@ -415,12 +417,12 @@ Type \\`?' to see the mode's help."
       (setq igc--sqlite nil))))
 
 (defvar igc-stats-time-format "%T.%3N"
-  "Format for exporting time stamps in IGC stats, e.g. to csv or sqlite.
+  "Format for exporting time stamps in IGC stats, e.g., to csv or sqlite.
 Used in calls to `format-time-string'.")
 
 (defun igc--collect-stats-csv ()
   "Collect IGC statistics from `igc-info' into CSV file.
-This function is called from a timer;  see `igc-start-collecting-stats'."
+This function is called from a timer; see `igc-start-collecting-stats'."
   (let ((buffer (get-file-buffer igc--collect-file)))
     (when buffer
       (with-current-buffer buffer
@@ -436,7 +438,7 @@ This function is called from a timer;  see `igc-start-collecting-stats'."
 
 (defun igc--collect-stats-sqlite ()
     "Collect IGC statistics from `igc-info' into sqlite database.
-This function is called from a timer;  see `igc-start-collecting-stats'."
+This function is called from a timer; see `igc-start-collecting-stats'."
   (let ((values (cl-loop with time = (format-time-string igc-stats-time-format)
                          for (title n bytes) in (igc-info)
                          collect (format "(\"%s\",\"%s\",\"%s\",\"%s\")"
@@ -511,9 +513,8 @@ This function is called from a timer;  see `igc-start-collecting-stats'."
 
 (defun igc--current-idle-time ()
   "Time since the last command finished, in seconds as a float.
-This calls `current-idle-time', then converts the return value
-to a float number of seconds.
-See `igc--on-idle'."
+This calls `current-idle-time', then converts the return value to a
+float number of seconds.  See `igc--on-idle'."
   (let ((idle-time (current-idle-time)))
     (if idle-time (float-time idle-time) 0)))
 
@@ -536,8 +537,8 @@ See `igc--on-idle'."
 
 (defun igc--on-idle (state repetition)
   "Timer function to do GC in idle Emacs state.
-Calls `igc--arena-step', wrapper for mps_arena_step for this very purpose.
-See `igc-start-idle-timer'."
+Calls `igc--arena-step', wrapper for mps_arena_step for this very
+purpose.  See `igc-start-idle-timer'."
   (let ((timer2 (aref state 0)))
     (when timer2
       (cancel-timer timer2)))
