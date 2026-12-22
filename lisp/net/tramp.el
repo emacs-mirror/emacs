@@ -3947,8 +3947,7 @@ BODY is the backend specific code."
 	      ;; Examine `file-attributes' cache to see if request can
 	      ;; be satisfied without remote operation.
 	      ((and-let*
-		   (((tramp-file-property-p v localname "file-attributes"))
-		    (fa (tramp-get-file-property v localname "file-attributes"))
+		   ((fa (tramp-get-file-property v localname "file-attributes"))
 		    ((not (stringp (car fa)))))))
 	      ;; Symlink to a non-existing target counts as nil.
 	      ;; Protect against cyclic symbolic links.
