@@ -7136,6 +7136,8 @@ face_for_overlay_string (struct window *w, ptrdiff_t pos,
     return DEFAULT_FACE_ID;
 
   /* Begin with attributes from the default face.  */
+  if (FRAME_FACE_CACHE (f)->used == 0)
+    recompute_basic_faces (f);
   default_face = FACE_FROM_ID (f, lookup_basic_face (w, f, DEFAULT_FACE_ID));
   memcpy (attrs, default_face->lface, sizeof attrs);
 
@@ -7204,7 +7206,11 @@ face_at_string_position (struct window *w, Lisp_Object string,
 
   base_face = FACE_FROM_ID_OR_NULL (f, base_face_id);
   if (!base_face)
-    base_face = FACE_FROM_ID (f, lookup_basic_face (w, f, DEFAULT_FACE_ID));
+    {
+      if (FRAME_FACE_CACHE (f)->used == 0)
+	recompute_basic_faces (f);
+      base_face = FACE_FROM_ID (f, lookup_basic_face (w, f, DEFAULT_FACE_ID));
+    }
 
   /* Optimize the default case that there is no face property.  */
   if (NILP (prop)
