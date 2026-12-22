@@ -333,7 +333,7 @@ Any terminating `>' or `/' is not matched.")
     (,(concat "\\(?:^\\|[ \t]\\)\\(" sgml-namespace-re "\\)\\(?::\\("
 	      sgml-name-re "\\)\\)?=[\"']")
      (1 (if (match-end 2) 'sgml-namespace 'font-lock-variable-name-face))
-     (2 font-lock-variable-name-face nil t))
+     (2 'font-lock-variable-name-face nil t))
     (,(concat "[&%]" sgml-name-re ";?") 0 'font-lock-variable-name-face)))
 
 (defconst sgml-font-lock-keywords-2
@@ -1594,25 +1594,47 @@ If FULL is non-nil, parse back to the beginning of the buffer."
 
 ;; Editing shortcuts
 
+(defcustom sgml-omit-optional-close-tags nil
+  "Whether to omit optional close tags.
+If non-nil, `sgml-close-tag' skips elements whose end tag is optional
+\(those listed in `sgml-unclosed-tags') and closes the nearest enclosing
+element that requires one."
+  :type 'boolean
+  :safe #'booleanp
+  :version "32.1")
+
 (defun sgml-close-tag ()
   "Close current element.
+Return non-nil if element was closed, otherwise nil.
 Depending on context, inserts a matching close-tag, or closes
-the current start-tag or the current comment or the current cdata, ..."
+the current start-tag or the current comment or the current cdata, ...
+When closing elements, if `sgml-omit-optional-close-tags' is non-nil,
+omits close tags for elements listed in `sgml-unclosed-tags'."
   (interactive)
   (pcase (car (sgml-lexical-context))
-    ('comment 	(insert " -->"))
-    ('cdata 	(insert "]]>"))
-    ('pi 	(insert " ?>"))
-    ('jsp 	(insert " %>"))
-    ('tag 	(insert " />"))
+    ('comment 	(insert " -->") t)
+    ('cdata 	(insert "]]>") t)
+    ('pi 	(insert " ?>") t)
+    ('jsp 	(insert " %>") t)
+    ('tag 	(insert " />") t)
     ('text
-     (let ((context (save-excursion (sgml-get-context))))
-       (if context
-           (progn
-             (insert "</" (sgml-tag-name (car (last context))) ">")
-             (indent-according-to-mode)))))
+     (when-let* ((tag (sgml-close-tag--get-tag)))
+       (insert "</" (sgml-tag-name tag) ">")
+       (indent-according-to-mode)
+       t))
     (_
      (error "Nothing to close"))))
+
+(defun sgml-close-tag--get-tag ()
+  "Return tag to close."
+  (catch 'found
+    (save-excursion
+      (while-let ((context (nreverse (sgml-get-context))))
+        (unless sgml-omit-optional-close-tags
+          (throw 'found (car context)))
+        (dolist (tag context)
+          (unless (sgml-unclosed-tag-p (sgml-tag-name tag))
+            (throw 'found tag)))))))
 
 (defun sgml-empty-tag-p (tag-name)
   "Return non-nil if TAG-NAME is an implicitly empty tag."
@@ -2445,14 +2467,17 @@ To work around that, do:
   (yank-media-handler "image/.*" #'html-mode--image-yank-handler)
 
   (setq-local sgml-empty-tags
-	      ;; From HTML-4.01's loose.dtd, parsed with
-              ;; `sgml-parse-dtd', plus manual additions of "source" and "wbr".
-	      '("area" "base" "basefont" "br" "col" "frame" "hr" "img" "input"
-                "isindex" "link" "meta" "source" "param" "wbr"))
+              '(
+                ;; https://html.spec.whatwg.org/multipage/syntax.html#elements-2
+                "area" "base" "br" "col" "embed" "hr" "img" "input"
+                "link" "meta" "source" "track" "wbr"
+                ;; plus elements from HTML-4.01's loose.dtd
+                "basefont" "frame" "isindex" "param"))
   (setq-local sgml-unclosed-tags
-	      ;; From HTML-4.01's loose.dtd, parsed with `sgml-parse-dtd'.
-	      '("body" "colgroup" "dd" "dt" "head" "html" "li" "option"
-		"p" "tbody" "td" "tfoot" "th" "thead" "tr"))
+              ;; https://html.spec.whatwg.org/multipage/syntax.html#optional-tags
+              '("html" "head" "body" "li" "dt" "dd" "p" "rt" "rp"
+                "optgroup" "option" "colgroup" "caption" "thead" "tbody"
+                "tfoot" "tr" "td" "th"))
   ;; It's for the user to decide if it defeats it or not  -stef
   ;; (make-local-variable 'imenu-sort-function)
   ;; (setq imenu-sort-function nil) ; sorting the menu defeats the purpose

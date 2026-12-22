@@ -631,7 +631,7 @@ You can rewrite the previous example with this macro as follows:
 @end example
 @end defmac
 
-@defmac with-delayed-message (timeout message) body@dots{}
+@defmac with-delayed-message (timeout message &optional temp) body@dots{}
 Sometimes it's unclear whether an operation will take a long time to
 execute or not, or it can be inconvenient to implement a progress
 reporter.  This macro can be used in those situations.
@@ -649,6 +649,20 @@ the return value of the macro.
 
 The @var{message} element is evaluated before @var{body}, and is
 always evaluated, whether the message is displayed or not.
+
+If the optional argument @var{temp} is not @code{nil}, the previous
+message will be restored after @var{body} finishes:
+
+@example
+(with-delayed-message (2 "Delayed!" t)
+  (message nil)  ; clear echo area
+  (dotimes (_ 5)
+    (sleep-for 1)
+    (sit-for 0)))
+@end example
+
+In this example, the message will be shown temporarily, but after the
+body finishes, the echo area will be cleared again.
 @end defmac
 
 @node Logging Messages

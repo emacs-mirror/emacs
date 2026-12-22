@@ -761,17 +761,17 @@ VALUES may contain values for editable fields from current article."
 
 (defvar mairix-searches-mode-font-lock-keywords
   '(("^\\([0-9]+\\)"
-     (1 font-lock-constant-face))
+     (1 'font-lock-constant-face))
     ("^[0-9 ]+\\(Name:\\) \\(.*\\)"
-     (1 font-lock-keyword-face) (2 font-lock-string-face))
+     (1 'font-lock-keyword-face) (2 'font-lock-string-face))
     ("^[ ]+\\(Query:\\) \\(.*\\) , "
-     (1 font-lock-keyword-face) (2 font-lock-string-face))
+     (1 'font-lock-keyword-face) (2 'font-lock-string-face))
     (", \\(Threads:\\) \\(.*\\)"
-     (1 font-lock-keyword-face) (2 font-lock-constant-face))
+     (1 'font-lock-keyword-face) (2 'font-lock-constant-face))
     ("^\\([A-Z].*\\)$"
-     (1 font-lock-comment-face))
+     (1 'font-lock-comment-face))
     ("^[ ]+\\(Folder:\\) \\(.*\\)"
-     (1 font-lock-keyword-face) (2 font-lock-string-face))))
+     (1 'font-lock-keyword-face) (2 'font-lock-string-face))))
 
 (define-derived-mode mairix-searches-mode fundamental-mode "mairix-searches"
   "Major mode for editing mairix searches."

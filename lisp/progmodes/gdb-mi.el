@@ -3531,10 +3531,10 @@ corresponding to the mode line clicked."
  'gdb-invalidate-threads)
 
 (defvar gdb-threads-font-lock-keywords
-  '(("in \\([^ ]+\\)"  (1 font-lock-function-name-face))
-    (" \\(stopped\\)"  (1 font-lock-warning-face))
-    (" \\(running\\)"  (1 font-lock-string-face))
-    ("\\(\\(\\sw\\|[_.]\\)+\\)="  (1 font-lock-variable-name-face)))
+  '(("in \\([^ ]+\\)"  (1 'font-lock-function-name-face))
+    (" \\(stopped\\)"  (1 'font-lock-warning-face))
+    (" \\(running\\)"  (1 'font-lock-string-face))
+    ("\\(\\(\\sw\\|[_.]\\)+\\)="  (1 'font-lock-variable-name-face)))
   "Font lock keywords used in `gdb-threads-mode'.")
 
 (defvar gdb-threads-mode-map
@@ -4066,7 +4066,7 @@ DOC is an optional documentation string."
 (defvar gdb-memory-font-lock-keywords
   '(;; <__function.name+n>
     ("<\\(\\(\\sw\\|[_.]\\)+\\)\\(\\+[0-9]+\\)?>"
-     (1 font-lock-function-name-face)))
+     (1 'font-lock-function-name-face)))
   "Font lock keywords used in `gdb-memory-mode'.")
 
 (defvar gdb-memory-header
@@ -4075,7 +4075,7 @@ DOC is an optional documentation string."
      "Start address "
      ;; If `gdb-memory-address-expression' is nil, `propertize' would error.
      (propertize (or gdb-memory-address-expression "N/A")
-                 'face font-lock-warning-face
+                 'face 'font-lock-warning-face
                  'help-echo "mouse-1: set start address"
                  'mouse-face 'mode-line-highlight
                  'local-map (gdb-make-header-line-mouse-map
@@ -4086,7 +4086,7 @@ DOC is an optional documentation string."
        "")
      " ["
      (propertize "-"
-                 'face font-lock-warning-face
+                 'face 'font-lock-warning-face
                  'help-echo "mouse-1: decrement address"
                  'mouse-face 'mode-line-highlight
                  'local-map (gdb-make-header-line-mouse-map
@@ -4094,7 +4094,7 @@ DOC is an optional documentation string."
                              #'gdb-memory-show-previous-page))
      "|"
      (propertize "+"
-                 'face font-lock-warning-face
+                 'face 'font-lock-warning-face
                  'help-echo "mouse-1: increment address"
                  'mouse-face 'mode-line-highlight
                  'local-map (gdb-make-header-line-mouse-map
@@ -4103,10 +4103,10 @@ DOC is an optional documentation string."
      "]: "
      ;; If `gdb-memory-address' is nil, `propertize' would error.
      (propertize (or gdb-memory-address "N/A")
-                 'face font-lock-warning-face)
+                 'face 'font-lock-warning-face)
      "  Rows: "
      (propertize (number-to-string gdb-memory-rows)
-                 'face font-lock-warning-face
+                 'face 'font-lock-warning-face
                  'help-echo "mouse-1: set number of columns"
                  'mouse-face 'mode-line-highlight
                  'local-map (gdb-make-header-line-mouse-map
@@ -4114,7 +4114,7 @@ DOC is an optional documentation string."
                              #'gdb-memory-set-rows))
      "  Columns: "
      (propertize (number-to-string gdb-memory-columns)
-                 'face font-lock-warning-face
+                 'face 'font-lock-warning-face
                  'help-echo "mouse-1: set number of columns"
                  'mouse-face 'mode-line-highlight
                  'local-map (gdb-make-header-line-mouse-map
@@ -4122,13 +4122,13 @@ DOC is an optional documentation string."
                              #'gdb-memory-set-columns))
      "  Display Format: "
      (propertize gdb-memory-format
-                 'face font-lock-warning-face
+                 'face 'font-lock-warning-face
                  'help-echo "mouse-3: select display format"
                  'mouse-face 'mode-line-highlight
                  'local-map gdb-memory-format-map)
      "  Unit Size: "
      (propertize (number-to-string gdb-memory-unit)
-                 'face font-lock-warning-face
+                 'face 'font-lock-warning-face
                  'help-echo "mouse-3: select unit size"
                  'mouse-face 'mode-line-highlight
                  'local-map gdb-memory-unit-map)))
@@ -4206,16 +4206,16 @@ DOC is an optional documentation string."
 (defvar gdb-disassembly-font-lock-keywords
   '(;; <__function.name+n>
     ("<\\(\\(\\sw\\|[_.]\\)+\\)\\(\\+[0-9]+\\)?>"
-     (1 font-lock-function-name-face))
+     (1 'font-lock-function-name-face))
     ;; 0xNNNNNNNN <__function.name+n>: opcode
     ("^0x[0-9a-f]+ \\(<\\(\\(\\sw\\|[_.]\\)+\\)\\+[0-9]+>\\)?:[ \t]+\\(\\sw+\\)"
-     (4 font-lock-keyword-face))
+     (4 'font-lock-keyword-face))
     ;; %register(at least i386)
-    ("%\\sw+" . font-lock-variable-name-face)
+    ("%\\sw+" . 'font-lock-variable-name-face)
     ("^\\(Dump of assembler code for function\\) \\(.+\\):"
-     (1 font-lock-comment-face)
-     (2 font-lock-function-name-face))
-    ("^\\(End of assembler dump\\.\\)" . font-lock-comment-face))
+     (1 'font-lock-comment-face)
+     (2 'font-lock-function-name-face))
+    ("^\\(End of assembler dump\\.\\)" . 'font-lock-comment-face))
   "Font lock keywords used in `gdb-disassembly-mode'.")
 
 (defvar gdb-disassembly-mode-map
@@ -4430,7 +4430,7 @@ member."
     map))
 
 (defvar gdb-frames-font-lock-keywords
-  '(("in \\([^ ]+\\)"  (1 font-lock-function-name-face)))
+  '(("in \\([^ ]+\\)"  (1 'font-lock-function-name-face)))
   "Font lock keywords used in `gdb-frames-mode'.")
 
 (define-derived-mode gdb-frames-mode gdb-parent-mode "Frames"

@@ -766,6 +766,10 @@ unused-variable: Local variable `var` is assigned to but never used
 
 symbols: rust rust-panic
 
+  error: expected expression, found `}`
+    --> src/lib.rs:24:3
+   error[E0308]: arguments to this function are incorrect
+     --> src/lib.rs:33:3
 error[E0277]: `Foo` is not an iterator
   --> src/main.rs:4:16
 warning: borrow of packed field is unsafe and requires unsafe function or block (error E0133)

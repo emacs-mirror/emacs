@@ -18,7 +18,7 @@ to look up issue github#1234, go to
 https://github.com/joaotavora/eglot/issues/1234.
 
 
-* Changes to upcoming Eglot
+* Changes in Eglot 1.27 (12/12/2026)
 
 ** 'eglot-autoshutdown' no longer blocks Emacs.
 
@@ -27,6 +27,14 @@ buffer could block Emacs for close to 2 seconds while the shutdown ran
 through, and failed outright if the server didn't answer the shutdown
 request in time.  Now the autoshutdown process is done asynchronously,
 after the command that killed the buffer.
+
+** Packages can support non-standard code action kinds (bug#82316)
+
+Some servers offer code actions of kinds that LSP doesn't define, such
+as ocaml-lsp's "destruct (enumerate cases)".  Packages can now define
+their own kinds leveraging 'refactor-defkind' and the new variable
+'eglot-code-action-kinds'.  See the "Refactor" section of the Eglot
+manual for details and examples.
 
 
 * Changes in Eglot 1.26 (30/10/2026)

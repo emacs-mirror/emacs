@@ -124,130 +124,105 @@ translation is found for PATTERN."
   (let ((index 0)
         (length (length pattern))
         (brace-level 0)
-        (in-brackets nil)
         ;; List of strings of resulting regexp, in reverse order.
         (result ())
-        (is-escaped nil)
         (matching-braces (= (editorconfig-fnmatch--match-num
                              editorconfig-fnmatch--left-brace-regexp
                              pattern)
                             (editorconfig-fnmatch--match-num
                              editorconfig-fnmatch--right-brace-regexp
-                             pattern)))
-
-        current-char
-        pos
-        has-slash
-        has-comma
-        num-range)
+                             pattern))))
 
     (while (< index length)
-      (if (and (not is-escaped)
-               (string-match "[^]\\*?[{},/]+"
+      (if (and (string-match "[^\\*?[{},/]+"
                              ;;(string-match "[^]\\*?[{},/\\-]+" "?.a")
                              pattern
                              index)
                (eq index (match-beginning 0)))
           (progn
             (push (regexp-quote (match-string 0 pattern)) result)
-            (setq index (match-end 0)
-                  is-escaped nil))
-
-        (setq current-char (aref pattern index)
-              index (1+ index))
+            (setq index (match-end 0)))
 
         (push
-         (cl-case current-char
+         (pcase (prog1 (aref pattern index)
+                  (setq index (1+ index)))
            (?*
-            (setq pos index)
-            (if (and (< pos length)
-                     (= (aref pattern pos) ?*))
-                (progn
-                  (setq index (1+ index))
-                  ".*")
-              "[^/]*"))
+            (let ((pos index))
+              (if (and (< pos length)
+                       (= (aref pattern pos) ?*))
+                  (progn
+                    (setq index (1+ index))
+                    ".*")
+                "[^/]*")))
 
            (?? "[^/]")
 
            (?\[
-            (if in-brackets
-                "\\["
-              (if (= (aref pattern index) ?/)
-                  ;; Slash after an half-open bracket
-                  (progn
-                    (setq index (+ index 1))
-                    "\\[/")
-                (setq pos index
-                      has-slash nil)
-                (while (and (< pos length)
-                            (not (= (aref pattern pos) ?\]))
-                            (not has-slash))
-                  (if (and (= (aref pattern pos) ?/)
-                           (not (= (aref pattern (- pos 1)) ?\\)))
-                      (setq has-slash t)
-                    (setq pos (1+ pos))))
-                (if has-slash
-                    (let ((content (substring pattern index (1+ pos))))
-                      (setq index (+ pos 2))
-                      (concat "\\[" content "\\]"))
-                  (setq in-brackets t)
-                  (if (and (< index length)
-                           (memq (aref pattern index)
-                                 '(?! ?^)))
-                      (progn
-                        (setq index (1+ index))
-                        "[^")
-                    "[")))))
-
-           (?\] (setq in-brackets nil) "]")
+            (let ((pos index)
+                  (end nil))
+              (while (and (< pos length) (not end))
+                (pcase (aref pattern pos)
+                  (?/  (setq end ?/))
+                  (?\] (setq end ?\] pos (1+ pos)))
+                  (?\\ (setq pos (+ 2 pos)))
+                  (_   (setq pos (1+ pos)))))
+              (if (not (eq end ?\]))
+                  "\\[" ;; Not a char-range.
+                (prog1
+                    ;; FIXME: We probably need to adjust handling of special
+                    ;; chars like ], \, and - since it's unlikely they should
+                    ;; have exactly the same meaning as in ELisp regexps, but
+                    ;; the spec is unclear, so let's mostly preserve the old
+                    ;; behavior for now.
+                    (concat "["
+                            (if (not (memq (aref pattern index) '(?! ?^)))
+                                (substring pattern index pos)
+                              (concat "^" (substring pattern (1+ index) pos))))
+                  (setq index pos)))))
 
            (?\{
-            (setq pos index
-                  has-comma nil)
-            (while (and (or (and (< pos length)
-                                 (not (= (aref pattern pos) ?})))
-                            is-escaped)
-                        (not has-comma))
-              (if (and (eq (aref pattern pos) ?,)
-                       (not is-escaped))
-                  (setq has-comma t)
-                (setq is-escaped (and (eq (aref pattern pos)
-                                          ?\\)
-                                      (not is-escaped))
-                      pos (1+ pos))))
-            (if (and (not has-comma)
-                     (< pos length))
-                (let ((pattern-sub (substring pattern index pos)))
-                  (setq num-range (string-match
-                                   editorconfig-fnmatch--numeric-range-regexp
-                                   pattern-sub))
-                  (setq index (1+ pos))
-                  (if num-range
-                      (let ((number-start (string-to-number
-                                           (match-string 1 pattern-sub)))
-                            (number-end (string-to-number
-                                         (match-string 2 pattern-sub))))
-                        (regexp-opt
-                         (mapcar #'number-to-string
-                                 (cl-loop for i from number-start to number-end
-                                          collect i))))
-                    (let ((inner (editorconfig-fnmatch--do-translate
-                                  pattern-sub t)))
-                      (format "{%s}" inner))))
-              (if matching-braces
-                  (progn
-                    (setq brace-level (1+ brace-level))
-                    "\\(?:")
-                "{")))
+            (let ((pos index)
+                  (has-comma nil)
+                  (is-escaped nil))
+              (while (and (or (and (< pos length)
+                                   (not (= (aref pattern pos) ?})))
+                              is-escaped)
+                          (not has-comma))
+                (if (and (eq (aref pattern pos) ?,)
+                         (not is-escaped))
+                    (setq has-comma t)
+                  (setq is-escaped (and (eq (aref pattern pos)
+                                            ?\\)
+                                        (not is-escaped))
+                        pos (1+ pos))))
+              (if (and (not has-comma)
+                       (< pos length))
+                  (let* ((pattern-sub (substring pattern index pos))
+                         (num-range (string-match
+                                     editorconfig-fnmatch--numeric-range-regexp
+                                     pattern-sub)))
+                    (setq index (1+ pos))
+                    (if num-range
+                        (let ((number-start (string-to-number
+                                             (match-string 1 pattern-sub)))
+                              (number-end (string-to-number
+                                           (match-string 2 pattern-sub))))
+                          (regexp-opt
+                           (cl-loop for i from number-start to number-end
+                            collect (number-to-string i))))
+                      (let ((inner (editorconfig-fnmatch--do-translate
+                                    pattern-sub t)))
+                        (format "{%s}" inner))))
+                (if matching-braces
+                    (progn
+                      (setq brace-level (1+ brace-level))
+                      "\\(?:")
+                  "{"))))
 
-           (?,
-            (if (and (> brace-level 0)
-                     (not is-escaped))
-                "\\|" ","))
+           (?, (if (> brace-level 0) "\\|" ","))
 
            (?\}
-            (if (and (> brace-level 0)
-                     (not is-escaped))
+            (if (> brace-level 0)
                 (progn
                   (setq brace-level (- brace-level 1))
                   "\\)")
@@ -261,11 +236,11 @@ translation is found for PATTERN."
                   "\\(?:/\\|/.*/\\)")
               "/"))
 
-           (?\\ (when is-escaped "\\\\"))
-           (t (regexp-quote (char-to-string current-char))))
-         result)
-
-        (setq is-escaped (and (= current-char ?\\) (not is-escaped)))))
+           (?\\ (prog1 (regexp-quote (if (>= index length) "\\"
+                                       (substring pattern index (1+ index))))
+                  (setq index (+ index 1))))
+           (current-char (regexp-quote (char-to-string current-char))))
+         result)))
     (unless nested
       (setq result `("\\'" ,@result "\\`")))
     (apply #'concat (reverse result))))

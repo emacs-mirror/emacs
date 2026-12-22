@@ -2373,7 +2373,7 @@ A slash character after any of these should begin a regexp."))
 (defconst ruby-font-lock-keywords
   `(;; Functions.
     ("^\\s *def\\s +\\(?:[^( \t\n.]*\\.\\)?\\([^( \t\n]+\\)"
-     1 font-lock-function-name-face)
+     1 'font-lock-function-name-face)
     ;; Keywords.
     (,(concat
        ruby-font-lock-keyword-beg-re
@@ -2413,18 +2413,18 @@ A slash character after any of these should begin a regexp."))
           "while"
           "yield")
         'symbols))
-     (1 font-lock-keyword-face))
+     (1 'font-lock-keyword-face))
     ;; Core methods that have required arguments.
     (,(concat
        ruby-font-lock-keyword-beg-re
        (regexp-opt ruby-builtin-methods-with-reqs 'symbols))
      (1 (unless (looking-at " *\\(?:[]|,.)}=]\\|$\\)")
-          font-lock-builtin-face)))
+          'font-lock-builtin-face)))
     ;; Kernel methods that have no required arguments.
     (,(concat
        ruby-font-lock-keyword-beg-re
        (regexp-opt ruby-builtin-methods-no-reqs 'symbols))
-     (1 font-lock-builtin-face))
+     (1 'font-lock-builtin-face))
     ;; Here-doc beginnings.
     (,ruby-here-doc-beg-re
      (0 (when (ruby-verify-heredoc (match-beginning 0))
@@ -2434,13 +2434,13 @@ A slash character after any of these should begin a regexp."))
     ;; Singleton objects.
     (,(concat ruby-font-lock-keyword-beg-re
               "\\_<\\(nil\\|true\\|false\\)\\_>")
-     1 font-lock-constant-face)
+     1 'font-lock-constant-face)
     ;; Keywords that evaluate to certain values.
     ("\\_<__\\(?:LINE\\|ENCODING\\|FILE\\)__\\_>"
-     (0 font-lock-builtin-face))
+     (0 'font-lock-builtin-face))
     ;; Symbols.
     ("\\(^\\|[^:]\\)\\(:@\\{0,2\\}\\(?:\\sw\\|\\s_\\)+\\)"
-     (2 font-lock-constant-face))
+     (2 'font-lock-constant-face))
     ;; Special globals.
     (,(concat "\\$\\(?:[:\"!@;,/._><\\$?~=*&`'+0-9]\\|-[0adFiIlpvw]\\|"
               (regexp-opt '("LOAD_PATH" "LOADED_FEATURES" "PROGRAM_NAME"
@@ -2458,30 +2458,30 @@ A slash character after any of these should begin a regexp."))
                             "DEBUG" "FILENAME" "VERBOSE" "SAFE" "CLASSPATH"
                             "JRUBY_VERSION" "JRUBY_REVISION" "ENV_JAVA"))
               "\\_>\\)")
-     0 font-lock-builtin-face)
+     0 'font-lock-builtin-face)
     ("\\(\\$\\|@\\|@@\\)\\(\\w\\|_\\)+"
-     0 font-lock-variable-name-face)
+     0 'font-lock-variable-name-face)
     ;; Constants.
     ("\\_<\\([A-Z]+\\(\\w\\|_\\)*\\)"
-     1 (unless (eq ?\( (char-after)) font-lock-type-face))
+     1 (unless (eq ?\( (char-after)) 'font-lock-type-face))
     ;; Ruby 1.9-style symbol hash keys.
     ("\\(?:^\\s *\\|[[{(,]\\s *\\|\\sw\\s +\\)\\(\\(\\sw\\|_\\)+:\\)[^:]"
-     (1 (progn (forward-char -1) font-lock-constant-face)))
+     (1 (progn (forward-char -1) 'font-lock-constant-face)))
     ;; Conversion methods on Kernel.
     (,(concat ruby-font-lock-keyword-beg-re
               (regexp-opt '("Array" "Complex" "Float" "Hash"
                             "Integer" "Rational" "String")
                           'symbols))
-     (1 font-lock-builtin-face))
+     (1 'font-lock-builtin-face))
     ;; Expression expansion.
     (ruby-match-expression-expansion
-     0 font-lock-variable-name-face t)
+     0 'font-lock-variable-name-face t)
     ;; Negation char.
     ("\\(?:^\\|[^[:alnum:]_]\\)\\(!+\\)[^=~]"
-     1 font-lock-negation-char-face)
+     1 'font-lock-negation-char-face)
     ;; Character literals.
     ;; FIXME: Support longer escape sequences.
-    ("\\?\\\\?\\_<.\\_>" 0 font-lock-string-face)
+    ("\\?\\\\?\\_<.\\_>" 0 'font-lock-string-face)
     ;; Regexp options.
     ("\\(?:\\s|\\|/\\)\\([imxo]+\\)"
      1 (when (save-excursion
@@ -2491,7 +2491,7 @@ A slash character after any of these should begin a regexp."))
                           (progn
                             (goto-char (nth 8 state))
                             (looking-at "%r"))))))
-         font-lock-preprocessor-face))
+         'font-lock-preprocessor-face))
     )
   "Additional expressions to highlight in Ruby mode.")
 

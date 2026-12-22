@@ -125,14 +125,14 @@ When the figure is finished these values should be replaced."
 	    (list (list (if (= ?^ (string-to-char ps-run-prompt))
 			    ps-run-prompt
 			  (concat "^" ps-run-prompt))
-			'(0 font-lock-function-name-face nil nil))))
+			'(0 'font-lock-function-name-face nil nil))))
 	  '((">>showpage, press <return> to continue<<"
-	     (0 font-lock-keyword-face nil nil))
+	     (0 'font-lock-keyword-face nil nil))
 	    ("^\\(Error\\|Can't\\).*"
-	     (0 font-lock-warning-face nil nil))
+	     (0 'font-lock-warning-face nil nil))
 	    ("^\\(Current file position is\\) \\([0-9]+\\)"
-	     (1 font-lock-comment-face nil nil)
-	     (2 font-lock-warning-face nil nil))))
+	     (1 'font-lock-comment-face nil nil)
+	     (2 'font-lock-warning-face nil nil))))
   "Medium level highlighting of messages from the PostScript interpreter.
 
 See documentation on font-lock for details."
@@ -207,10 +207,10 @@ If nil, use `temporary-file-directory'."
 ;;  - 8bit characters (warning face)
 ;; Multiline strings are not supported. Strings with nested brackets are.
 (defconst ps-mode-font-lock-keywords-1
-  '(("\\`%!PS.*" (0 font-lock-constant-face t))
+  '(("\\`%!PS.*" (0 'font-lock-constant-face t))
     ("^%%BoundingBox:[ \t]+-?[0-9]+[ \t]+-?[0-9]+[ \t]+-?[0-9]+[ \t]+-?[0-9]+[ \t]*$"
-     (0 font-lock-constant-face t))
-    ("[\200-\377]+" (0 font-lock-warning-face prepend nil)))
+     (0 'font-lock-constant-face t))
+    ("[\200-\377]+" (0 'font-lock-warning-face prepend nil)))
   "Subdued level highlighting for PostScript mode.")
 
 ;; Level 2 font-lock:
@@ -223,7 +223,7 @@ If nil, use `temporary-file-directory'."
     (cons
      ;; exclude names prepended by `/'
      (concat "\\(^\\|[^/\n]\\)" ps-mode-operators)
-     '(2 font-lock-keyword-face))))
+     '(2 'font-lock-keyword-face))))
   "Medium level highlighting for PostScript mode.")
 
 ;; Level 3 font-lock:
@@ -245,16 +245,16 @@ If nil, use `temporary-file-directory'."
 ;; a more simple (efficient) regexp than the one used in level 2.
 (defconst ps-mode-font-lock-keywords-3
   `(,@ps-mode-font-lock-keywords-1
-    ("//\\(?:\\sw\\|\\s_\\)+" . font-lock-type-face)
+    ("//\\(?:\\sw\\|\\s_\\)+" . 'font-lock-type-face)
     (,(concat
        "^\\(/\\(?:\\sw\\|\\s_\\)+\\)\\_>"
        "\\([[ \t]*\\(%.*\\)?\r?$"  ; Nothing but `[' or comment after the name.
        "\\|[ \t]*\\({\\|<<\\)"     ; `{' or `<<' following the name.
        "\\|[ \t]+[0-9]+[ \t]+dict\\_>"	; `[0-9]+ dict' following the name.
        "\\|.*\\_<def\\_>\\)")		; `def' somewhere on the same line.
-     . (1 font-lock-function-name-face))
-    ("/\\(?:\\sw\\|\\s_\\)+" . font-lock-variable-name-face)
-    (,ps-mode-operators . font-lock-keyword-face))
+     . (1 'font-lock-function-name-face))
+    ("/\\(?:\\sw\\|\\s_\\)+" . 'font-lock-variable-name-face)
+    (,ps-mode-operators . 'font-lock-keyword-face))
   "High level highlighting for PostScript mode.")
 
 (defconst ps-mode-font-lock-keywords ps-mode-font-lock-keywords-1
@@ -267,7 +267,7 @@ If nil, use `temporary-file-directory'."
     (list (cons (if (= ?^ (string-to-char ps-run-prompt))
 		    ps-run-prompt
 		  (concat "^" ps-run-prompt))
-		'font-lock-function-name-face)))
+		''font-lock-function-name-face)))
   "Subdued level highlighting for PostScript run mode.")
 
 (defconst ps-run-font-lock-keywords ps-run-font-lock-keywords-1

@@ -6379,7 +6379,7 @@ functions (which they are not).  Inherits from `default'.")
                             (point))
                         (error (match-end 2))))
                     nil
-                    (1 font-lock-variable-name-face)))
+                    (1 'font-lock-variable-name-face)))
              ;; -------- various stuff calling for a package name
             ;; (matcher (subexp facespec) (subexp facespec))
             `(,(rx (sequence
@@ -6394,9 +6394,9 @@ functions (which they are not).  Inherits from `default'.")
                                   (eval cperl--ws*-rx)))
                     (group-n 3 (eval cperl--normal-identifier-rx))
                     (any " \t\n;)"))) ; require A if B;
-              (1 font-lock-keyword-face t t)
-              (2 font-lock-constant-face t t)
-	      (3 font-lock-function-name-face))
+              (1 'font-lock-keyword-face t t)
+              (2 'font-lock-constant-face t t)
+	      (3 'font-lock-function-name-face))
            ;; -------- flow control
             ;; (matcher . subexp) font-lock-keyword-face by default
 	    ;; This highlights declarations and definitions differently.
@@ -6471,7 +6471,7 @@ functions (which they are not).  Inherits from `default'.")
                  "umask" "unlink" "unpack" "utime" "values" "vec"
                  "wait" "waitpid" "wantarray" "warn" "write" "x" "xor"))
               "\\)\\>")
-             2 'font-lock-type-face)
+             2 ''font-lock-type-face)
 	    ;; In what follows we use `other' style
 	    ;; for nonoverwritable builtins
             ;; This is a bit shaky because the status
@@ -6503,11 +6503,11 @@ functions (which they are not).  Inherits from `default'.")
             ;; -------- -X file tests
             ;; (matcher subexp facespec)
 	    '("-[rwxoRWXOezsfdlpSbctugkTBMAC]\\>\\([ \t]+_\\>\\)?" 0
-	      font-lock-function-name-face keep) ; Not very good, triggers at "[a-z]"
+	      'font-lock-function-name-face keep) ; Not very good, triggers at "[a-z]"
             ;; -------- formats
             ;; (matcher subexp facespec)
 	    '("^[ \t]*format[ \t]+\\([a-zA-Z_][a-zA-Z_0-9:]*\\)[ \t]*=[ \t]*$"
-	      1 font-lock-function-name-face)
+	      1 'font-lock-function-name-face)
             ;; -------- labels
             ;; (matcher subexp facespec)
             `(,(rx
@@ -6519,7 +6519,7 @@ functions (which they are not).  Inherits from `default'.")
                      (sequence word-start
                                (or "until" "while" "for" "foreach" "do")
                                word-end))))
-              1 font-lock-constant-face)
+              1 'font-lock-constant-face)
             ;; -------- labels as targets (no trailing colon!)
             ;; (matcher subexp facespec)
             `(,(rx
@@ -6528,11 +6528,11 @@ functions (which they are not).  Inherits from `default'.")
                  (or "continue" "next" "last" "redo" "break" "goto")
                  (1+ space)
                  (group (eval cperl--basic-identifier-rx))))
-              1 font-lock-constant-face)
+              1 'font-lock-constant-face)
 	    ;; Uncomment to get perl-mode-like vars
-            ;; '("[$*]{?\\(\\sw+\\)" 1 font-lock-variable-name-face)
+            ;; '("[$*]{?\\(\\sw+\\)" 1 'font-lock-variable-name-face)
             ;; '("\\([@%]\\|\\$#\\)\\(\\sw+\\)"
-            ;;  (2 (cons font-lock-variable-name-face '(underline))))
+            ;;  (2 (cons 'font-lock-variable-name-face '(underline))))
 	    ;; 1=my_etc, 2=white? 3=(+white? 4=white? 5=var
             ;; -------- variable declarations
             ;; (matcher (subexp facespec) ...
@@ -6549,7 +6549,7 @@ functions (which they are not).  Inherits from `default'.")
 	      ;;          "\\(("
 	      ;;          cperl-maybe-white-and-comment-rex
 	      ;;          "\\)?\\([$@%*]\\([a-zA-Z0-9_:]+\\|[^a-zA-Z0-9_]\\)\\)")
-	      (2 font-lock-variable-name-face)
+	      (2 'font-lock-variable-name-face)
               ;; ... (anchored-matcher pre-form post-form subex-highlighters)
 	      (,(rx (sequence point
                               (eval cperl--ws*-rx)
@@ -6580,7 +6580,7 @@ functions (which they are not).  Inherits from `default'.")
 		      (1- (point))) ; report limit
 		  (forward-char -2)) ; disable continued expr
 	       nil
-	       (1 font-lock-variable-name-face)))
+	       (1 'font-lock-variable-name-face)))
             ;; -------- builtin constants with and without package prefix
             ;; (matcher subexp facespec)
             `(,(rx (or space (in "=<>-"))
@@ -6596,7 +6596,7 @@ functions (which they are not).  Inherits from `default'.")
                    (optional (sequence
                               (eval cperl--ws+-rx)
                               (group (eval cperl--attribute-list-rx)))))
-              (1 font-lock-variable-name-face)
+              (1 'font-lock-variable-name-face)
               ;; -------- optional attributes
               ;; (anchored-matcher pre-form post-form subex-highlighters)
               (,(rx
@@ -6616,8 +6616,8 @@ functions (which they are not).  Inherits from `default'.")
                  ;; initializer expression as attribute.
                  (1+ (point)))
                nil
-               (1 font-lock-constant-face)
-               (2 font-lock-string-face nil t) ; lax match, value is optional
+               (1 'font-lock-constant-face)
+               (2 'font-lock-string-face nil t) ; lax match, value is optional
               ))
             ;; ----- foreach my $foo (
             ;; (matcher subexp facespec)
@@ -6629,14 +6629,14 @@ functions (which they are not).  Inherits from `default'.")
                                         (eval cperl--basic-identifier-rx)))
                    (0+ blank) "(")
 ;;	    '("\\<for\\(each\\)?\\([ \t]+\\(state\\|my\\|local\\|our\\)\\)?[ \t]*\\(\\$[a-zA-Z_][a-zA-Z_0-9]*\\)[ \t]*("
-	      1 font-lock-variable-name-face)
+	      1 'font-lock-variable-name-face)
 	    ;; Avoid $!, and s!!, qq!! etc. when not fontifying syntactically
             ;; -------- ! as a negation char like $false = !$true
             ;; (matcher subexp facespec)
-	    '("\\(?:^\\|[^smywqrx$]\\)\\(!\\)" 1 font-lock-negation-char-face)
+	    '("\\(?:^\\|[^smywqrx$]\\)\\(!\\)" 1 'font-lock-negation-char-face)
             ;; -------- ^ as a negation char in character classes m/[^abc]/
             ;; (matcher subexp facespec)
-	    '("\\[\\(\\^\\)" 1 font-lock-negation-char-face prepend)))
+	    '("\\[\\(\\^\\)" 1 'font-lock-negation-char-face prepend)))
 	  (setq
 	   t-font-lock-keywords-1
 	   `(
@@ -6649,7 +6649,7 @@ functions (which they are not).  Inherits from `default'.")
                                         (eval cperl--basic-identifier-rx)))
                    (0+ blank) "}")
 ;;	    '("\\([]}\\%@>*&]\\|\\$[a-zA-Z0-9_:]*\\)[ \t]*{[ \t]*\\(-?[a-zA-Z0-9_:]+\\)[ \t]*}"
-	      (1 font-lock-string-face)
+	      (1 'font-lock-string-face)
               ;; -------- anchored bareword hash key: $foo{bar}{baz}
               ;; ... (anchored-matcher pre-form post-form subex-highlighters)
               (,(rx point
@@ -6659,14 +6659,14 @@ functions (which they are not).  Inherits from `default'.")
                     (0+ blank) "}")
 	       ;; ("\\=[ \t]*{[ \t]*\\(-?[a-zA-Z0-9_:]+\\)[ \t]*}"
 	       nil nil
-	       (1 font-lock-string-face)))
+	       (1 'font-lock-string-face)))
             ;; -------- hash element assignments with bareword key => value
             ;; (matcher subexp facespec)
             (,(rx (in "[ \t{,()")
                    (group-n 1 (sequence (opt "-")
                                         (eval cperl--basic-identifier-rx)))
                    (0+ blank) "=>")
-              1 font-lock-string-face)
+              1 'font-lock-string-face)
              ;; -------- @$ array dereferences, $#$ last array index
              ;; (matcher (subexp facespec) (subexp facespec))
              (,(rx (group-n 1 (or "@" "$#"))
@@ -6675,7 +6675,7 @@ functions (which they are not).  Inherits from `default'.")
                                             (not (in " \t\n"))))))
 	     ;; ("\\(@\\|\\$#\\)\\(\\$+\\([a-zA-Z_:][a-zA-Z0-9_:]*\\|[^ \t\n]\\)\\)"
 	      (1 'cperl-array-face)
-	      (2 font-lock-variable-name-face))
+	      (2 'font-lock-variable-name-face))
              ;; -------- %$ hash dereferences
              ;; (matcher (subexp facespec) (subexp facespec))
              (,(rx (group-n 1 "%")
@@ -6684,7 +6684,7 @@ functions (which they are not).  Inherits from `default'.")
                                             (not (in " \t\n"))))))
 	     ;; ("\\(%\\)\\(\\$+\\([a-zA-Z_:][a-zA-Z0-9_:]*\\|[^ \t\n]\\)\\)"
 	      (1 'cperl-hash-face)
-	      (2 font-lock-variable-name-face))
+	      (2 'font-lock-variable-name-face))
              ;; -------- access to array/hash elements
              ;; (matcher subexp facespec)
              ;; facespec is an expression to distinguish between arrays and hashes
@@ -6698,7 +6698,7 @@ functions (which they are not).  Inherits from `default'.")
 		  (if (eq (char-after (match-beginning 3)) ?{)
 		      'cperl-hash-face
 		    'cperl-array-face)             ; arrays and hashes
-		font-lock-variable-name-face)      ; Just to put something
+		'font-lock-variable-name-face)      ; Just to put something
 	      nil)                                 ; do not override previous
              ;; -------- "Pure" arrays and hashes.
              ;; (matcher subexp facespec)
@@ -6714,16 +6714,16 @@ functions (which they are not).  Inherits from `default'.")
              ;;("\\([smy]\\|tr\\)\\([^a-z_A-Z0-9]\\)\\(\\([^\n\\]*||\\)\\)\\2")
              ;; Too much noise from \s* @s[ and friends
 	     ;;("\\(\\<\\([msy]\\|tr\\)[ \t]*\\([^ \t\na-zA-Z0-9_]\\)\\|\\(/\\)\\)"
-	     ;;(3 font-lock-function-name-face t t)
+	     ;;(3 'font-lock-function-name-face t t)
 	     ;;(4
 	     ;; (if (cperl-slash-is-regexp)
-	     ;;    font-lock-function-name-face 'default) nil t))
+	     ;;    'font-lock-function-name-face 'default) nil t))
 	     ))
 	  (if cperl-highlight-variables-indiscriminately
 	      (setq t-font-lock-keywords-1
 		    (append t-font-lock-keywords-1
 			    (list '("\\([$*]{?\\(?:\\sw+\\|::\\)+\\)" 1
-				    font-lock-variable-name-face)))))
+				    'font-lock-variable-name-face)))))
 	  (setq cperl-font-lock-keywords-1
 		(if cperl-syntaxify-by-font-lock
 		    (cons 'cperl-fontify-update

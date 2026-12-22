@@ -3657,8 +3657,8 @@ keywords.
 
 @smallexample
 (font-lock-add-keywords 'c-mode
- '(("\\<\\(FIXME\\):" 1 font-lock-warning-face prepend)
-   ("\\<\\(and\\|or\\|not\\)\\>" . font-lock-keyword-face)))
+ '(("\\<\\(FIXME\\):" 1 'font-lock-warning-face prepend)
+   ("\\<\\(and\\|or\\|not\\)\\>" . 'font-lock-keyword-face)))
 @end smallexample
 
 @noindent
@@ -3669,9 +3669,9 @@ mode @emph{and} all modes derived from it, do this instead:
 (add-hook 'c-mode-hook
  (lambda ()
   (font-lock-add-keywords nil
-   '(("\\<\\(FIXME\\):" 1 font-lock-warning-face prepend)
+   '(("\\<\\(FIXME\\):" 1 'font-lock-warning-face prepend)
      ("\\<\\(and\\|or\\|not\\)\\>" .
-      font-lock-keyword-face)))))
+      'font-lock-keyword-face)))))
 @end smallexample
 
 @defopt font-lock-ignore

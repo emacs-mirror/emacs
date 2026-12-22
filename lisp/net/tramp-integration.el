@@ -427,10 +427,9 @@ See `tramp-process-attributes-ps-format'.")
 
 ;; Tested with BusyBox v1.24.1.
 (defconst tramp-busybox-process-attributes-ps-args
-  `("-o"
+  `("-o" "pid=abcdefg" "-o"
     ,(string-join
-      '("pid"
-        "user"
+      '("user"
         "group"
         "comm=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
       ",")

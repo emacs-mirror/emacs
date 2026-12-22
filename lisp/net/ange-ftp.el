@@ -3535,7 +3535,7 @@ system TYPE.")
 		     (null current-prefix-arg)))
   (setq file (expand-file-name file))
   (let ((parsed (ange-ftp-ftp-name file)))
-    (if parsed
+    (if (and parsed (ange-ftp-file-exists-p file))
         (if (and delete-by-moving-to-trash trash
 	         (not remote-file-name-inhibit-delete-by-moving-to-trash))
 	    (move-file-to-trash file)

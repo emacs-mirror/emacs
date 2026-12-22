@@ -843,7 +843,8 @@ w32_face_attributes (struct frame *f, int face_id)
 
   /* Before the terminal is properly initialized, all colors map to 0.
      Don't try to resolve them.  */
-  if (NILP (Vtty_defined_color_alist))
+  if (NILP (CDR_SAFE (assq_no_quit (Qtty_color_alist,
+				    FRAME_TERMINAL (f)->param_alist))))
     return char_attr;
 
   /* Colors should be in the range 0...15 unless they are one of

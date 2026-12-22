@@ -209,10 +209,16 @@ To set the default indent style globally, use
 (defcustom c-ts-mode-emacs-sources-support t
   "Whether to enable Emacs source-specific C features.
 This enables detection of definitions of Lisp functions via
-the DEFUN macro.
+the DEFUN macro, and support the FOR_EACH_* macros used in Emacs
+C sources.
 This needs to be set before enabling `c-ts-mode'; if you change
 the value after enabling `c-ts-mode', toggle the mode off and on
-again."
+again.
+
+Note that when this option is enabled, fontification of large
+files can be slower due to additional processing in support of
+Emacs-specific C macros.  Disable the option if the slowdown is
+too annoying."
   :version "29.1"
   :type 'boolean
   :safe 'booleanp

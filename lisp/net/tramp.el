@@ -5123,8 +5123,11 @@ It is not guaranteed, that all process attributes as described in
          (connection-local-criteria-for-default-directory))
         ;; (pop-to-buffer (current-buffer))
         (when (zerop
-               (apply
-                #'process-file "ps" nil t nil tramp-process-attributes-ps-args))
+	       (let ((process-environment
+		      (cons "COLUMNS=4096" process-environment)))
+		 (apply
+                  #'process-file
+		  "ps" nil t nil tramp-process-attributes-ps-args)))
           (let (result res)
             (goto-char (point-min))
             (while (not (eobp))
@@ -6573,15 +6576,17 @@ Expects the output of PROC to be sent to the current buffer.  Returns
 the string that matched, or nil.  Waits indefinitely if TIMEOUT is
 nil."
   (let ((found (tramp-check-for-regexp proc regexp)))
-    (with-tramp-timeout (timeout)
-      (while (not found)
-	;; This is needed to yield the CPU, otherwise we'll see 100% CPU load.
-	(sit-for 0 'nodisp)
-	(tramp-accept-process-output proc)
-	(unless (process-live-p proc)
-	  (tramp-error-with-buffer
-	   nil proc 'remote-file-error "Process has died"))
-	(setq found (tramp-check-for-regexp proc regexp))))
+    (with-tramp-suspended-timers
+      (with-tramp-timeout (timeout)
+	(while (not found)
+	  ;; This is needed to yield the CPU, otherwise we'll see 100%
+	  ;; CPU load.
+	  (sit-for 0 'nodisp)
+	  (tramp-accept-process-output proc)
+	  (unless (process-live-p proc)
+	    (tramp-error-with-buffer
+	     nil proc 'remote-file-error "Process has died"))
+	  (setq found (tramp-check-for-regexp proc regexp)))))
     ;; The process could have timed out, for example due to session
     ;; timeout of sudo.  The process buffer does not exist any longer then.
     (ignore-errors

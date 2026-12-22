@@ -70,12 +70,12 @@
       (save-excursion (re-search-forward "^\n" nil 'move) (point))
       (progn (re-search-backward cvs-status-tags-leader-re nil t)
 	     (forward-line 1))
-      (0 font-lock-comment-face))
+      (0 'font-lock-comment-face))
      (,cvs-status-tag-re
       (save-excursion (re-search-forward "^\n" nil 'move) (point))
       (progn (re-search-backward cvs-status-tags-leader-re nil t)
 	     (forward-line 1))
-      (1 font-lock-function-name-face)))))
+      (1 'font-lock-function-name-face)))))
 (defconst cvs-status-font-lock-defaults
   '(cvs-status-font-lock-keywords t nil nil nil (font-lock-multiline . t)))
 

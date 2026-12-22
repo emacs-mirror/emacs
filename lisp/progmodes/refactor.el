@@ -3,7 +3,7 @@
 ;; Copyright (C) 2026 Free Software Foundation, Inc.
 ;; Author: João Távora <joaotavora@gmail.com>
 
-;; Version: 0.1.1
+;; Version: 0.1.2
 ;; Keywords: convenience, languages
 ;; Package-Requires: ((emacs "26.3") (eldoc "1.14.0"))
 
@@ -153,6 +153,14 @@ collect the non-nil backends they return."
   "Return a short human-readable name for BACKEND."
   (:method (backend) (symbol-name backend)))
 
+(defvar refactor-kinds)
+(cl-defgeneric refactor-backend-kinds (backend)
+  "Return list of kinds of actions BACKEND may offer in current buffer.
+Each is a symbol defined with `refactor-defkind'.  Their parent kinds
+may be omitted.  By default, return the standard `refactor-kinds'.
+Backends with more kinds should add them to that."
+  (:method (_backend) refactor-kinds))
+
 (cl-defgeneric refactor-backend-actions
     (backend beg end &key rkind callback trigger-kind)
   "Compute refactoring actions BACKEND offers between BEG and END.
@@ -224,11 +232,13 @@ is (SLOT INITFORM SLOT-DOCSTRING)."
 ;; kind (with a prefix argument to `M-x refactor') also offers
 ;; `extract', `inline', `rewrite' and `move' ones.  Plain `M-x refactor'
 ;; doesn't filter, and offers everything.  Backends tag their actions
-;; with any of the kinds defined below or may use the macros to define
-;; their own.
+;; with any of the kinds defined below or may use `refactor-defkind' to
+;; define their own, and `refactor-backend-kinds' to report them.
 
-(defvar refactor-kinds nil
-  "List of all refactoring kinds defined so far, in definition order.")
+(defvar refactor-kinds
+  '(quickfix refactor extract inline rewrite move
+    source organize-imports fix-all)
+  "List of standard refactoring kinds.")
 
 (defmacro refactor-defkind (name parent docstring)
   "Define NAME as a kind of refactoring.
@@ -238,8 +248,6 @@ top-level kind.  DOCSTRING describes NAME to the user."
   `(progn
      (put ',name 'refactor-kind-parent ',parent)
      (put ',name 'refactor-kind-documentation ,docstring)
-     (unless (memq ',name refactor-kinds)
-       (setq refactor-kinds (append refactor-kinds (list ',name))))
      ',name))
 
 (defun refactor-kind-matches-p (kind filter)
@@ -248,6 +256,14 @@ A nil FILTER matches everything."
   (or (null filter)
       (cl-loop for k = kind then (get k 'refactor-kind-parent)
                while k thereis (eq k filter))))
+
+(defun refactor--active-kinds ()
+  "Return kinds active in current buffer, along with their parents."
+  (let (retval)
+    (dolist (b (refactor-find-backends) (nreverse retval))
+      (dolist (kind (refactor-backend-kinds b))
+        (cl-loop for k = kind then (get k 'refactor-kind-parent)
+                 while k do (cl-pushnew k retval))))))
 
 (refactor-defkind quickfix nil "Fix a problem reported at point.")
 (refactor-defkind refactor nil "Change code without changing what it does.")
@@ -430,15 +446,19 @@ If there is only one, execute it without asking."
                                           default-action)
                                   menu-items nil t nil nil default-action)
                                  menu-items))))))
-    (when chosen (refactor-backend-execute (oref chosen backend) chosen))))
+    (when chosen (refactor-execute chosen))))
+
+(defun refactor-execute (action)
+  "Execute ACTION, a `refactor-action', with the backend that offered it."
+  (refactor-backend-execute (oref action backend) action))
 
 ;;;###autoload
 (defun refactor (beg &optional end rkind interactive)
   "Find refactoring actions between BEG and END, and offer to run them.
 
 If RKIND, a symbol, is non-nil, restrict search to actions of that kind
-and its sub-kinds; interactively with a prefix arg, choose from
-`refactor-kinds'.
+and its sub-kinds; interactively with a prefix arg, choose from the
+kinds active in the current buffer.
 
 Interactively, BEG and END default to automatically calculated bounds
 and a prefix argument prompts for KIND.  If invoked by a mouse event,
@@ -462,7 +482,8 @@ When INTERACTIVE is nil, return the list of `refactor-action' objects."
                "Kind of refactoring: "
                (mapcar (lambda (kind)
                          (cons (symbol-name kind) kind))
-                       refactor-kinds)
+                       (or (refactor--active-kinds)
+                           (user-error "No refactorings here")))
                nil t)))
        t)))
   (let* ((shortcut

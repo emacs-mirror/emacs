@@ -50,6 +50,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 enum equal_kind { EQUAL_NO_QUIT, EQUAL_PLAIN, EQUAL_INCLUDING_PROPERTIES };
 static bool internal_equal (Lisp_Object, Lisp_Object,
 			    enum equal_kind, int, Lisp_Object);
+static Lisp_Object internal_nthcdr (Lisp_Object, Lisp_Object, bool);
 static EMACS_UINT sxhash_obj (Lisp_Object, int);
 
 DEFUN ("identity", Fidentity, Sidentity, 1, 1, 0,
@@ -178,73 +179,57 @@ least the number of distinct elements.  */)
   return make_fixnum (len);
 }
 
-static inline
-EMACS_INT length_internal (Lisp_Object sequence, int len)
-{
-  /* If LENGTH is short (arbitrarily chosen cut-off point), use a
-     fast loop that doesn't care about whether SEQUENCE is
-     circular or not. */
-  if (len < 0xffff)
-    while (CONSP (sequence))
-      {
-	if (--len <= 0)
-	  return -1;
-	sequence = XCDR (sequence);
-      }
-  /* Signal an error on circular lists. */
-  else
-    FOR_EACH_TAIL (sequence)
-      if (--len <= 0)
-	return -1;
-  return len;
-}
-
 DEFUN ("length<", Flength_less, Slength_less, 2, 2, 0,
        doc: /* Return non-nil if SEQUENCE is shorter than LENGTH.
-See `length' for allowed values of SEQUENCE and how elements are
-counted.  */)
+Treat a dotted list's length as its cons count, and a cyclic list's
+length as infinite.  See `length' for other allowed values of SEQUENCE.  */)
   (Lisp_Object sequence, Lisp_Object length)
 {
-  CHECK_FIXNUM (length);
-  EMACS_INT len = XFIXNUM (length);
+  CHECK_INTEGER (length);
 
   if (CONSP (sequence))
-    return length_internal (sequence, len) == -1? Qnil: Qt;
-  else
-    return XFIXNUM (Flength (sequence)) < len? Qt: Qnil;
+    {
+      if (FIXNUMP (length) && XFIXNUM (length) <= 0)
+	return Qnil;
+      Lisp_Object n
+	= FIXNUMP (length) ? make_fixnum (XFIXNUM (length) - 1) : length;
+      return CONSP (internal_nthcdr (n, sequence, false)) ? Qnil : Qt;
+    }
+
+  return CALLN (Flss, Flength (sequence), length);
 }
 
 DEFUN ("length>", Flength_greater, Slength_greater, 2, 2, 0,
        doc: /* Return non-nil if SEQUENCE is longer than LENGTH.
-See `length' for allowed values of SEQUENCE and how elements are
-counted.  */)
+Treat a dotted list's length as its cons count, and a cyclic list's
+length as infinite.  See `length' for other allowed values of SEQUENCE.  */)
   (Lisp_Object sequence, Lisp_Object length)
 {
-  CHECK_FIXNUM (length);
-  EMACS_INT len = XFIXNUM (length);
+  CHECK_INTEGER (length);
 
   if (CONSP (sequence))
-    return length_internal (sequence, len + 1) == -1? Qt: Qnil;
-  else
-    return XFIXNUM (Flength (sequence)) > len? Qt: Qnil;
+    return CONSP (internal_nthcdr (length, sequence, false)) ? Qt : Qnil;
+  return CALLN (Fgtr, Flength (sequence), length);
 }
 
 DEFUN ("length=", Flength_equal, Slength_equal, 2, 2, 0,
        doc: /* Return non-nil if SEQUENCE has length equal to LENGTH.
-See `length' for allowed values of SEQUENCE and how elements are
-counted.  */)
+Treat a dotted list's length as its cons count, and a cyclic list's
+length as infinite.  See `length' for other allowed values of SEQUENCE.  */)
   (Lisp_Object sequence, Lisp_Object length)
 {
-  CHECK_FIXNUM (length);
-  EMACS_INT len = XFIXNUM (length);
-
-  if (len < 0)
-    return Qnil;
+  CHECK_INTEGER (length);
 
   if (CONSP (sequence))
-    return length_internal (sequence, len + 1) == 1? Qt: Qnil;
-  else
-    return XFIXNUM (Flength (sequence)) == len? Qt: Qnil;
+    {
+      if (!FIXNUMP (length) || XFIXNUM (length) <= 0)
+	return Qnil;
+      Lisp_Object last = internal_nthcdr (make_fixnum (XFIXNUM (length) - 1),
+					  sequence, false);
+      return CONSP (last) && !CONSP (XCDR (last)) ? Qt : Qnil;
+    }
+
+  return BASE_EQ (Flength (sequence), length) ? Qt : Qnil;
 }
 
 DEFUN ("proper-list-p", Fproper_list_p, Sproper_list_p, 1, 1, 0,
@@ -1757,9 +1742,19 @@ DEFUN ("nthcdr", Fnthcdr, Snthcdr, 2, 2, 0,
        doc: /* Take cdr N times on LIST, return the result.  */)
   (Lisp_Object n, Lisp_Object list)
 {
-  Lisp_Object tail = list;
-
   CHECK_INTEGER (n);
+
+  return internal_nthcdr (n, list, true);
+}
+
+/* Take cdr N times on LIST, returning the result.
+   N must be an integer; treat a negative N as if it were zero.
+   Return nil if this cannot be done, except signal an error if CHECK_DOTTED
+   and if LIST is a too-short dotted list.  */
+static Lisp_Object
+internal_nthcdr (Lisp_Object n, Lisp_Object list, bool check_dotted)
+{
+  Lisp_Object tail = list;
 
   /* A huge but in-range EMACS_INT that can be substituted for a
      positive bignum while counting down.  It does not introduce
@@ -1767,28 +1762,20 @@ DEFUN ("nthcdr", Fnthcdr, Snthcdr, 2, 2, 0,
      and any counting error is fixed up later.  */
   EMACS_INT large_num = EMACS_INT_MAX;
 
-  EMACS_INT num;
-  if (FIXNUMP (n))
-    {
-      num = XFIXNUM (n);
+  EMACS_INT num = (FIXNUMP (n) ? XFIXNUM (n)
+		   : mpz_sgn (*xbignum_val (n)) < 0 ? 0 : large_num);
 
-      /* Speed up small lists by omitting circularity and quit checking.  */
-      if (num <= SMALL_LIST_LEN_MAX)
-	{
-	  for (; 0 < num; num--, tail = XCDR (tail))
-	    if (! CONSP (tail))
-	      {
-		CHECK_LIST_END (tail, list);
-		return Qnil;
-	      }
-	  return tail;
-	}
-    }
-  else
+  /* Speed up for small NUM by omitting circularity and quit checking.  */
+  if (num <= SMALL_LIST_LEN_MAX)
     {
-      if (mpz_sgn (*xbignum_val (n)) < 0)
-	return tail;
-      num = large_num;
+      for (; 0 < num; num--, tail = XCDR (tail))
+	if (! CONSP (tail))
+	  {
+	    if (check_dotted)
+	      CHECK_LIST_END (tail, list);
+	    return Qnil;
+	  }
+      return tail;
     }
 
   EMACS_INT tortoise_num = num;
@@ -1810,7 +1797,8 @@ DEFUN ("nthcdr", Fnthcdr, Snthcdr, 2, 2, 0,
   tail = saved_tail;
   if (! CONSP (tail))
     {
-      CHECK_LIST_END (tail, list);
+      if (check_dotted)
+	CHECK_LIST_END (tail, list);
       return Qnil;
     }
 
@@ -2152,6 +2140,10 @@ by altering the list structure.
 
 If SEQ is not a list, deletion is never performed destructively;
 instead this function creates and returns a new vector or string.
+
+Also, when SEQ is a list and the function removes elements only
+at the very beginning of that list, the original list is not modified;
+instead the function returns the remaining tail of the original list.
 
 Write `(setq foo (delete element foo))' to be sure of correctly
 changing the value of a sequence `foo'.  See also `remove', which

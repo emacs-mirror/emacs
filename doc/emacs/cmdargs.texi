@@ -360,7 +360,7 @@ option does this too, but other options like @samp{-q} do not.
 Do not include the @file{site-lisp} directories in @code{load-path}
 (@pxref{Init File}).  The @samp{-Q} option does this too.
 
-@item --init-directory
+@item --init-directory=@var{directory}
 @opindex --init-directory
 Specify the directory to use when looking for the Emacs init files.
 Note that this merely overrides the value of

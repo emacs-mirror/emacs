@@ -2104,7 +2104,7 @@ If `minibuffer-completion-confirm' is `confirm-after-completion',
  `minibuffer-confirm-exit-commands', and accept the input
  otherwise."
   (interactive "P")
-  (when (completion--selected-candidate)
+  (when (completion-selected-candidate)
     (minibuffer-choose-completion t t))
   (unless no-exit
     (completion-complete-and-exit (minibuffer--completion-prompt-end) (point-max)
@@ -3192,7 +3192,7 @@ Also respects the obsolete wrapper hook `completion-in-region-functions'.
   ;; If a completion is selected, RET will choose it.
   "RET" `(menu-item "" minibuffer-choose-completion :filter
                     ,(lambda (cmd)
-                       (when (completion--selected-candidate)
+                       (when (completion-selected-candidate)
                          cmd)))
   "M-<up>"   #'minibuffer-previous-completion
   "M-<down>" #'minibuffer-next-completion
@@ -3420,7 +3420,7 @@ The completion method is determined by `completion-at-point-functions'."
 If NO-EXIT is non-nil, don't `exit-minibuffer', just insert the selected
 completion."
   (interactive "P")
-  (when (completion--selected-candidate)
+  (when (completion-selected-candidate)
     (minibuffer-choose-completion t t))
   (unless no-exit
     (exit-minibuffer)))
@@ -3567,11 +3567,15 @@ in the minibuffer window."
                     (window-buffer (active-minibuffer-window))))
         window))))
 
-(defun completion--selected-candidate ()
-  "Return the selected completion candidate if any."
+(defun completion-selected-candidate ()
+  "Return the selected completion candidate or nil if none selected."
   (when-let* ((window (minibuffer--completions-visible)))
     (with-current-buffer (window-buffer window)
       (get-text-property (point) 'completion--string))))
+
+(define-obsolete-function-alias
+  'completion--selected-candidate
+  'completion-selected-candidate "32.1")
 
 (defun minibuffer-visible-completions--filter (cmd)
   "Return CMD if `minibuffer-visible-completions' bindings should be active."
@@ -5014,17 +5018,15 @@ used by `completion--flex-cost' for Gotoh algorithm matching.")
  "It never did anything very useful anyway."
  "31.0")
 
-(cl-defun completion--flex-cost (pat str &optional dont-error)
+(defun completion--flex-cost (pat str)
   "Compute flex cost of STR matching PAT using Gotoh algorithm.
-If DONT-ERROR, return nil if PAT cannot match STR.
-Return (NORMALIZED-COST . MATCHES) where NORMALIZED-COST is a
-number (lower = better) and MATCHES is a list of match positions in STR."
+Return nil if PAT cannot match STR, else (NORMALIZED-COST . MATCHES)
+where NORMALIZED-COST is a number (lower = better) and MATCHES is a list
+of match positions in STR."
   (pcase-let ((`(,cost . ,matches)
                (completion--flex-cost-gotoh pat str)))
-    (unless cost
-      (if dont-error (cl-return-from completion--flex-cost nil)
-        (error "Pattern %s does not match %s" pat str)))
-    (cons (* (1+ cost) (- (length str) (length pat))) matches)))
+    (when cost
+      (cons (* (1+ cost) (- (length str) (length pat))) matches))))
 
 (defun completion--flex-adjust-metadata (metadata)
   "If `flex' is actually doing filtering, adjust sorting."
@@ -5078,7 +5080,7 @@ usual. Returns (ALL PAT PREFIX SUFFIX)."
             (cl-loop
              for c in all
              for c2 = (or (get-text-property 0 'completion--unquoted c) c)
-             for (cost . matches) = (completion--flex-cost pat2 c2 t)
+             for (cost . matches) = (completion--flex-cost pat2 c2)
              when cost
              collect (propertize
                       c2 'flex-cost cost 'flex-matches matches)))))

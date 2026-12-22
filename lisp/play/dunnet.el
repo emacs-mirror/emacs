@@ -2233,10 +2233,15 @@ Call the proper verb with the rest of the line passed in as a list."
       (insert (prin1-to-string arg)))))
 
 (defun dun-fix-screen ()
-  "In window mode, keep screen from jumping by keeping last line at
-the bottom of the screen."
+  "In window mode, keep last line at the bottom of the screen.
+This keeps the screen from jumping."
   (interactive nil dun-mode)
-  (forward-line (- 0 (- (window-height) 2 )))
+  ;; Using window-body-height in pixels and dividing by
+  ;; default-line-height correctly accounts for the tab-line,
+  ;; text-scaling, and line-spacing.
+  (forward-line (- 0 (truncate
+                      (/ (window-body-height nil t)
+                         (default-line-height)))))
   (set-window-start (selected-window) (point))
   (goto-char (point-max)))
 

@@ -278,6 +278,7 @@ SETUP_SYNTAX_TABLE (ptrdiff_t from, ptrdiff_t count)
 	  parse_sexp_propertize (from - 1);
 	}
     }
+  gl_state.dotpos = PT_BYTE - BEGV_BYTE;
 }
 
 /* Same as above, but in OBJECT.  If OBJECT is nil, use current buffer.
@@ -296,21 +297,25 @@ RE_SETUP_SYNTAX_TABLE_FOR_OBJECT (Lisp_Object object,
       struct buffer *buf = XBUFFER (gl_state.object);
       gl_state.b_property = BEG;
       gl_state.e_property = BUF_ZV (buf);
+      gl_state.dotpos = BUF_PT_BYTE (buf) - BUF_BEGV_BYTE (buf);
     }
   else if (NILP (gl_state.object))
     {
       gl_state.b_property = BEG;
       gl_state.e_property = ZV; /* FIXME: Why not +1 like in SETUP_SYNTAX_TABLE? */
+      gl_state.dotpos = PT_BYTE - BEGV_BYTE;
     }
   else if (EQ (gl_state.object, Qt))
     {
       gl_state.b_property = 0;
       gl_state.e_property = PTRDIFF_MAX;
+      gl_state.dotpos = -1;
     }
   else
     {
       gl_state.b_property = 0;
       gl_state.e_property = 1 + SCHARS (gl_state.object);
+      gl_state.dotpos = frombyte;
     }
   if (parse_sexp_lookup_properties)
     {

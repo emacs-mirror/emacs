@@ -119,5 +119,18 @@
       ;; `inhibit-read-only''s influence towards the end of the buffer.
       (should-error (delete-and-extract-region 26 37)))))
 
+(ert-deftest text-prop-limit-tests ()
+  "Check that invali LIMIT arguments are detected."
+  (with-temp-buffer
+    (insert (make-string 100 ?x))
+    (narrow-to-region 10 (point-max))
+    (should-error
+     (previous-single-char-property-change (point) 'foo nil 1))
+    (should-error
+     (previous-single-char-property-change (point) 'foo nil -1))
+    (goto-char (point-min))
+    (should-error
+     (next-single-char-property-change (point) 'foo nil -1))))
+
 (provide 'textprop-tests)
 ;;; textprop-tests.el ends here

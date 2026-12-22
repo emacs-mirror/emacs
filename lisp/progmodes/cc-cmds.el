@@ -3679,6 +3679,51 @@ continuation backslashes, unless `c-auto-align-backslashes' is nil."
        (goto-char here)
        (set-marker here nil)))))
 
+(defun c-indent-comment-sequence (syntax lim)
+  "Indent the sequence of comments and whitespace between POINT and LIM.
+The syntax of the first one is SYNTAX, which contains a comment-intro
+syntactic element.  POINT is left on the last line of the sequence,
+which might have been a line with only whitespace."
+  (let ((part-context
+	 (remq (assq 'comment-intro syntax) syntax))
+	cont-context com-end)
+    (save-restriction
+      (narrow-to-region
+       (point-min)
+       (save-excursion
+	 (c-forward-comments lim)
+	 ;; End the narrowing with a whole line containing at most a comment.
+	 (goto-char (if (and (not (bolp))
+			     (looking-at "\\s *$"))
+			(c-point 'bonl)
+		      (c-point 'bol)))
+	 (point)))
+      ;; Indent each comment.  `syntax' isn't updated
+      ;; between lines - this is an optimization.
+      (while (not (eobp))
+	(c-indent-line syntax t t)
+	(save-excursion
+	  (c-forward-single-comment)
+	  (setq com-end (point-marker)))
+	(back-to-indentation)
+	(setq cont-context
+	      (append part-context `((c ,(point)))))
+	;; Indent each non-blank continuation line.
+	(while (progn (forward-line)
+		      (< (point) com-end))
+	  (if (not (looking-at "\\s *$"))
+	      (c-indent-line cont-context t t)))
+	;; Remove space from otherwise blank lines
+	;; following the previous comment.
+	(while (and (not (eobp))
+		    (looking-at "\\(\\s *\\)$"))
+	  (if (> (match-end 1) (match-beginning 1))
+	      (delete-region (match-beginning 1) (match-end 1)))
+	  (forward-line)))
+      ;; Back up onto the last comment line if needed.
+      (when (and (bolp) (not (bobp)))
+	(backward-char)))))
+
 (defun c-indent-region (start end &optional quiet)
   "Indent syntactically lines whose first char is between START and END inclusive.
 If the optional argument QUIET is non-nil then no syntactic
@@ -3686,13 +3731,9 @@ errors are reported, even if `c-report-syntactic-errors' is
 non-nil."
   (save-excursion
     (goto-char end)
-    (skip-chars-backward " \t\n\r\f\v")
+    (forward-line)
     (setq end (point))
     (goto-char start)
-    ;; Advance to first nonblank line.
-    (beginning-of-line)
-    (skip-chars-forward " \t\n\r\f\v")
-    (setq start (point))
     (beginning-of-line)
     (setq c-parsing-error
 	  (or (let ((endmark (copy-marker end))
@@ -3701,44 +3742,68 @@ non-nil."
 		    (c-echo-syntactic-information-p nil)
 		    (ml-macro-start	; Start pos of multi-line macro.
 		     (and (c-save-buffer-state ()
-			    (save-excursion (c-beginning-of-macro)))
-			  (eq (char-before (c-point 'eol)) ?\\)
+			    (save-excursion (c-beginning-of-macro)
+					    (eq (char-before (c-point 'eol))
+						?\\)))
 			  start))
 		    (c-fix-backslashes nil)
-		    syntax)
+		    syntax lit)
 		(unwind-protect
 		    (progn
 		      (c-progress-init start end 'c-indent-region)
-
-		      (while (and (bolp) ;; One line each time round the loop.
+		      ;; One line or comment sequence each time round the loop.
+		      (while (and (bolp)
 				  (not (eobp))
 				  (< (point) endmark))
 			;; update progress
 			(c-progress-update)
-			;; skip empty lines
-			(unless (or (looking-at "\\s *$")
-				    (and ml-macro-start (looking-at "\\s *\\\\$")))
-			  ;; Get syntax and indent.
-			  (c-save-buffer-state nil
-			    (setq syntax (c-guess-basic-syntax)))
-			  (c-indent-line syntax t t))
+			(setq lit (c-semi-pp-to-literal (point)))
+			(cond
+			 ;; Skip forward over a string.
+			 ((eq (cadr lit) 'string)
+			  (parse-partial-sexp
+			   (point) endmark nil nil (car lit) 'syntax-table))
+			 ;; Skip empty lines in a macro.
+			 ((and ml-macro-start (looking-at "\\s *\\\\$")))
+			 ;; Remove space from otherwise empty lines.
+			 ((looking-at "\\(\\s *\\)$")
+			  (if (> (match-end 1) (match-beginning 1))
+			      (delete-region (match-beginning 1) (match-end 1))))
+			 ;; Get the syntax ....
+			 ((progn (c-save-buffer-state nil
+				   (setq syntax (c-guess-basic-syntax))
+				   nil)))
+			 ;; ... and indent a maybe long sequence of comments ...
+			 ((assq 'comment-intro syntax)
+			  (let ((com-limit (save-excursion
+					     (if ml-macro-start
+						 (c-end-of-macro)
+					       (c-forward-comments endmark))
+					     (point))))
+			    (c-indent-comment-sequence syntax com-limit)))
+			 ;; ... or just indent the current line.
+			 (t (c-indent-line syntax t t)))
 
+			;; Handle any macro boundary.
 			(if ml-macro-start
 			    ;; End of current multi-line macro?
-			    (when (and c-auto-align-backslashes
-				       (not (eq (char-before (c-point 'eol)) ?\\)))
+			    (when (and
+				   c-auto-align-backslashes
+				   (not (eq (char-before (c-point 'eol)) ?\\)))
 			      ;; Fixup macro backslashes.
-			      (c-backslash-region ml-macro-start (c-point 'bonl) nil)
+			      (c-backslash-region ml-macro-start
+						  (c-point 'bonl) nil)
 			      (setq ml-macro-start nil))
 			  ;; New multi-line macro?
 			  (if (and (assq 'cpp-macro syntax)
 				   (eq (char-before (c-point 'eol)) ?\\))
-			    (setq ml-macro-start (point))))
+			      (setq ml-macro-start (point))))
 
 			(forward-line))
 
 		      (if (and ml-macro-start c-auto-align-backslashes)
-			  (c-backslash-region ml-macro-start (c-point 'bopl) nil t)))
+			  (c-backslash-region ml-macro-start
+					      (c-point 'bopl) nil t)))
 		  (set-marker endmark nil)
 		  (c-progress-fini 'c-indent-region))
 		(c-echo-parsing-error quiet))

@@ -180,11 +180,11 @@ This is the antipode of `rmail-summary-message-parents-vector'.
 First element is ignored.")
 
 (defvar rmail-summary-font-lock-keywords
-  '(("^ *[0-9]+D.*" . font-lock-string-face)			; Deleted.
-    ("^ *[0-9]+-.*" . font-lock-type-face)			; Unread.
+  '(("^ *[0-9]+D.*" . 'font-lock-string-face)			; Deleted.
+    ("^ *[0-9]+-.*" . 'font-lock-type-face)			; Unread.
     ;; Neither of the below will be highlighted if either of the above are:
-    ("^ *[0-9]+[^D-] \\(......\\)" 1 font-lock-keyword-face)	; Date.
-    ("{ \\([^\n}]+\\) }" 1 font-lock-comment-face))		; Labels.
+    ("^ *[0-9]+[^D-] \\(......\\)" 1 'font-lock-keyword-face)	; Date.
+    ("{ \\([^\n}]+\\) }" 1 'font-lock-comment-face))		; Labels.
   "Additional expressions to highlight in Rmail Summary mode.")
 
 (defvar rmail-summary-redo nil

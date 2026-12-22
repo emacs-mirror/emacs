@@ -79,27 +79,27 @@
           (UNIX
            '("bash" "cat" "cp" "fgrep" "grep" "ls" "sed" "sh" "mv" "rm")))
       `(("\\_<\\(call\\|goto\\)\\_>[ \t]+%?\\([A-Za-z0-9_\\:.-]+\\)%?"
-         (2 font-lock-constant-face t))
+         (2 'font-lock-constant-face t))
         ("^:[^:].*"
          . 'bat-label-face)
         ("\\_<\\(defined\\|set\\|setx\\)\\_>[ \t]*\\(\\(\\sw\\|\\s_\\)+\\)"
-         (2 font-lock-variable-name-face))
+         (2 'font-lock-variable-name-face))
         ("%~\\([0-9]\\)"
-         (1 font-lock-variable-name-face))
+         (1 'font-lock-variable-name-face))
         ("%\\([^%~ \n]+\\)%?"
-         (1 font-lock-variable-name-face))
+         (1 'font-lock-variable-name-face))
         ("!\\([^!%~ \n]+\\)!?"  ; delayed-expansion !variable!
-         (1 font-lock-variable-name-face))
+         (1 'font-lock-variable-name-face))
         ("%%\\(?:~[adfnpstxz]*\\(?:\\$\\(\\(?:\\sw\\|\\s_\\|_\\)+\\):\\)?\\)?\\([]!#$&-:?-[_-{}~]\\)"
-         (1 font-lock-variable-name-face nil t) ; PATH expansion
-         (2 font-lock-variable-name-face)) ; iteration variable or positional parameter
+         (1 'font-lock-variable-name-face nil t) ; PATH expansion
+         (2 'font-lock-variable-name-face)) ; iteration variable or positional parameter
         ("[ =][-/]+\\(\\w+\\)"
-         (1 font-lock-type-face append))
-        (,(concat "\\_<" (regexp-opt COMMANDS) "\\_>") . font-lock-builtin-face)
+         (1 'font-lock-type-face append))
+        (,(concat "\\_<" (regexp-opt COMMANDS) "\\_>") . 'font-lock-builtin-face)
         (,(concat "\\_<" (regexp-opt CONTROLFLOW) "\\_>")
-         . font-lock-keyword-face)
+         . 'font-lock-keyword-face)
         (,(concat "\\_<" (regexp-opt UNIX) "\\_>")
-         . font-lock-warning-face)))))
+         . 'font-lock-warning-face)))))
 
 (defvar-keymap bat-mode-map
   "C-c C-/" #'bat-cmd-help ;FIXME: Why not C-c C-? ?

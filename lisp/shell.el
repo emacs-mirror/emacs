@@ -410,9 +410,9 @@ Useful for shells like zsh that has this feature."
   :group 'shell)
 
 (defvar shell-font-lock-keywords
-  '(("[ \t]\\([+-][^ \t\n]+\\)" 1 font-lock-comment-face)
-    ("^[^ \t\n]+:.*" . font-lock-string-face)
-    ("^\\[[1-9][0-9]*\\]" . font-lock-string-face))
+  '(("[ \t]\\([+-][^ \t\n]+\\)" 1 'font-lock-comment-face)
+    ("^[^ \t\n]+:.*" . 'font-lock-string-face)
+    ("^\\[[1-9][0-9]*\\]" . 'font-lock-string-face))
   "Additional expressions to highlight in Shell mode.")
 
 (defvar-local shell--start-prog nil

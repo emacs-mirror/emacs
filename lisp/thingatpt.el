@@ -143,9 +143,9 @@ Possibilities include `symbol', `list', `sexp', `defun', `number',
 (defun bounds-of-thing-at-point (thing)
   "Determine the start and end buffer locations for the THING at point.
 THING should be a symbol specifying a type of syntactic entity.
-Possibilities include `symbol', `list', `sexp', `defun', `number',
-`filename', `url', `email', `uuid', `word', `sentence', `whitespace',
-`line', and `page'.
+Possibilities include \\+`symbol', \\+`list', \\+`sexp', \\+`defun', \\+`number',
+\\+`filename', \\+`url', \\+`email', \\+`uuid', \\+`word', \\+`sentence',
+\\+`whitespace', \\+`line', and \\+`page'.
 
 See the file `thingatpt.el' for documentation on how to define a
 valid THING.
@@ -214,9 +214,9 @@ positions of the thing found."
 (defun thing-at-point (thing &optional no-properties)
   "Return the THING at point.
 THING should be a symbol specifying a type of syntactic entity.
-Possibilities include `symbol', `list', `sexp', `defun',
-`filename', `existing-filename', `url', `email', `uuid', `word',
-`sentence', `whitespace', `line', `number', `face' and `page'.
+Possibilities include \\+`symbol', \\+`list', \\+`sexp', \\+`defun',
+\\+`filename', \\+`existing-filename', \\+`url', \\+`email', \\+`uuid', \\+`word',
+\\+`sentence', \\+`whitespace', \\+`line', \\+`number', \\+`face' and \\+`page'.
 
 When the optional argument NO-PROPERTIES is non-nil,
 strip text properties from the return value.

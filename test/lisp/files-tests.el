@@ -1013,8 +1013,9 @@ unquoted file names."
   (files-tests--with-temp-non-special-and-file-name-handler (tmpfile nospecial)
     (should (file-equal-p (file-name-unquote nospecial) tmpfile))
     (should (file-equal-p tmpfile (file-name-unquote nospecial)))
-    ;; File `nospecial' does not exist, so it cannot be compared.
-    (should-not (file-equal-p nospecial nospecial))
+    ;; File `nospecial' is always equal to itself, even if it
+    ;; does not exist.
+    (should (file-equal-p nospecial nospecial))
     (write-region "foo" nil nospecial)
     (should (file-equal-p nospecial nospecial))))
 

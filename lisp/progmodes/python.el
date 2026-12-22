@@ -847,7 +847,7 @@ sign in chained assignment."
            ;; module and they are not intended to be used in programs
            "copyright" "credits" "exit" "license" "quit")
           symbol-end)
-     . font-lock-constant-face)
+     . 'font-lock-constant-face)
     ;; Decorators.
     (,(rx line-start (* (any " \t")) (group "@" (1+ (or word ?_))
                                             (0+ "." (1+ (or word ?_)))))

@@ -88,17 +88,17 @@
 (defconst asm-font-lock-keywords
   (append
    '(("^\\(\\(\\sw\\|\\s_\\)+\\)\\>:?[ \t]*\\(\\sw+\\(\\.\\sw+\\)*\\)?"
-      (1 font-lock-function-name-face) (3 font-lock-keyword-face nil t))
+      (1 'font-lock-function-name-face) (3 'font-lock-keyword-face nil t))
      ;; label started from ".".
      ("^\\(\\.\\(\\sw\\|\\s_\\)+\\)\\>:"
-      1 font-lock-function-name-face)
+      1 'font-lock-function-name-face)
      ("^\\((\\sw+)\\)?\\s +\\(\\(\\.?\\sw\\|\\s_\\)+\\(\\.\\sw+\\)*\\)"
-      2 font-lock-keyword-face)
+      2 'font-lock-keyword-face)
      ;; directive started from ".".
      ("^\\(\\.\\(\\sw\\|\\s_\\)+\\)\\>[^:]?"
-      1 font-lock-keyword-face)
+      1 'font-lock-keyword-face)
      ;; %register
-     ("%\\sw+" . font-lock-variable-name-face))
+     ("%\\sw+" . 'font-lock-variable-name-face))
    cpp-font-lock-keywords)
   "Additional expressions to highlight in Assembler mode.")
 

@@ -1,6 +1,6 @@
 ;;; icalendar-utils.el --- iCalendar utility functions  -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2024 Richard Lawrence
+;; Copyright (C) 2026 Free Software Foundation, Inc.
 
 ;; Author: Richard Lawrence <rwl@recursewithless.net>
 ;; Created: January 2025

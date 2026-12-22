@@ -23,6 +23,9 @@
 
 (require 'ert-x)
 (require 'erc-sasl)
+(eval-and-compile
+  (let ((load-path (cons (ert-resource-directory) load-path)))
+    (require 'erc-tests-common)))
 
 (ert-deftest erc-sasl--mechanism-offered-p ()
   (let ((erc-sasl--options '((mechanism . external))))
@@ -224,6 +227,47 @@
         (should-not (sasl-step-data step)))))
   (should (eq sasl-unique-id-function #'sasl-unique-id-function)))
 
+;; This is identical to the preceding test except the password contains
+;; non-ASCII characters.
+(ert-deftest erc-sasl-create-client--scram-sha-256/multibyte ()
+  (unless (featurep 'sasl-scram-sha256)
+    (ert-skip "Emacs lacks sasl-scram-sha256"))
+  (let* ((erc-server-current-nick "tester")
+         (erc-session-password "asdfasdf£¥") ; non-ASCII
+         (erc-sasl--options '((user . :nick) (password . :password) (authzid)))
+         (mock-rvs (list "ik0n4nlkh5g74nlk" ""))
+         (sasl-unique-id-function (lambda () (pop mock-rvs)))
+         (client (erc-sasl--create-client 'scram-sha-256))
+         (step (sasl-next-step client nil)))
+    (ert-info ("Client's initial request")
+      (let ((req "n,,n=tester,r=ik0n4nlkh5g74nlk"))
+        (should (equal (format "%S"
+                               `[erc-compat--29-sasl-scram-client-first-message
+                                 ,req])
+                       (format "%S" step)))
+        (should (string= (sasl-step-data step) req))))
+    (ert-info ("Server's initial response")
+      (let ((resp (concat
+                   "r=ik0n4nlkh5g74nlkF8Vj4paHrqCgZeNsSJ9ZUQsO+fNd3HFt"
+                   ",s=HqCzA7mxVgkRRYOjmdlLxg==,i=4096"))
+            (req (concat
+                  "c=biws"
+                  ",r=ik0n4nlkh5g74nlkF8Vj4paHrqCgZeNsSJ9ZUQsO+fNd3HFt"
+                  ",p=9aH9Sc9lUJem07dWynmRIXL8zqZtRt4bst2UaRPYh68=")))
+        (sasl-step-set-data step resp)
+        (setq step (sasl-next-step client step))
+        (should (equal (format "%S"
+                               `[erc-sasl--scram-sha-256-client-final-message
+                                 ,req])
+                       (format "%S" step)))
+        (should (string= (sasl-step-data step) req))))
+    (ert-info ("Server's final message")
+      (let ((resp "v=Ih7wSWgaj44lc1HPGqFYSJMLBTFJ8ehqoWtt9I1vl9E="))
+        (sasl-step-set-data step resp)
+        (setq step (sasl-next-step client step))
+        (should-not (sasl-step-data step)))))
+  (should (eq sasl-unique-id-function #'sasl-unique-id-function)))
+
 (ert-deftest erc-sasl-create-client--scram-sha-256--no-authzid ()
   (unless (featurep 'sasl-scram-sha256)
     (ert-skip "Emacs lacks sasl-scram-sha256"))
@@ -368,5 +412,47 @@ IRX9cyi2wdYg9mUUYyh9GKdBCYHGUJAiCA==
                   (message "%s" (buffer-string)))
                 (should (zerop ec)))))))
       (should-not (sasl-next-step client step)))))
+
+
+(ert-deftest erc-compat--sasl-escape-nuls-and-encode/default ()
+  (erc-tests-common-make-server-buf)
+  (setq erc-server-current-nick "tester")
+  (let ((erc-sasl-user "B\0dø")
+        (erc-sasl-password "\0asdf\0£¥\0"))
+
+    (erc-sasl-mode +1)
+
+    (should (equal (concat
+                    "\0"
+                    "B" "%x00d" "\303\270"
+                    "\0"
+                    "%x00" "asdf" "%x00" "\302\243\302\245" "%x00")
+                   (erc-sasl--plain-response
+                    (erc-sasl--state-client erc-sasl--state)
+                    nil))))
+  (when noninteractive
+    (erc-tests-common-kill-buffers)))
+
+(ert-deftest erc-compat--sasl-escape-nuls-and-encode/authz ()
+  (erc-tests-common-make-server-buf)
+  (setq erc-server-current-nick "tester")
+  (let ((erc-sasl-user "B\0dø")
+        (erc-sasl-password "\0asdf\0£¥\0")
+        (erc-sasl-authzid "\0仁\0勳\0"))
+
+    (erc-sasl-mode +1)
+
+    (should (equal (concat
+                    "%x00" "\344\273\201" "%x00" "\345\213\263" "%x00"
+                    "\0"
+                    "B" "%x00d" "\303\270"
+                    "\0"
+                    "%x00" "asdf" "%x00" "\302\243\302\245" "%x00")
+                   (erc-sasl--plain-response
+                    (erc-sasl--state-client erc-sasl--state)
+                    nil))))
+  (when noninteractive
+    (erc-tests-common-kill-buffers)))
+
 
 ;;; erc-sasl-tests.el ends here

@@ -5979,6 +5979,9 @@ note_mouse_movement (struct frame *frame,
       frame->mouse_moved = true;
       dpyinfo->last_mouse_scroll_bar = NULL;
       note_mouse_highlight (frame, -1, -1);
+      /* Invalidate the area if the frame widget, marking it as
+         needing a redraw (Bug#80221).  */
+      gtk_widget_queue_draw (FRAME_GTK_WIDGET (frame));
       dpyinfo->last_mouse_glyph_frame = NULL;
       frame->last_mouse_device
 	= pgtk_get_device_for_event (FRAME_DISPLAY_INFO (frame),
@@ -5996,6 +5999,9 @@ note_mouse_movement (struct frame *frame,
       frame->mouse_moved = true;
       dpyinfo->last_mouse_scroll_bar = NULL;
       note_mouse_highlight (frame, event->x, event->y);
+      /* Invalidate the area if the frame widget, marking it as
+         needing a redraw (Bug#80221).  */
+      gtk_widget_queue_draw (FRAME_GTK_WIDGET (frame));
       /* Remember which glyph we're now on.  */
       remember_mouse_glyph (frame, event->x, event->y, r);
       dpyinfo->last_mouse_glyph_frame = frame;

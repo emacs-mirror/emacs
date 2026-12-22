@@ -135,61 +135,61 @@
          (cons (concat "\\(btex\\|verbatimtex\\)"
                        "[ \t\f]+\\(.*\\)[ \t\f]+"
                        "\\(etex\\)")
-               '((1 font-lock-keyword-face)
-                 (2 font-lock-string-face)
-                 (3 font-lock-keyword-face)))
+               '((1 'font-lock-keyword-face)
+                 (2 'font-lock-string-face)
+                 (3 'font-lock-keyword-face)))
          ;; unary macro definitions: def, vardef, let
          (cons (concat "\\<" macro-keywords-1 "\\>"
                        "[ \t\f]+\\(\\sw+\\|\\s_+\\|\\s.+\\)")
-               '((1 font-lock-keyword-face)
-                 (2 font-lock-function-name-face)))
+               '((1 'font-lock-keyword-face)
+                 (2 'font-lock-function-name-face)))
          ;; binary macro definitions: <leveldef> x operator y
          (cons (concat "\\<" macro-keywords-2 "\\>"
                        "[ \t\f]+\\(\\sw+\\)"
                        "[ \t\f]*\\(\\sw+\\|\\s.+\\)"
                        "[ \t\f]*\\(\\sw+\\)")
-               '((1 font-lock-keyword-face)
-                 (2 font-lock-variable-name-face nil t)
-                 (3 font-lock-function-name-face nil t)
-                 (4 font-lock-variable-name-face nil t)))
+               '((1 'font-lock-keyword-face)
+                 (2 'font-lock-variable-name-face nil t)
+                 (3 'font-lock-function-name-face nil t)
+                 (4 'font-lock-variable-name-face nil t)))
          ;; variable declarations: numeric, pair, color, ...
          (cons (concat "\\<" type-keywords "\\>"
                        "\\([ \t\f]+\\(\\sw+\\)\\)*")
-               '((1 font-lock-type-face)
+               '((1 'font-lock-type-face)
                  (meta-font-lock-match-declaration-item-and-skip-to-next
                   (goto-char (match-end 1)) nil
-                  (1 font-lock-variable-name-face nil t))))
+                  (1 'font-lock-variable-name-face nil t))))
          ;; argument declarations: expr, suffix, text, ...
          (cons (concat "\\<" args-keywords "\\>"
                        "\\([ \t\f]+\\(\\sw+\\|\\s_+\\)\\)*")
-               '((1 font-lock-type-face)
+               '((1 'font-lock-type-face)
                  (meta-font-lock-match-declaration-item-and-skip-to-next
                   (goto-char (match-end 1)) nil
-                  (1 font-lock-variable-name-face nil t))))
+                  (1 'font-lock-variable-name-face nil t))))
          ;; special case of arguments: expr x of y
          (cons (concat "\\(expr\\)[ \t\f]+\\(\\sw+\\)"
                        "[ \t\f]+\\(of\\)[ \t\f]+\\(\\sw+\\)")
-               '((1 font-lock-type-face)
-                 (2 font-lock-variable-name-face)
-                 (3 font-lock-keyword-face nil t)
-                 (4 font-lock-variable-name-face nil t)))
+               '((1 'font-lock-type-face)
+                 (2 'font-lock-variable-name-face)
+                 (3 'font-lock-keyword-face nil t)
+                 (4 'font-lock-variable-name-face nil t)))
          ;; syntactic keywords
          (cons (concat "\\<" syntactic-keywords "\\>")
-               'font-lock-keyword-face)
+               ''font-lock-keyword-face)
          ;; beginchar, beginfig
          (cons (concat "\\<" begin-keywords "\\>")
-               'font-lock-keyword-face)
+               ''font-lock-keyword-face)
          ;; endchar, endfig
          (cons (concat "\\<" end-keywords "\\>")
-               'font-lock-keyword-face)
+               ''font-lock-keyword-face)
          ;; input, generate
          (cons (concat "\\<" input-keywords "\\>"
                        "[ \t\f]+\\(\\sw+\\)")
-               '((1 font-lock-keyword-face)
-                 (2 font-lock-constant-face)))
+               '((1 'font-lock-keyword-face)
+                 (2 'font-lock-constant-face)))
          ;; embedded Metafont/MetaPost code in comments
          (cons "|\\([^|]+\\)|"
-               '(1 font-lock-constant-face t))
+               '(1 'font-lock-constant-face t))
      ))
   "Default expressions to highlight in Metafont or MetaPost mode.")
 

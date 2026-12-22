@@ -1556,7 +1556,7 @@ BINDSPEC is on the form (NAME [ARGLIST] DEFINITION)."
 (defmacro rx-let-eval (bindings &rest body)
   "Evaluate BODY with local BINDINGS for `rx-to-string'.
 BINDINGS, after evaluation, is a list of definitions each on the form
-(NAME [(ARGS...)] RX), in effect for calls to `rx-to-string'
+\(NAME [(ARGS...)] RX), in effect for calls to `rx-to-string'
 in BODY.
 
 For bindings without an ARGS list, NAME is defined as an alias

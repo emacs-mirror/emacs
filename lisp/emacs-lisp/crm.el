@@ -198,7 +198,7 @@ Otherwise, try to complete the minibuffer contents.
 This behaves like `minibuffer-complete-and-exit' (which see),
 adjusted for the presence of multiple elements."
   (interactive "P")
-  (when (completion--selected-candidate)
+  (when (completion-selected-candidate)
     (minibuffer-choose-completion t t))
   (let ((doexit (not no-exit)))
     (goto-char (minibuffer-prompt-end))

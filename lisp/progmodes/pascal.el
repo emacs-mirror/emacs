@@ -161,15 +161,15 @@
 
 (defconst pascal-font-lock-keywords
   `(("\\_<\\(function\\|pro\\(cedure\\|gram\\)\\)[ \t]+\\([[:alpha:]][[:alnum:]_]*\\)"
-     (1 font-lock-keyword-face)
-     (3 font-lock-function-name-face))
+     (1 'font-lock-keyword-face)
+     (3 'font-lock-function-name-face))
     ;; ("type" "const" "real" "integer" "char" "boolean" "var"
     ;;  "record" "array" "file")
     (,(concat "\\_<\\(array\\|boolean\\|c\\(har\\|onst\\)\\|file\\|"
               "integer\\|re\\(al\\|cord\\)\\|type\\|var\\)\\_>")
-     . font-lock-type-face)
-    ("\\_<\\(label\\|external\\|forward\\)\\_>" . font-lock-constant-face)
-    ("\\_<\\([0-9]+\\)[ \t]*:" 1 font-lock-function-name-face)
+     . 'font-lock-type-face)
+    ("\\_<\\(label\\|external\\|forward\\)\\_>" . 'font-lock-constant-face)
+    ("\\_<\\([0-9]+\\)[ \t]*:" 1 'font-lock-function-name-face)
     ;; ("of" "to" "for" "if" "then" "else" "case" "while"
     ;;  "do" "until" "and" "or" "not" "in" "with" "repeat" "begin" "end")
     ,(concat "\\_<\\("
@@ -177,7 +177,7 @@
              "not\\|o[fr]\\|repeat\\|t\\(hen\\|o\\)\\|until\\|w\\(hile\\|ith\\)"
              "\\)\\_>")
     ("\\_<\\(goto\\)\\_>[ \t]*\\([0-9]+\\)?"
-     (1 font-lock-keyword-face) (2 font-lock-keyword-face t)))
+     (1 'font-lock-keyword-face) (2 'font-lock-keyword-face t)))
   "Additional expressions to highlight in Pascal mode.")
 
 (defconst pascal--syntax-propertize

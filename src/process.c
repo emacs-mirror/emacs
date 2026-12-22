@@ -146,7 +146,7 @@ static struct rlimit nofile_limit;
 
 #ifdef WINDOWSNT
 extern int sys_select (int, fd_set *, fd_set *, fd_set *,
-                       const struct timespec *, const sigset_t *);
+                       const struct timespec *, struct thread_state *);
 #endif
 
 /* Work around GCC 4.3.0 bug with strict overflow checking; see
@@ -5029,9 +5029,10 @@ server_accept_connection (Lisp_Object server, int channel)
   struct Lisp_Process *p;
   int s;
   union u_sockaddr saddr;
+  DECLARE_POINTER_ALIAS (psaddr, struct sockaddr, &saddr);
   socklen_t len = sizeof saddr;
 
-  s = inrange_fd (accept4 (channel, &saddr.sa, &len, SOCK_CLOEXEC));
+  s = inrange_fd (accept4 (channel, psaddr, &len, SOCK_CLOEXEC));
 
   if (s < 0)
     {
@@ -5151,7 +5152,7 @@ server_accept_connection (Lisp_Object server, int channel)
 		       conv_sockaddr_to_lisp (&saddr.sa, len));
 #ifdef HAVE_GETSOCKNAME
   len = sizeof saddr;
-  if (getsockname (s, &saddr.sa, &len) == 0)
+  if (getsockname (s, psaddr, &len) == 0)
     contact = plist_put (contact, QClocal,
 			 conv_sockaddr_to_lisp (&saddr.sa, len));
 #endif
@@ -6528,11 +6529,6 @@ read_and_insert_process_output (struct Lisp_Process *p, char *buf,
 				     &before, &before_byte, &opoint,
 				     &opoint_byte);
 
-  /* Record the current buffer before restoring the process state, so
-     that we restore the saved state to the right buffer (bug#81677).  */
-  specpdl_ref count = SPECPDL_INDEX ();
-  record_unwind_current_buffer ();
-
   /* Adapted from call_process.  */
   prepare_to_modify_buffer (PT, PT, NULL);
 
@@ -6573,7 +6569,6 @@ read_and_insert_process_output (struct Lisp_Process *p, char *buf,
 
   read_process_output_after_insert (p, &old_read_only, old_begv, old_zv,
 				    before, before_byte, opoint, opoint_byte);
-  unbind_to (count, Qnil);
 }
 
 static void
@@ -6674,12 +6669,6 @@ Otherwise it discards the output.  */)
 	text = (STRING_MULTIBYTE (text)
 		? Fstring_as_unibyte (text)
 		: Fstring_to_multibyte (text));
-
-      /* Record the current buffer because insert_from_string_before_markers
-	 may run a user hook that changes it (bug#81677).  */
-      specpdl_ref count = SPECPDL_INDEX ();
-      record_unwind_current_buffer ();
-
       /* Insert before markers in case we are inserting where
 	 the buffer's mark is, and the user's next command is Meta-y.  */
       insert_from_string_before_markers (text, 0, 0,
@@ -6687,7 +6676,6 @@ Otherwise it discards the output.  */)
 
       read_process_output_after_insert (p, &old_read_only, old_begv, old_zv,
 					before, before_byte, opoint, opoint_byte);
-      unbind_to (count, Qnil);
     }
   return Qnil;
 }
@@ -8856,8 +8844,9 @@ init_process_emacs (int sockfd)
   if (0 <= sockfd)
     {
       union u_sockaddr sa;
+      DECLARE_POINTER_ALIAS (psa, struct sockaddr, &sa);
       socklen_t salen = sizeof sa;
-      if (getsockname (sockfd, &sa.sa, &salen) == 0)
+      if (getsockname (sockfd, psa, &salen) == 0)
 	sockname = conv_sockaddr_to_lisp (&sa.sa, salen);
     }
 # endif

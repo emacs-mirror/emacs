@@ -527,15 +527,15 @@ type-name parts, respectively."
   (list
    ;; Special highlighting of "module procedure".
    '("\\_<\\(module[ \t]*procedure\\)\\_>\\([^()\n]*::\\)?[ \t]*\\([^&!\n]*\\)"
-     (1 font-lock-keyword-face) (3 font-lock-function-name-face nil t))
+     (1 'font-lock-keyword-face) (3 'font-lock-function-name-face nil t))
    ;; Highlight definition of derived type.
 ;;;    '("\\_<\\(\\(?:end[ \t]*\\)?type\\)\\_>\\([^()\n]*::\\)?[ \t]*\\(\\(?:\\sw\\|\\s_\\)+\\)"
-;;;      (1 font-lock-keyword-face) (3 font-lock-function-name-face))
+;;;      (1 'font-lock-keyword-face) (3 'font-lock-function-name-face))
    '(f90-typedef-matcher
-     (1 font-lock-keyword-face) (2 font-lock-function-name-face))
+     (1 'font-lock-keyword-face) (2 'font-lock-function-name-face))
    ;; F2003.  Prevent operators being highlighted as functions.
    '("\\_<\\(\\(?:end[ \t]*\\)?interface[ \t]*\\(?:assignment\\|operator\\|\
-read\\|write\\)\\)[ \t]*(" (1 font-lock-keyword-face t))
+read\\|write\\)\\)[ \t]*(" (1 'font-lock-keyword-face t))
    ;; Other functions and declarations.  Named interfaces = F2003.
    ;; F2008: end submodule submodule_name.
    ;; F2008: module function|subroutine NAME.
@@ -543,18 +543,18 @@ read\\|write\\)\\)[ \t]*(" (1 font-lock-keyword-face t))
 \\(?:module[ \t]*\\)?\\(?:function\\|subroutine\\)\\|\
 \\(?:sub\\)?module\\|associate\\|interface\\)\\|use\\|call\\)\
 \\_>[ \t]*\\(\\(?:\\sw\\|\\s_\\)+\\)?"
-     (1 font-lock-keyword-face) (3 font-lock-function-name-face nil t))
+     (1 'font-lock-keyword-face) (3 'font-lock-function-name-face nil t))
    ;; F2008: submodule (parent_name) submodule_name.
    '("\\_<\\(submodule\\)\\_>[ \t]*([^)\n]+)[ \t]*\\(\\(?:\\sw\\|\\s_\\)+\\)?"
-     (1 font-lock-keyword-face) (2 font-lock-function-name-face nil t))
+     (1 'font-lock-keyword-face) (2 'font-lock-function-name-face nil t))
    ;; F2003.
    '("\\_<\\(use\\)[ \t]*,[ \t]*\\(\\(?:non_\\)?intrinsic\\)[ \t]*::[ \t]*\
 \\(\\(?:\\sw\\|\\s_\\)+\\)"
-     (1 font-lock-keyword-face) (2 font-lock-keyword-face)
-     (3 font-lock-function-name-face))
+     (1 'font-lock-keyword-face) (2 'font-lock-keyword-face)
+     (3 'font-lock-function-name-face))
    "\\_<\\(\\(end[ \t]*\\)?block[ \t]*data\\|contains\\)\\_>"
    ;; "abstract interface" is F2003.
-   '("\\_<abstract[ \t]*interface\\_>" (0 font-lock-keyword-face t)))
+   '("\\_<abstract[ \t]*interface\\_>" (0 'font-lock-keyword-face t)))
   "This does fairly subdued highlighting of comments and function calls.")
 
 ;; NB not explicitly handling this, yet it seems to work.
@@ -598,7 +598,7 @@ and variable-name parts, respectively."
   (append
    f90-font-lock-keywords-1
    (list
-    '("\\(&\\)[ \t]*\\(!\\|$\\)"  (1 font-lock-keyword-face))
+    '("\\(&\\)[ \t]*\\(!\\|$\\)"  (1 'font-lock-keyword-face))
     ;; Variable declarations (avoid the real function call).
     ;; NB by accident (?), this correctly fontifies the "integer" in:
     ;; integer () function foo ()
@@ -611,13 +611,13 @@ and variable-name parts, respectively."
 \\(real\\|integer\\|c\\(haracter\\|omplex\\)\\|\
 enumerator\\|generic\\|procedure\\|logical\\|double[ \t]*precision\\)\
 \\(.*::\\|[ \t]*(.*)\\)?\\([^&!\n]*\\(?:&\n[^&!\n]*\\)*\\)"
-      (1 font-lock-type-face t) (4 font-lock-variable-name-face append))
+      (1 'font-lock-type-face t) (4 'font-lock-variable-name-face append))
     ;; Derived type/class variables.
     ;; TODO ? If we just highlighted the "type" part, rather than
     ;; "type(...)", this could be in the previous expression. And this
     ;; would be consistent with integer( kind=8 ), etc.
     '(f90-typedec-matcher
-      (1 font-lock-type-face) (2 font-lock-variable-name-face))
+      (1 'font-lock-type-face) (2 'font-lock-variable-name-face))
     ;; "real function foo (args)". Must override previous.  Note hack
     ;; to get "args" unhighlighted again. Might not always be right,
     ;; but probably better than leaving them as variables.
@@ -629,10 +629,10 @@ enumerator\\|generic\\|procedure\\|logical\\|double[ \t]*precision\\)\
 logical\\|double[ \t]*precision\\|\
 \\(?:type\\|class\\)[ \t]*([ \t]*\\(?:\\sw\\|\\s_\\)+[ \t]*)\\)[ \t]*\\)\
 \\(function\\)\\_>[ \t]*\\(\\(?:\\sw\\|\\s_\\)+\\)[ \t]*\\(([^&!\n]*)\\)"
-      (1 font-lock-type-face t) (4 font-lock-keyword-face t)
-      (5 font-lock-function-name-face t) (6 'default t))
+      (1 'font-lock-type-face t) (4 'font-lock-keyword-face t)
+      (5 'font-lock-function-name-face t) (6 'default t))
     ;; enum (F2003; must be followed by ", bind(C)").
-    '("\\_<\\(enum\\)[ \t]*," (1 font-lock-keyword-face))
+    '("\\_<\\(enum\\)[ \t]*," (1 'font-lock-keyword-face))
     ;; end do, enum (F2003), if, select, where, and forall constructs.
     ;; block, critical (F2008).
     ;; Note that "block data" may get somewhat mixed up with F2008 blocks,
@@ -640,41 +640,41 @@ logical\\|double[ \t]*precision\\|\
     '("\\_<\\(end[ \t]*\\(do\\|if\\|enum\\|select\\|forall\\|where\\|\
 block\\|critical\\)\\)\\_>\
 \\([ \t]+\\(\\(?:\\sw\\|\\s_\\)+\\)\\)?"
-      (1 font-lock-keyword-face) (3 font-lock-constant-face nil t))
+      (1 'font-lock-keyword-face) (3 'font-lock-constant-face nil t))
     '("^[ \t0-9]*\\(\\(\\(?:\\sw\\|\\s_\\)+\\)[ \t]*:[ \t]*\\)?\\(\\(if\\|\
 do\\([ \t]*while\\)?\\|select[ \t]*\\(?:case\\|type\\)\\|where\\|\
 forall\\|block\\|critical\\)\\)\\_>"
-      (2 font-lock-constant-face nil t) (3 font-lock-keyword-face))
+      (2 'font-lock-constant-face nil t) (3 'font-lock-keyword-face))
     ;; Implicit declaration.
     '("\\_<\\(implicit\\)[ \t]+\\(real\\|integer\\|c\\(haracter\\|omplex\\)\
 \\|enumerator\\|procedure\\|\
 logical\\|double[ \t]*precision\\|type[ \t]*(\\(?:\\sw\\|\\s_\\)+)\\|none\\)[ \t]*"
-      (1 font-lock-keyword-face) (2 font-lock-type-face))
+      (1 'font-lock-keyword-face) (2 'font-lock-type-face))
     '("\\_<\\(namelist\\|common\\)[ \t]*/\\(\\(?:\\sw\\|\\s_\\)+\\)?/"
-      (1 font-lock-keyword-face) (2 font-lock-constant-face nil t))
+      (1 'font-lock-keyword-face) (2 'font-lock-constant-face nil t))
     "\\_<else\\([ \t]*if\\|where\\)?\\_>"
     "\\_<\\(then\\|continue\\|format\\|include\\|\\(?:error[ \t]+\\)?stop\\|\
 return\\)\\_>"
     '("\\_<\\(exit\\|cycle\\)[ \t]+\\(\\(?:\\sw\\|\\s_\\)+\\)?\\_>"
-      (1 font-lock-keyword-face) (2 font-lock-constant-face nil t))
+      (1 'font-lock-keyword-face) (2 'font-lock-constant-face nil t))
     '("\\_<\\(exit\\|cycle\\)\\_>"
-      (1 font-lock-keyword-face))
+      (1 'font-lock-keyword-face))
     '("\\_<\\(case\\)[ \t]*\\(default\\|(\\)" . 1)
     ;; F2003 "class default".
     '("\\_<\\(class\\)[ \t]*default" . 1)
     ;; F2003 "type is" in a "select type" block.
-    '("\\_<\\(\\(type\\|class\\)[ \t]*is\\)[ \t]*(" (1 font-lock-keyword-face t))
+    '("\\_<\\(\\(type\\|class\\)[ \t]*is\\)[ \t]*(" (1 'font-lock-keyword-face t))
     '("\\_<\\(do\\|go[ \t]*to\\)\\_>[ \t]*\\([0-9]+\\)"
-      (1 font-lock-keyword-face) (2 font-lock-constant-face))
+      (1 'font-lock-keyword-face) (2 'font-lock-constant-face))
     ;; Line numbers (lines whose first character after number is letter).
-    '("^[ \t]*\\([0-9]+\\)[ \t]*[a-z]+" (1 font-lock-constant-face t))
+    '("^[ \t]*\\([0-9]+\\)[ \t]*[a-z]+" (1 'font-lock-constant-face t))
     ;; Override eg for "#include".
-    '("^#[ \t]*\\(?:\\sw\\|\\s_\\)+" (0 font-lock-preprocessor-face t)
-      ("\\_<defined\\_>" nil nil (0 font-lock-preprocessor-face)))
-    '("^#" ("\\(&&\\|||\\)" nil nil (0 font-lock-constant-face t)))
-    '("^#[ \t]*define[ \t]+\\(\\(?:\\sw\\|\\s_\\)+\\)(" (1 font-lock-function-name-face))
-    '("^#[ \t]*define[ \t]+\\(\\(?:\\sw\\|\\s_\\)+\\)" (1 font-lock-variable-name-face))
-    '("^#[ \t]*include[ \t]+\\(<.+>\\)" (1 font-lock-string-face))))
+    '("^#[ \t]*\\(?:\\sw\\|\\s_\\)+" (0 'font-lock-preprocessor-face t)
+      ("\\_<defined\\_>" nil nil (0 'font-lock-preprocessor-face)))
+    '("^#" ("\\(&&\\|||\\)" nil nil (0 'font-lock-constant-face t)))
+    '("^#[ \t]*define[ \t]+\\(\\(?:\\sw\\|\\s_\\)+\\)(" (1 'font-lock-function-name-face))
+    '("^#[ \t]*define[ \t]+\\(\\(?:\\sw\\|\\s_\\)+\\)" (1 'font-lock-variable-name-face))
+    '("^#[ \t]*include[ \t]+\\(<.+>\\)" (1 'font-lock-string-face))))
   "Highlights declarations, do-loops and other constructs.")
 
 (defvar f90-font-lock-keywords-3
@@ -684,7 +684,7 @@ return\\)\\_>"
            f90-operators-re
            ;; FIXME why isn't this font-lock-builtin-face, which
            ;; otherwise we hardly use, as in fortran.el?
-           (list f90-procedures-re '(1 font-lock-keyword-face keep))
+           (list f90-procedures-re '(1 'font-lock-keyword-face keep))
            "\\_<real\\_>"                 ; avoid overwriting real defs
            ;; As an attribute, but not as an optional argument.
            '("\\_<\\(asynchronous\\)[ \t]*[^=]" . 1)))
@@ -692,7 +692,7 @@ return\\)\\_>"
 
 (defvar f90-font-lock-keywords-4
   (append f90-font-lock-keywords-3
-          (list (cons f90-constants-re 'font-lock-constant-face)
+          (list (cons f90-constants-re ''font-lock-constant-face)
                 f90-hpf-keywords-re))
   "Highlights all F90 and HPF keywords and constants.")
 

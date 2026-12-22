@@ -57,10 +57,10 @@
     "top$" "type$" "warning$" "while$" "width$" "write$"))
 
 (defvar bibtex-style-font-lock-keywords
-  `((,(regexp-opt bibtex-style-commands 'words) . font-lock-keyword-face)
-    ("\\w+\\$" . font-lock-keyword-face)
+  `((,(regexp-opt bibtex-style-commands 'words) . 'font-lock-keyword-face)
+    ("\\w+\\$" . 'font-lock-keyword-face)
     ("\\<\\(FUNCTION\\|MACRO\\)\\s-+{\\([^}\n]+\\)}"
-     (2 font-lock-function-name-face))))
+     (2 'font-lock-function-name-face))))
 
 ;;;###autoload
 (define-derived-mode bibtex-style-mode nil "BibStyle"

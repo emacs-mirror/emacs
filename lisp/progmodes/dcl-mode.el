@@ -72,11 +72,11 @@
 
 (defvar dcl-font-lock-keywords
   '(("\\<\\(if\\|then\\|else\\|endif\\)\\>"
-     1 font-lock-keyword-face)
+     1 'font-lock-keyword-face)
     ("\\<f[$][a-z_]+\\>"
-     0 font-lock-builtin-face)
+     0 'font-lock-builtin-face)
     ("[.]\\(eq\\|not\\|or\\|and\\|lt\\|gt\\|le\\|ge\\|eqs\\|nes\\)[.]"
-     0 font-lock-builtin-face))
+     0 'font-lock-builtin-face))
   "Font lock keyword specification for DCL mode.
 Presently this includes some syntax, .OP.erators, and \"f$\" lexicals.")
 

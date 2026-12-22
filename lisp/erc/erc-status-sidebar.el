@@ -486,7 +486,7 @@ name stand out."
       (cl-assert (eq (window-buffer window) (current-buffer)))
       (when-let* ((buf (get-text-property pos 'erc-buf)))
         ;; Option operates relative to last selected window
-        (select-window (get-mru-window nil nil 'not-selected))
+        (select-window (get-mru-window nil t 'not-selected))
         (pop-to-buffer buf erc-status-sidebar-click-display-action)))))
 
 (defun erc-status-sidebar-scroll-up (lines)

@@ -2511,6 +2511,7 @@ some of this variable's contents the diagnostic listings.")
 
 (defun flymake--eol-draw-fancy (diags summarize-fn)
   (with-temp-buffer
+    (setq-local indent-tabs-mode nil)
     (cl-loop
      with sorted = (cl-sort diags #'> :key #'flymake-diagnostic-beg)
      for diag in sorted

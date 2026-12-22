@@ -2170,7 +2170,7 @@ is used by default."
 		((and (eq (char-after) ?\))
 		      (not quoted))
 		 (setq paren nil))))
-	(nreverse elems)))))
+	(mapcar #'string-trim (nreverse elems))))))
 
 (autoload 'nnheader-insert-file-contents "nnheader")
 

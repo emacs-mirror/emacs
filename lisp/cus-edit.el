@@ -1240,17 +1240,32 @@ If given a prefix (or a COMMENT argument), also prompt for a comment."
 ELTS should be a list.  This function adds each entry to the
 value of LIST-VAR using `add-to-list'.
 
-If Emacs is initialized, call `customize-save-variable' to save
-the resulting list value now.  Otherwise, add an entry to
-`after-init-hook' to save it after initialization."
+If we are currently loading a file, it might be `custom-file', so
+postpone the save until after we finish loading this file.
+(If the current load signals an error, the save is skipped.)
+Otherwise, if Emacs is initialized, call `customize-save-variable' to
+save the resulting list value now.  If Emacs is not initialized yet, add
+an entry to `after-init-hook' to save it after initialization."
   (dolist (entry elts)
     (add-to-list list-var entry))
-  (if after-init-time
-      (let ((coding-system-for-read nil))
-	(customize-save-variable list-var (eval list-var)))
+  (cond
+   ((not after-init-time)
     (add-hook 'after-init-hook
 	      (lambda ()
-                (customize-push-and-save list-var elts)))))
+                (customize-push-and-save list-var elts))
+              95))
+   (load-file-name                      ; Bug#81499.
+    (letrec ((file load-file-name)
+             (hook (lambda (done)
+                     (when (equal file done)
+                       (remove-hook 'after-load-functions hook)
+                       (let ((coding-system-for-read nil))
+                         (customize-save-variable list-var
+                                                  (eval list-var)))))))
+      (add-hook 'after-load-functions hook)))
+   (t
+    (let ((coding-system-for-read nil))
+      (customize-save-variable list-var (eval list-var))))))
 
 ;;;###autoload
 (defun customize ()

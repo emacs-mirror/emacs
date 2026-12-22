@@ -34,30 +34,30 @@
 ;; rest of Emacs from including special code for this case.
 
 ;; Here's how it works.  The support for terminal and MSDOS frames
-;; maintains an alist, called `tty-defined-color-alist', which
-;; associates colors supported by the terminal driver with small
-;; integers.  (These small integers are passed to the library
-;; functions which set the color, and are effectively indices of the
-;; colors in the supported color palette.)  When Emacs needs to send a
-;; color command to the terminal, the color name is first looked up in
-;; `tty-defined-color-alist'.  If not found, functions from this file
+;; maintains an alist in a terminal parameter called `tty-color-alist'
+;; that associates colors supported by the terminal driver with small
+;; integers.  (These small integers are passed to the library functions
+;; which set the color, and are effectively indices of the colors in the
+;; supported color palette.)  When Emacs needs to send a color command
+;; to the terminal, the color name is first looked up in the frame's
+;; terminal's `tty-color-alist'.  If not found, functions from this file
 ;; can be used to map the color to one of the supported colors.
 ;; Specifically, the X RGB values of the requested color are extracted
 ;; from `color-name-rgb-alist' and then the supported color is found
-;; with the minimal distance in the RGB space from the requested
-;; color.
+;; with the minimal distance in the RGB space from the requested color.
 
-;; `tty-defined-color-alist' is created at startup by calling the
-;; function `tty-register-default-colors', defined below, which in
-;; turn calls `tty-color-define', passing it each supported color, its
-;; index, and its RGB values.  The standard list of colors supported
-;; by many Unix color terminals, including xterm, FreeBSD, and
-;; GNU/Linux, is supplied below in `tty-standard-colors'.  Some
-;; terminal-specific files in lisp/term define their own standard
-;; colors.  If your terminal supports different or additional colors,
-;; call `tty-color-define' from your `.emacs' or `site-start.el'.  For
-;; more-or-less standard definitions of VGA text-mode colors, see
-;; lisp/term/pc-win.el.
+;; A `tty-color-alist' parameter for each terminal is created during
+;; terminal initialization by calling the function
+;; `tty-register-default-colors', defined below, which in turn calls
+;; `tty-color-define', passing it each supported color, its index, and
+;; its RGB values.  The standard list of colors supported by many Unix
+;; color terminals, including xterm, FreeBSD, and GNU/Linux, is supplied
+;; below in `tty-standard-colors'.  Some terminal-specific files in
+;; lisp/term define their own standard colors.  If your terminal
+;; supports different or additional colors, call `tty-color-define' from
+;; an entry in `tty-setup-hook' added in your `.emacs' or
+;; `site-start.el'.  For more-or-less standard definitions of VGA
+;; text-mode colors, see lisp/term/pc-win.el.
 
 ;;; Code:
 
@@ -769,7 +769,7 @@
     (24bit . 16777216))
   "An alist of supported standard tty color modes and their aliases.")
 
-(defun tty-color-alist (&optional _frame)
+(defun tty-color-alist (&optional frame)
   "Return an alist of colors supported by FRAME's terminal.
 FRAME defaults to the selected frame.
 Each element of the returned alist is of the form:
@@ -783,7 +783,8 @@ The file `etc/rgb.txt' in the Emacs distribution lists the standard
 RGB values of the X colors.  If RGB is nil, this color will not be
 considered by `tty-color-translate' as an approximation to another
 color."
-  tty-defined-color-alist)
+  (terminal-parameter (if (framep frame) (frame-terminal frame) frame)
+                      'tty-color-alist))
 
 (defun tty-modify-color-alist (elt &optional frame)
   "Put the association ELT into the alist of terminal colors for FRAME.
@@ -794,28 +795,33 @@ modified to specify (INDEX R G B) as its cdr.  Otherwise, ELT is
 appended to the end of the color alist.
 If FRAME is unspecified or nil, it defaults to the selected frame.
 Value is the modified color alist for FRAME."
-  (let* ((entry (assoc (car elt) (tty-color-alist frame))))
+  (let* ((alist (tty-color-alist frame))
+         (entry (assoc (car elt) alist)))
     (if entry
 	(setcdr entry (cdr elt))
       ;; Keep the colors in the order they are registered.
-      (setq entry
-	    (list (append (list (car elt)
-				(cadr elt))
-			  (copy-sequence (cddr elt)))))
-      (setq tty-defined-color-alist (nconc tty-defined-color-alist entry)))
-    tty-defined-color-alist))
+      (setq entry (list (append (list (car elt)
+				      (cadr elt))
+			        (copy-sequence (cddr elt)))))
+      (set-terminal-parameter (if (framep frame) (frame-terminal frame)
+                                frame)
+                              'tty-color-alist
+                              (setq alist (nconc alist entry))))
+    alist))
 
-(defun tty-register-default-colors ()
-  "Register the default set of colors for a character terminal."
+(defun tty-register-default-colors (&optional frame)
+  "Register the default set of colors for FRAME's character terminal.
+FRAME defaults to the selected frame."
   (let* ((colors tty-standard-colors)
 	 (color (car colors)))
     (while colors
-      (tty-color-define (car color) (cadr color) (cddr color))
+      (tty-color-define (car color) (cadr color) (cddr color) frame)
       (setq colors (cdr colors) color (car colors)))
     ;; Modifying color mappings means realized faces don't use the
     ;; right colors, so clear them, if we modified colors on a TTY
     ;; frame.
-    (or (display-graphic-p)
+    (or (display-graphic-p (if (framep frame) (frame-terminal frame)
+                             frame))
         (clear-face-cache))))
 
 (defun tty-color-canonicalize (color)
@@ -858,10 +864,12 @@ If FRAME is not specified or is nil, it defaults to the selected frame."
 	   rgb)
    frame))
 
-(defun tty-color-clear (&optional _frame)
+(defun tty-color-clear (&optional frame)
   "Clear the list of supported tty colors for frame FRAME.
 If FRAME is unspecified or nil, it defaults to the selected frame."
-  (setq tty-defined-color-alist nil))
+  (set-terminal-parameter (if (framep frame) (frame-terminal frame)
+                            frame)
+                          'tty-color-alist nil))
 
 (defun tty-color-off-gray-diag (r g b)
   "Compute the angle between the color given by R,G,B and the gray diagonal.
@@ -990,7 +998,6 @@ might need to be approximated if it is not supported directly."
   "Return the number of gray colors supported by DISPLAY's terminal.
 A color is considered gray if the 3 components of its RGB value are equal."
   (let* ((frame (if (framep display) display
-		  ;; FIXME: this uses an arbitrary frame from DISPLAY!
 		  (car (frames-on-display-list display))))
 	 (colors (tty-color-alist frame))
 	 (count 0)
@@ -1005,6 +1012,11 @@ A color is considered gray if the 3 components of its RGB value are equal."
 	   (setq count (1+ count)))
       (setq colors (cdr colors)))
     count))
+
+(defvar tty-defined-color-alist nil)
+(make-obsolete-variable 'tty-defined-color-alist
+                        "instead call `tty-color-alist'."
+                        "32.1")
 
 (provide 'term/tty-colors)
 

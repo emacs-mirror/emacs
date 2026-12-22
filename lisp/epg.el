@@ -699,7 +699,11 @@ callback data (if any)."
           (goto-char (point-max))
           (insert input)
           (unless epg-process-filter-running
-            (let ((epg-process-filter-running t))
+            (let ((epg-process-filter-running t)
+                  ;; Case-folding breaks matching regular expressions
+                  ;; below in Turkish and similar language-environments,
+                  ;; where I can be downcased to ı.
+                  (case-fold-search nil))
               (goto-char epg-read-point)
               (beginning-of-line)
               (while (looking-at ".*\n") ;the input line finished

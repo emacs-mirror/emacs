@@ -394,6 +394,24 @@ Execute tests as described by `editfns-tests--transpose-regions-tests'."
           (dolist (marker smarkers) (set-marker marker nil))
           (dolist (marker pmarkers) (set-marker marker nil)))))))
 
+(ert-deftest editfns-tests--transpose-regions-intervals ()
+  "Test handling of intervals in `transpose-regions'."
+  (with-temp-buffer
+    (insert "abcdef")
+    (put-text-property 4 6 'some-prop 1)
+    ;; Adjacent regions of equal size.
+    (transpose-regions 4 5 5 6)         ; this used to segfault
+    (should (eq (get-text-property 5 'some-prop) 1)))
+  (with-temp-buffer
+    (insert "abcdefabcdefabcdef")
+    (put-text-property 4 7 'some-prop 1)
+    (put-text-property 7 12 'other-prop 'foo)
+    ;; Adjacent regions of unequal size.
+    (transpose-regions 4 7 7 12)
+    (should (eq (get-text-property 4 'other-prop) 'foo))
+    (should (eq (get-text-property 8 'other-prop) 'foo))
+    (should (eq (get-text-property 10 'some-prop) 1))))
+
 (ert-deftest format-c-float ()
   (should-error (format "%c" 0.5)))
 
@@ -639,6 +657,56 @@ sufficiently large to avoid truncation."
             (should (= m7n (+ (point-min) 7)))
             (should (= m7a (+ (point-min) 7)))))
         (widen)))))
+
+(ert-deftest editfns-tests--replace-region-with-inherit ()
+  "Test `replace-region-contents' with INHERIT argument non-nil."
+  (with-temp-buffer
+    (insert (propertize "aaa" 'face 'bold) "bbb")
+    ;; Replacing _after_ the face properties -- replaced text should not
+    ;; have the property.
+    (replace-region-contents 4 7 "foo" 0 nil t)
+    (should-not (eq (get-text-property 4 'face) 'bold)))
+  (with-temp-buffer
+    (insert (propertize "aaaa" 'face 'bold) "bbb")
+    ;; Replacing _at_the_end_ of the face property -- part of replaced
+    ;; text should have the property.
+    (replace-region-contents 4 7 "foo" 0 nil t)
+    (should (eq (get-text-property 4 'face) 'bold))
+    (should-not (eq (get-text-property 5 'face) 'bold)))
+  (with-temp-buffer
+    (insert (propertize "aaaa" 'face 'bold) "bbb")
+    ;; Replacing _in_the_middle_ of the face property -- all of replaced
+    ;; text should have the property.
+    (replace-region-contents 2 3 "foo" 0 nil t)
+    (should (eq (get-text-property 2 'face) 'bold))
+    (should (eq (get-text-property 4 'face) 'bold))))
+
+(ert-deftest editfns-tests--replace-region-positions-in-wrong-order ()
+  "Test `replace-region-contents' when position arguments are in wrong order."
+  (with-temp-buffer
+    (insert "0123456789")
+    (let ((buf (current-buffer)))
+      (with-temp-buffer
+        (replace-region-contents 1 1 (vector buf 6 2))
+        (should (string-equal (buffer-string) "1234")))))
+
+  (with-temp-buffer
+    (insert "0123456789")
+    (let ((buf (current-buffer))
+	  (m1 (copy-marker 6))
+	  (m2 (copy-marker 2)))
+      (with-temp-buffer
+        (replace-region-contents 1 1 (vector buf m1 m2))
+        (should (string-equal (buffer-string) "1234")))))
+
+  (with-temp-buffer
+    (insert "0123456789")
+    (let ((buf (current-buffer))
+	  (m1 (copy-marker 6))
+	  (m2 (copy-marker 2)))
+      (with-temp-buffer
+        (replace-region-contents 1 1 (vector buf m2 m1))
+        (should (string-equal (buffer-string) "1234"))))))
 
 (ert-deftest editfns-tests--insert-via-replace ()
   (with-temp-buffer

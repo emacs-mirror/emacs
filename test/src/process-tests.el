@@ -936,9 +936,6 @@ have written output."
 
 (ert-deftest process-tests/multiple-threads-waiting ()
   :tags (if (getenv "EMACS_EMBA_CI") '(:unstable))
-  ;; This test assumes too much of Posix functionality, and thus is
-  ;; unreliable on MS-Windows.
-  (skip-when (eq system-type 'windows-nt))
   (skip-unless (fboundp 'make-thread))
   (with-timeout (60 (ert-fail "Test timed out"))
     (process-tests--with-processes processes
@@ -1034,8 +1031,12 @@ Return nil if FILENAME doesn't exist."
   (skip-unless (eq system-type 'windows-nt))
   (with-temp-buffer
     (let* ((proc-buf (current-buffer))
-	   ;; Start a new emacs process to wait idly until interrupted.
-	   (cmd "emacs -Q -batch --eval=\"(sit-for 50000)\"")
+	   ;; Start a new Emacs process to wait idly until interrupted.
+	   ;; `sleep' would be cheaper but it's not guaranteed to be available.
+	   (cmd (concat
+                 (expand-file-name invocation-name
+                                  invocation-directory)
+                 " -Q -batch --eval=\"(sit-for 50000)\""))
 	   (proc (start-file-process-shell-command
                   "test/process-sentinel-signal-event" proc-buf cmd))
 	   (events '()))

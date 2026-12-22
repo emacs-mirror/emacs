@@ -369,15 +369,15 @@ See also `fortran-end-prog-re1'.")
   ;; Program, subroutine and function declarations, plus calls.
   '(("\\<\\(block[ \t]*data\\|call\\|entry\\|function\\|\
 program\\|subroutine\\)\\>[ \t]*\\(\\sw+\\)?"
-     (1 font-lock-keyword-face)
-     (2 font-lock-function-name-face nil t)))
+     (1 'font-lock-keyword-face)
+     (2 'font-lock-function-name-face nil t)))
   "Subdued level highlighting for Fortran mode.")
 
 (defvar fortran-font-lock-keywords-2
   (append fortran-font-lock-keywords-1
           (list
            ;; Fontify all type specifiers (must be first - see below).
-           (cons fortran-type-types 'font-lock-type-face)
+           (cons fortran-type-types ''font-lock-type-face)
            ;; Builtin keywords (except logical, do and goto - see below).
            (concat "\\<" (regexp-opt
                           '("continue" "format" "end" "enddo"
@@ -395,9 +395,9 @@ program\\|subroutine\\)\\>[ \t]*\\(\\sw+\\)?"
                           'paren) "\\.")
            ;; do/goto keywords and targets, and goto tags.
            '("\\<\\(do\\|go *to\\)\\>[ \t]*\\([0-9]+\\)?"
-             (1 font-lock-keyword-face)
-             (2 font-lock-constant-face nil t))
-           '("^ *\\([0-9]+\\)" . font-lock-constant-face)))
+             (1 'font-lock-keyword-face)
+             (2 'font-lock-constant-face nil t))
+           '("^ *\\([0-9]+\\)" . 'font-lock-constant-face)))
   "Medium level highlighting for Fortran mode.")
 
 ;; See bug#1385. Never really looked into _why_ this matters...
@@ -429,7 +429,7 @@ The only difference is, it returns t in a case when the default returns nil."
    (list
     (list (concat fortran-type-types "[ \t(/]*\\(\\*\\)?")
           ;; Type specifier.
-          '(1 font-lock-type-face)
+          '(1 'font-lock-type-face)
           ;; Declaration item (or just /.../ block name).
           `(fortran-match-and-skip-declaration
             ;; Start after any *(...) expression.
@@ -442,16 +442,16 @@ The only difference is, it returns t in a case when the default returns nil."
             ;; No need to clean up.
             nil
             ;; Fontify as a variable name, functions fontified elsewhere.
-            (1 font-lock-variable-name-face nil t))))
+            (1 'font-lock-variable-name-face nil t))))
    ;; Things extra to `fortran-font-lock-keywords-3' (must be done first).
    (list
     ;; Goto-like `err=label'/`end=label' in read/write statements.
     '(", *\\(e\\(nd\\|rr\\)\\)\\> *\\(= *\\([0-9]+\\)\\)?"
-      (1 font-lock-keyword-face) (4 font-lock-constant-face nil t))
+      (1 'font-lock-keyword-face) (4 'font-lock-constant-face nil t))
     ;; Standard continuation character and in a TAB-formatted line.
-    '("^ \\{5\\}\\([^ 0\n]\\)" 1 font-lock-string-face)
-    '("^\t\\([1-9]\\)"         1 font-lock-string-face))
-   `((,fortran-directive-re (0 font-lock-preprocessor-face t)))
+    '("^ \\{5\\}\\([^ 0\n]\\)" 1 'font-lock-string-face)
+    '("^\t\\([1-9]\\)"         1 'font-lock-string-face))
+   `((,fortran-directive-re (0 'font-lock-preprocessor-face t)))
    ;; `fortran-font-lock-keywords-2' without types (see above).
    (cdr (nthcdr (length fortran-font-lock-keywords-1)
                 fortran-font-lock-keywords-2)))
@@ -476,7 +476,9 @@ The only difference is, it returns t in a case when the default returns nil."
                             "dcos" "ccos" "tan" "dtan" "asin" "dasin"
                             "acos" "dacos" "atan" "datan" "atan2" "datan2"
                             "sinh" "dsinh" "cosh" "dcosh" "tanh" "dtanh")
-                          'paren) "[ \t]*(") '(1 font-lock-builtin-face))))
+                          'paren)
+                         "[ \t]*(")
+                 '(1 'font-lock-builtin-face))))
   "Maximum highlighting for Fortran mode.
 Consists of level 3 plus all other intrinsics not already highlighted.")
 

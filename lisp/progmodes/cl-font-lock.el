@@ -266,11 +266,11 @@
   (mapcar (lambda (s)
             `(,(regexp-opt (symbol-value (car s)) 'symbols)
               . ,(cdr s)))
-          '((cl-font-lock-built-in--functions . font-lock-function-name-face)
-            (cl-font-lock-built-in--variables . font-lock-variable-name-face)
-            (cl-font-lock-built-in--types . font-lock-type-face)
-            (cl-font-lock-built-in--symbols . font-lock-builtin-face)
-            (cl-font-lock--character-names . font-lock-variable-name-face))))
+          '((cl-font-lock-built-in--functions . 'font-lock-function-name-face)
+            (cl-font-lock-built-in--variables . 'font-lock-variable-name-face)
+            (cl-font-lock-built-in--types . 'font-lock-type-face)
+            (cl-font-lock-built-in--symbols . 'font-lock-builtin-face)
+            (cl-font-lock--character-names . 'font-lock-variable-name-face))))
 
 ;;;###autoload
 (define-minor-mode cl-font-lock-built-in-mode

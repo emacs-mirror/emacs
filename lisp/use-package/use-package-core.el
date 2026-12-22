@@ -361,8 +361,8 @@ Must be set before loading `use-package'."
 ;; Redundant in Emacs 26 or later, which already highlights macro names.
 (defconst use-package-font-lock-keywords
   '(("(\\(use-package\\)\\_>[ \t']*\\(\\(?:\\sw\\|\\s_\\)+\\)?"
-     (1 font-lock-keyword-face)
-     (2 font-lock-constant-face nil t))))
+     (1 'font-lock-keyword-face)
+     (2 'font-lock-constant-face nil t))))
 (make-obsolete-variable 'use-package-font-lock-keywords
                         'lisp-el-font-lock-keywords "30.1")
 (when (< emacs-major-version 26)
@@ -1837,6 +1837,10 @@ node `(use-package) Creating an extension'."
                        "\n  ==>\n\n"
                        (pp-to-string
                         (macroexp-progn
+                         ;; FIXME: `errors' is treated specially only
+                         ;; in the `use-package' macro, which AFAICT should
+                         ;; "never" be macroexpanded during
+                         ;; `use-package-process-keywords'!
                          (let ((use-package-verbose 'errors)
                                (use-package-expand-minimally t))
                            (use-package-process-keywords name args*
@@ -1928,16 +1932,23 @@ Try this instead: `(use-package %s ...)'"
      (use-package-concat
       (when use-package-compute-statistics
         `((use-package-statistics-gather :use-package ',name nil)))
-      (if (eq use-package-verbose 'errors)
+      ;; FIXME: Instead of demoting errors to warnings here (presumably
+      ;; so as to allow processing subsequent forms in the init file), we
+      ;; should offer that feature in `eval-buffer' or some such.
+      (if (or (eq use-package-verbose 'errors)
+              debug-on-error)
           (use-package-core name args)
-        (condition-case-unless-debug err
+        (condition-case err
             (use-package-core name args)
           (error
-           (ignore
-            (display-warning
-             'use-package
-             (format "Failed to parse package %s: %s"
-                     name (error-message-string err)) :error)))))
+           ;; FIXME: Avoid side-effects during macro-expansion!
+           ;; Use `macroexp-warn-and-return'?
+           (display-warning
+            'use-package
+            (format "Failed to parse package %s: %s"
+                    name (error-message-string err))
+            :error)
+           nil)))
       (when use-package-compute-statistics
         `((use-package-statistics-gather :use-package ',name t)))))))
 

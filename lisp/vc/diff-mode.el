@@ -383,7 +383,7 @@ well."
   '((((class color) (min-colors 88) (background light))
      :background "grey85" :extend t)
     (((class color) (min-colors 88) (background dark))
-     :background "grey45" :extend t)
+     :background "grey25" :extend t)
     (((class color))
      :foreground "blue1" :weight bold :extend t)
     (t :weight bold :extend t))
@@ -393,7 +393,7 @@ well."
   '((((class color) (min-colors 88) (background light))
      :background "grey75" :weight bold :extend t)
     (((class color) (min-colors 88) (background dark))
-     :background "grey60" :weight bold :extend t)
+     :background "grey40" :weight bold :extend t)
     (((class color))
      :foreground "cyan" :weight bold :extend t)
     (t :weight bold :extend t))			; :height 1.3
@@ -415,7 +415,7 @@ well."
     (((class color) (min-colors 88) (background light))
      :background "#ffdddd" :extend t)
     (((class color) (min-colors 88) (background dark))
-     :background "#553333" :extend t)
+     :background "#331111" :extend t)
     (((class color))
      :foreground "red" :extend t))
   "`diff-mode' face used to highlight removed lines.")
@@ -428,7 +428,7 @@ well."
     (((class color) (min-colors 88) (background light))
      :background "#ddffdd" :extend t)
     (((class color) (min-colors 88) (background dark))
-     :background "#335533" :extend t)
+     :background "#113311" :extend t)
     (((class color))
      :foreground "green" :extend t))
   "`diff-mode' face used to highlight added lines.")
@@ -439,7 +439,7 @@ well."
     (((class color) (min-colors 88) (background light))
      :background "#ffffaa" :extend t)
     (((class color) (min-colors 88) (background dark))
-     :background "#888833" :extend t)
+     :background "#555500" :extend t)
     (((class color))
      :foreground "yellow" :extend t))
   "`diff-mode' face used to highlight changed lines."
@@ -2703,7 +2703,7 @@ With non-nil prefix arg, re-diff all the hunks."
   '((((class color) (min-colors 88) (background light))
      :background "#ffff55")
     (((class color) (min-colors 88) (background dark))
-     :background "#aaaa22")
+     :background "#888800")
     (t :inverse-video t))
   "Face used for char-based changes shown by `diff-refine-hunk'.")
 
@@ -2715,7 +2715,7 @@ With non-nil prefix arg, re-diff all the hunks."
     (((class color) (min-colors 88) (background light))
      :background "#ffbbbb")
     (((class color) (min-colors 88) (background dark))
-     :background "#882222"))
+     :background "#550000"))
   "Face used for removed characters shown by `diff-refine-hunk'."
   :version "24.3")
 
@@ -2727,7 +2727,7 @@ With non-nil prefix arg, re-diff all the hunks."
     (((class color) (min-colors 88) (background light))
      :background "#aaffaa")
     (((class color) (min-colors 88) (background dark))
-     :background "#228822"))
+     :background "#005500"))
   "Face used for added characters shown by `diff-refine-hunk'."
   :version "24.3")
 

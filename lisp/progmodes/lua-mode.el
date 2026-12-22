@@ -394,55 +394,55 @@ respective Lua reference manuals."))
 
 (defvar lua-font-lock-keywords
   `(;; Highlight the hash-bang line "#!/foo/bar/lua" as comment
-    ("^#!.*$" . font-lock-comment-face)
+    ("^#!.*$" . 'font-lock-comment-face)
 
     ;; Builtin constants
     (,(lua-rx (symbol "true" "false" "nil"))
-     . font-lock-constant-face)
+     . 'font-lock-constant-face)
 
     ;; Keywords
     (,(lua-rx (or lua-keyword lua-keyword-operator))
-     . font-lock-keyword-face)
+     . 'font-lock-keyword-face)
 
     ;; Labels used by the "goto" statement
     ;; Highlights the following syntax: ::label::
     (,(lua-rx "::" ws lua-name ws "::")
-     . font-lock-constant-face)
+     . 'font-lock-constant-face)
 
     ;; Highlights the name of the label in the "goto" statement like
     ;; "goto label"
     (,(lua-rx (symbol (seq "goto" ws+ (group-n 1 lua-name))))
-     (1 font-lock-constant-face))
+     (1 'font-lock-constant-face))
 
     ;; Highlight Lua builtin functions and variables
     (,lua--builtins
-     (1 font-lock-builtin-face) (2 font-lock-builtin-face nil noerror))
+     (1 'font-lock-builtin-face) (2 'font-lock-builtin-face nil noerror))
 
     (,(lua-rx (symbol "for") ws+ lua-up-to-9-variables)
-     (1 font-lock-variable-name-face)
-     (2 font-lock-variable-name-face nil noerror)
-     (3 font-lock-variable-name-face nil noerror)
-     (4 font-lock-variable-name-face nil noerror)
-     (5 font-lock-variable-name-face nil noerror)
-     (6 font-lock-variable-name-face nil noerror)
-     (7 font-lock-variable-name-face nil noerror)
-     (8 font-lock-variable-name-face nil noerror)
-     (9 font-lock-variable-name-face nil noerror))
+     (1 'font-lock-variable-name-face)
+     (2 'font-lock-variable-name-face nil noerror)
+     (3 'font-lock-variable-name-face nil noerror)
+     (4 'font-lock-variable-name-face nil noerror)
+     (5 'font-lock-variable-name-face nil noerror)
+     (6 'font-lock-variable-name-face nil noerror)
+     (7 'font-lock-variable-name-face nil noerror)
+     (8 'font-lock-variable-name-face nil noerror)
+     (9 'font-lock-variable-name-face nil noerror))
 
     (,(lua-rx (symbol "function") (? ws+ lua-funcname)
               ws "(" ws lua-up-to-9-variables)
-     (1 font-lock-variable-name-face)
-     (2 font-lock-variable-name-face nil noerror)
-     (3 font-lock-variable-name-face nil noerror)
-     (4 font-lock-variable-name-face nil noerror)
-     (5 font-lock-variable-name-face nil noerror)
-     (6 font-lock-variable-name-face nil noerror)
-     (7 font-lock-variable-name-face nil noerror)
-     (8 font-lock-variable-name-face nil noerror)
-     (9 font-lock-variable-name-face nil noerror))
+     (1 'font-lock-variable-name-face)
+     (2 'font-lock-variable-name-face nil noerror)
+     (3 'font-lock-variable-name-face nil noerror)
+     (4 'font-lock-variable-name-face nil noerror)
+     (5 'font-lock-variable-name-face nil noerror)
+     (6 'font-lock-variable-name-face nil noerror)
+     (7 'font-lock-variable-name-face nil noerror)
+     (8 'font-lock-variable-name-face nil noerror)
+     (9 'font-lock-variable-name-face nil noerror))
 
     (,(lua-rx lua-funcheader)
-     (1 font-lock-function-name-face))
+     (1 'font-lock-function-name-face))
 
     ;; local x, y, z
     ;; local x = .....
@@ -454,23 +454,23 @@ respective Lua reference manuals."))
     ;; "foo" is fontified as function-name-face, and variable-name-face
     ;; is not applied.
     (,(lua-rx (symbol "local") ws+ lua-up-to-9-variables)
-     (1 font-lock-variable-name-face)
-     (2 font-lock-variable-name-face nil noerror)
-     (3 font-lock-variable-name-face nil noerror)
-     (4 font-lock-variable-name-face nil noerror)
-     (5 font-lock-variable-name-face nil noerror)
-     (6 font-lock-variable-name-face nil noerror)
-     (7 font-lock-variable-name-face nil noerror)
-     (8 font-lock-variable-name-face nil noerror)
-     (9 font-lock-variable-name-face nil noerror))
+     (1 'font-lock-variable-name-face)
+     (2 'font-lock-variable-name-face nil noerror)
+     (3 'font-lock-variable-name-face nil noerror)
+     (4 'font-lock-variable-name-face nil noerror)
+     (5 'font-lock-variable-name-face nil noerror)
+     (6 'font-lock-variable-name-face nil noerror)
+     (7 'font-lock-variable-name-face nil noerror)
+     (8 'font-lock-variable-name-face nil noerror)
+     (9 'font-lock-variable-name-face nil noerror))
 
     (,(lua-rx (or (group-n 1
                            "@" (symbol "author" "copyright" "field" "release"
                                        "return" "see" "usage" "description"))
                   (seq (group-n 1 "@" (symbol "param" "class" "name")) ws+
                        (group-n 2 lua-name))))
-     (1 font-lock-keyword-face t)
-     (2 font-lock-variable-name-face t noerror)))
+     (1 'font-lock-keyword-face t)
+     (2 'font-lock-variable-name-face t noerror)))
   "Default expressions to highlight in Lua mode.")
 
 (defvar lua-imenu-generic-expression

@@ -517,6 +517,7 @@ FACES may be either a single face or a list of faces.
 
 (defmacro face-attribute-specified-or (value &rest body)
   "Return VALUE or, if it's `unspecified', the result of evaluating BODY."
+  (declare (debug t))
   (let ((temp (make-symbol "value")))
     `(let ((,temp ,value))
        (if (not (eq ,temp 'unspecified))
@@ -1716,7 +1717,7 @@ function for defining FACE and recalculating its attributes."
       (put face 'face-override-spec nil))
   ;; If we reset the face based on its custom spec, it is unmodified
   ;; as far as Custom is concerned.
-  (unless (eq face 'face-override-spec)
+  (unless (eq spec-type 'face-override-spec)
     (put face 'face-modified nil))
   ;; Initialize the face if it does not exist, then recalculate.
   (make-empty-face face)
@@ -2335,6 +2336,7 @@ If PARAMETERS contains a `reverse' parameter, handle that."
           (unless (terminal-parameter frame 'terminal-initted)
             (set-terminal-parameter frame 'terminal-initted t)
             (set-locale-environment nil frame)
+            (tty-register-default-colors frame)
             (tty-run-terminal-initialization frame nil t))
 	  (frame-set-background-mode frame t)
 	  (face-set-after-frame-default frame parameters)

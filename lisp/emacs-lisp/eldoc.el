@@ -319,7 +319,7 @@ Otherwise, it displays the message like `message' would."
 	    (window-buffer
 	     (or (window-in-direction 'above (minibuffer-window))
 		 (minibuffer-selected-window)
-		 (get-largest-window)))
+		 (get-largest-window nil t)))
           (when (and mode-line-format
                      (not (and (listp mode-line-format)
                                (assq 'eldoc-mode-line-string mode-line-format))))

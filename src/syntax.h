@@ -85,6 +85,7 @@ struct gl_state_s
 					   and possibly at the
 					   intervals too, depending
 					   on:  */
+  ptrdiff_t dotpos;		        /* Position matched by 'at_pos'.  */
 };
 
 extern struct gl_state_s gl_state;

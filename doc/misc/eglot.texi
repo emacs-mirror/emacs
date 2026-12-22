@@ -1073,6 +1073,48 @@ adding its own @code{eglot-refactor-backend} function to it.  Turning on
 @code{refactor-suggestion-mode} adds @code{refactor-suggestion} to
 @code{eldoc-documentation-functions} (@pxref{ElDoc and Eglot}).
 
+@cindex custom code action kinds
+@findex refactor-defkind
+@vindex eglot-code-action-kinds
+Some servers offer code actions of non-standard kinds.  To support one,
+a package can define a Refactor kind with the @code{refactor-defkind}
+macro, then add it to the buffer-local value of the variable
+@code{eglot-code-action-kinds} to tell Eglot what the LSP server calls
+it:
+
+@lisp
+(refactor-defkind destruct rewrite
+  "Enumerate the cases of an expression.")
+
+(defun foo-setup-kinds ()
+  (add-to-list (make-local-variable 'eglot-code-action-kinds)
+               '(destruct "destructafoo")))
+(add-hook 'foo-mode-hook #'foo-setup-kinds)
+@end lisp
+
+@noindent
+This makes @code{destruct} a sub-kind of @code{rewrite}, so
+@code{refactor-rewrite} offers such actions too, whatever the server
+calls them.  In @code{foo-mode} buffers, it also teaches Eglot that the
+LSP-side name for this kind of action is @code{destructafoo}.
+
+Another server/mode combination may identify the same kinds under
+different names entirely, so avoid changing the variable's global value.
+
+@findex refactor-execute
+When called from Lisp, @code{refactor} returns a list of actions instead
+of prompting.  The function @code{refactor-execute} executes one of
+them:
+
+@lisp
+(defun foo-destruct (beg end)
+  "Enumerate the cases of the expression between BEG and END."
+  (interactive "r")
+  (let ((action (car (refactor beg end 'destruct))))
+    (if action (refactor-execute action)
+      (user-error "Nothing to destruct here"))))
+@end lisp
+
 @node Xref and Eglot
 @section Xref
 

@@ -203,8 +203,8 @@ This variable is buffer-local.")
 
 (defvar ielm-font-lock-keywords
   '(("\\(^\\*\\*\\*[^*]+\\*\\*\\*\\)\\(.*$\\)"
-     (1 font-lock-comment-face)
-     (2 font-lock-constant-face)))
+     (1 'font-lock-comment-face)
+     (2 'font-lock-constant-face)))
   "Additional expressions to highlight in IELM buffers.")
 
 ;;; Completion stuff

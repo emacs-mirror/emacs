@@ -268,8 +268,8 @@ your changes into effect."
 (define-generic-mode apache-conf-generic-mode
   '(?#)
   nil
-  '(("^\\s-*\\(<.*>\\)"      1 font-lock-constant-face)
-    ("^\\s-*\\(\\sw+\\)\\s-" 1 font-lock-variable-name-face))
+  '(("^\\s-*\\(<.*>\\)"      1 'font-lock-constant-face)
+    ("^\\s-*\\(\\sw+\\)\\s-" 1 'font-lock-variable-name-face))
   '("srm\\.conf\\'" "httpd\\.conf\\'" "access\\.conf\\'")
   (list
    (lambda ()
@@ -286,8 +286,8 @@ your changes into effect."
   nil
   ;; Hostname ? user date request return-code number-of-bytes
   '(("^\\([-a-zA-Z0-9.]+\\) - [-A-Za-z]+ \\(\\[.*\\]\\)"
-     (1 font-lock-constant-face)
-     (2 font-lock-variable-name-face)))
+     (1 'font-lock-constant-face)
+     (2 'font-lock-variable-name-face)))
   '("access_log\\'")
   nil
   "Generic mode for Apache log files."))
@@ -298,10 +298,10 @@ your changes into effect."
 (define-generic-mode samba-generic-mode
   '(?\; ?#)
   nil
-  '(("^\\(\\[.*\\]\\)" 1 font-lock-constant-face)
+  '(("^\\(\\[.*\\]\\)" 1 'font-lock-constant-face)
     ("^\\s-*\\(.+\\)=\\([^\r\n]*\\)"
-     (1 font-lock-variable-name-face)
-     (2 font-lock-type-face)))
+     (1 'font-lock-variable-name-face)
+     (2 'font-lock-type-face)))
   '("smb\\.conf\\'")
   '(generic-bracket-support)
   "Generic mode for Samba configuration files."))
@@ -339,7 +339,7 @@ your changes into effect."
 (define-generic-mode x-resource-generic-mode
   '(?!)
   nil
-  '(("^\\([^:\n]+:\\)" 1 font-lock-variable-name-face))
+  '(("^\\([^:\n]+:\\)" 1 'font-lock-variable-name-face))
   '("\\.Xdefaults\\'" "\\.Xresources\\'" "\\.Xenvironment\\'" "\\.ad\\'")
   nil
   "Generic mode for X Resource configuration files."))
@@ -359,8 +359,8 @@ your changes into effect."
 (define-generic-mode hosts-generic-mode
   '(?#)
   '("localhost")
-  '(("\\([0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+\\)" 1 font-lock-constant-face)
-    ("\\<\\([0-9A-Fa-f:]+\\)\\>" 1 font-lock-constant-face))
+  '(("\\([0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+\\)" 1 'font-lock-constant-face)
+    ("\\<\\([0-9A-Fa-f:]+\\)\\>" 1 'font-lock-constant-face))
   '("[hH][oO][sS][tT][sS]\\'")
   nil
   "Generic mode for HOSTS files."))
@@ -375,7 +375,7 @@ your changes into effect."
 (define-generic-mode inf-generic-mode
   '(?\;)
   nil
-  '(("^\\(\\[.*\\]\\)" 1 font-lock-constant-face))
+  '(("^\\(\\[.*\\]\\)" 1 'font-lock-constant-face))
   '("\\.[iI][nN][fF]\\'")
   '(generic-bracket-support)
   "Generic mode for MS-Windows INF files."))
@@ -387,10 +387,10 @@ your changes into effect."
 (define-generic-mode ini-generic-mode
   '(?\;)
   nil
-  '(("^\\(\\[.*\\]\\)" 1 font-lock-constant-face)
+  '(("^\\(\\[.*\\]\\)" 1 'font-lock-constant-face)
     ("^\\([^=\n\r]*\\)=\\([^\n\r]*\\)$"
-     (1 font-lock-function-name-face)
-     (2 font-lock-variable-name-face)))
+     (1 'font-lock-function-name-face)
+     (2 'font-lock-variable-name-face)))
   '("\\.[iI][nN][iI]\\'")
   (list
    (lambda ()
@@ -420,8 +420,8 @@ like an INI file.  You can add this hook to `find-file-hook'."
 (define-generic-mode reg-generic-mode
   '(?\;)
   '("key" "classes_root" "REGEDIT" "REGEDIT4")
-  '(("\\(\\[.*\\]\\)"        1 font-lock-constant-face)
-    ("^\\([^\n\r]*\\)\\s-*=" 1 font-lock-variable-name-face))
+  '(("\\(\\[.*\\]\\)"        1 'font-lock-constant-face)
+    ("^\\([^\n\r]*\\)\\s-*=" 1 'font-lock-variable-name-face))
   '("\\.[rR][eE][gG]\\'")
   (list
    (lambda ()
@@ -443,8 +443,8 @@ like an INI file.  You can add this hook to `find-file-hook'."
 (define-generic-mode mailagent-rules-generic-mode
   '(?#)
   '("SAVE" "DELETE" "PIPE" "ANNOTATE" "REJECT")
-  '(("^\\(\\sw+\\)\\s-*="         1 font-lock-variable-name-face)
-    ("\\s-/\\([^/]+\\)/[i, \t\n]" 1 font-lock-constant-face))
+  '(("^\\(\\sw+\\)\\s-*="         1 'font-lock-variable-name-face)
+    ("\\s-/\\([^/]+\\)/[i, \t\n]" 1 'font-lock-constant-face))
   '("\\.rules\\'")
   (list
    (lambda ()
@@ -459,18 +459,18 @@ like an INI file.  You can add this hook to `find-file-hook'."
   '(?#)
   nil
   '(("^\\([0-9]\\)?\\s-*\\([a-z]\\)\\s-+\\([A-Za-z_]+\\)\\s-+\\([^\n\r]*\\)$"
-     (2 font-lock-constant-face)
-     (3 font-lock-keyword-face))
+     (2 'font-lock-constant-face)
+     (3 'font-lock-keyword-face))
     ("^\\([a-z]\\) \\([A-Za-z_]+\\)=\\([^\n\r]*\\)$"
-     (1 font-lock-constant-face)
-     (2 font-lock-keyword-face)
-     (3 font-lock-variable-name-face))
+     (1 'font-lock-constant-face)
+     (2 'font-lock-keyword-face)
+     (3 'font-lock-variable-name-face))
     ("^\\(!\\s-*\\(search\\|include\\|default\\)\\)\\s-*\\([^\n\r]*\\)$"
-     (1 font-lock-keyword-face)
-     (3 font-lock-variable-name-face))
+     (1 'font-lock-keyword-face)
+     (3 'font-lock-variable-name-face))
     ("^\\(!\\s-*\\sw+\\)=\\([^\n\r]*\\)$"
-     (1 font-lock-keyword-face)
-     (2 font-lock-variable-name-face)))
+     (1 'font-lock-keyword-face)
+     (2 'font-lock-variable-name-face)))
   '("prototype\\'")
   nil
   "Generic mode for Sys V prototype files."))
@@ -482,8 +482,8 @@ like an INI file.  You can add this hook to `find-file-hook'."
   '(?#)
   nil
   '(("^\\([A-Za-z_]+\\)=\\([^\n\r]*\\)$"
-     (1 font-lock-keyword-face)
-     (2 font-lock-variable-name-face)))
+     (1 'font-lock-keyword-face)
+     (2 'font-lock-variable-name-face)))
   '("pkginfo\\'")
   nil
   "Generic mode for Sys V pkginfo files."))
@@ -522,14 +522,14 @@ like an INI file.  You can add this hook to `find-file-hook'."
     "transparency"
     "type")
   '(("USE\\s-+\\([-A-Za-z0-9_]+\\)"
-     (1 font-lock-constant-face))
+     (1 'font-lock-constant-face))
     ("DEF\\s-+\\([-A-Za-z0-9_]+\\)\\s-+\\([A-Za-z0-9]+\\)\\s-*{"
-     (1 font-lock-type-face)
-     (2 font-lock-constant-face))
+     (1 'font-lock-type-face)
+     (2 'font-lock-constant-face))
     ("^\\s-*\\([-A-Za-z0-9_]+\\)\\s-*{"
-     (1 font-lock-function-name-face))
+     (1 'font-lock-function-name-face))
     ("^\\s-*\\(geometry\\|appearance\\|material\\)\\s-+\\([-A-Za-z0-9_]+\\)"
-     (2 font-lock-variable-name-face)))
+     (2 'font-lock-variable-name-face)))
   '("\\.wrl\\'")
   (list
    (lambda ()
@@ -554,9 +554,9 @@ like an INI file.  You can add this hook to `find-file-hook'."
     "Java-Bean"
     "Depends-On")
   '(("^Name:\\s-+\\([^\n\r]*\\)$"
-     (1 font-lock-variable-name-face))
+     (1 'font-lock-variable-name-face))
     ("^\\(Manifest\\|Required\\|Signature\\)-Version:\\s-+\\([^\n\r]*\\)$"
-     (2 font-lock-constant-face)))
+     (2 'font-lock-constant-face)))
   '("[mM][aA][nN][iI][fF][eE][sS][tT]\\.[mM][fF]\\'")
   nil
   "Generic mode for Java Manifest files."))
@@ -580,8 +580,8 @@ like an INI file.  You can add this hook to `find-file-hook'."
        (lambda (elt)
          (list
           (concat "^" java-properties-key elt java-properties-value "$")
-          '(1 font-lock-constant-face)
-          '(4 font-lock-variable-name-face)))
+          '(1 'font-lock-constant-face)
+          '(4 'font-lock-variable-name-face)))
        ;; These are the separators
        '(":\\s-*" "\\s-+" "\\s-*=\\s-*"))))
   nil
@@ -598,9 +598,9 @@ like an INI file.  You can add this hook to `find-file-hook'."
   '(?#)
   '("alias" "unalias")
   '(("^alias\\s-+\\([-A-Za-z0-9_]+\\)\\s-+"
-     (1 font-lock-variable-name-face))
+     (1 'font-lock-variable-name-face))
     ("^unalias\\s-+\\([-A-Za-z0-9_]+\\)\\s-*$"
-     (1 font-lock-variable-name-face)))
+     (1 'font-lock-variable-name-face)))
   '("alias\\'")
   (list
    (lambda ()
@@ -614,15 +614,15 @@ like an INI file.  You can add this hook to `find-file-hook'."
 (define-generic-mode ansible-inventory-generic-mode
   '(?#)
   nil
-  '(("^\\s-*\\(\\[.*\\]\\)" 1 font-lock-constant-face)
-    ("^\\s-*\\([^ \n\r]*\\)" 1 font-lock-function-name-face)
+  '(("^\\s-*\\(\\[.*\\]\\)" 1 'font-lock-constant-face)
+    ("^\\s-*\\([^ \n\r]*\\)" 1 'font-lock-function-name-face)
     ;; Variable assignments must be x=y, so highlight as warning if
     ;; the value is missing.
-    ("\\s-\\([^ =\n\r]+\\)[\n\r ]" 1 font-lock-warning-face)
+    ("\\s-\\([^ =\n\r]+\\)[\n\r ]" 1 'font-lock-warning-face)
     ;; Variable assignments: x=y
     ("\\([^ =\n\r]+\\)=\\([^ \n\r]*\\)"
-     (1 font-lock-variable-name-face)
-     (2 font-lock-keyword-face)))
+     (1 'font-lock-variable-name-face)
+     (2 'font-lock-keyword-face)))
   '("inventory\\'")
   (list
    (lambda ()
@@ -702,18 +702,18 @@ like an INI file.  You can add this hook to `find-file-hook'."
 			 "FILETYPE"
 			 "FILEVERSION"
 			 "PRODUCTVERSION") 'symbols)
-           1 'font-lock-type-face)
+           1 ''font-lock-type-face)
      (list (regexp-opt '("BEGIN" "BLOCK" "END" "VALUE") 'symbols)
-           1 'font-lock-function-name-face)
-     '("^#[ \t]*include[ \t]+\\(<[^>\"\n]+>\\)" 1 font-lock-string-face)
-     '("^#[ \t]*define[ \t]+\\(\\sw+\\)("       1 font-lock-function-name-face)
+           1 ''font-lock-function-name-face)
+     '("^#[ \t]*include[ \t]+\\(<[^>\"\n]+>\\)" 1 'font-lock-string-face)
+     '("^#[ \t]*define[ \t]+\\(\\sw+\\)("       1 'font-lock-function-name-face)
      '("^#[ \t]*\\(elif\\|if\\)\\>"
        ("\\<\\(defined\\)\\>[ \t]*(?\\(\\sw+\\)?" nil nil
-	(1 font-lock-constant-face)
-	(2 font-lock-variable-name-face nil t)))
+	(1 'font-lock-constant-face)
+	(2 'font-lock-variable-name-face nil t)))
      '("^#[ \t]*\\(\\sw+\\)\\>[ \t]*\\(\\sw+\\)?"
-       (1 font-lock-constant-face)
-       (2 font-lock-variable-name-face nil t))))
+       (1 'font-lock-constant-face)
+       (2 'font-lock-variable-name-face nil t))))
     '("\\.[rR][cC]\\'")
     nil
     "Generic mode for MS-Windows Resource files."))
@@ -1308,37 +1308,37 @@ like an INI file.  You can add this hook to `find-file-hook'."
     (list
      ;; preprocessor constructs
      '("#[ \t]*include[ \t]+\\(<[^>\"\n]+>\\)"
-       1 font-lock-string-face)
+       1 'font-lock-string-face)
      '("#[ \t]*\\(\\sw+\\)\\>[ \t]*\\(\\sw+\\)?"
-       (1 font-lock-constant-face)
-       (2 font-lock-variable-name-face nil t))
+       (1 'font-lock-constant-face)
+       (2 'font-lock-variable-name-face nil t))
      ;; indirect string constants
-     '("\\(@[A-Za-z][A-Za-z0-9_]+\\)" 1 font-lock-builtin-face)
+     '("\\(@[A-Za-z][A-Za-z0-9_]+\\)" 1 'font-lock-builtin-face)
      ;; gotos
-     '("[ \t]*\\(\\sw+:\\)"           1 font-lock-constant-face)
+     '("[ \t]*\\(\\sw+:\\)"           1 'font-lock-constant-face)
      '("\\<\\(goto\\)\\>[ \t]*\\(\\sw+\\)?"
-       (1 font-lock-keyword-face)
-       (2 font-lock-constant-face nil t))
+       (1 'font-lock-keyword-face)
+       (2 'font-lock-constant-face nil t))
      ;; system variables
      (list (concat "[^_]"
 		   (regexp-opt installshield-system-variables-list 'symbols)
 		   "[^_]")
-           1 'font-lock-variable-name-face)
+           1 ''font-lock-variable-name-face)
      ;; system functions
      (list (concat "[^_]"
 		   (regexp-opt installshield-system-functions-list 'symbols)
 		   "[^_]")
-           1 'font-lock-function-name-face)
+           1 ''font-lock-function-name-face)
      ;; type keywords
      (list (concat "[^_]"
 		   (regexp-opt installshield-types-list 'symbols)
 		   "[^_]")
-           1 'font-lock-type-face)
+           1 ''font-lock-type-face)
      ;; function argument constants
      (list (concat "[^_]"
 		   (regexp-opt installshield-funarg-constants-list 'symbols)
 		   "[^_]")
-           1 'font-lock-variable-name-face))) ; is this face the best choice?
+           1 ''font-lock-variable-name-face))) ; is this face the best choice?
   '("\\.[rR][uU][lL]\\'")
   '(generic-rul-mode-setup-function)
   "Generic mode for InstallShield RUL files.")
@@ -1382,13 +1382,13 @@ like an INI file.  You can add this hook to `find-file-hook'."
     "source"
     "unset")
   '(("^\\s-*\\(alias\\|group\\)\\s-+\\([-A-Za-z0-9_]+\\)\\s-+\\([^\n\r#]*\\)\\(#.*\\)?$"
-     (2 font-lock-constant-face)
-     (3 font-lock-variable-name-face))
+     (2 'font-lock-constant-face)
+     (3 'font-lock-variable-name-face))
     ("^\\s-*\\(unset\\|set\\|ignore\\)\\s-+\\([-A-Za-z0-9_]+\\)=?\\([^\n\r#]*\\)\\(#.*\\)?$"
-     (2 font-lock-constant-face)
-     (3 font-lock-variable-name-face))
+     (2 'font-lock-constant-face)
+     (3 'font-lock-variable-name-face))
     ("^\\s-*\\(source\\)\\s-+\\([^\n\r#]*\\)\\(#.*\\)?$"
-     (2 font-lock-variable-name-face)))
+     (2 'font-lock-variable-name-face)))
   '("\\.mailrc\\'")
   nil
   "Mode for mailrc files."))
@@ -1405,7 +1405,7 @@ like an INI file.  You can add this hook to `find-file-hook'."
     "wait"
     "nowait"
     "internal")
-  '(("^\\([-A-Za-z0-9_]+\\)" 1 font-lock-type-face))
+  '(("^\\([-A-Za-z0-9_]+\\)" 1 'font-lock-type-face))
   '("/etc/inetd\\.conf\\'")
   (list
    (lambda ()
@@ -1421,8 +1421,8 @@ like an INI file.  You can add this hook to `find-file-hook'."
     "udp"
     "ddp")
   '(("^\\([-A-Za-z0-9_]+\\)\\s-+\\([0-9]+\\)/"
-     (1 font-lock-type-face)
-     (2 font-lock-variable-name-face)))
+     (1 'font-lock-type-face)
+     (2 'font-lock-variable-name-face)))
   '("/etc/services\\'")
   (list
    (lambda ()
@@ -1457,13 +1457,13 @@ like an INI file.  You can add this hook to `find-file-hook'."
        ":?"
        "\\([^:]*\\)"
        "$")
-      '(1 font-lock-type-face)
-      '(5 font-lock-variable-name-face)
-      '(6 font-lock-constant-face)
-      '(7 font-lock-warning-face))
+      '(1 'font-lock-type-face)
+      '(5 'font-lock-variable-name-face)
+      '(6 'font-lock-constant-face)
+      '(7 'font-lock-warning-face))
      '("^\\([^:]+\\):\\([^:]*\\):\\([0-9]+\\):\\(.*\\)$"
-       (1 font-lock-type-face)
-       (4 font-lock-variable-name-face))))
+       (1 'font-lock-type-face)
+       (4 'font-lock-variable-name-face))))
   ;; /etc/passwd- is a backup file for /etc/passwd, so is group- and shadow-
   '("/etc/passwd-?\\'" "/etc/group-?\\'" "/etc/shadow-?\\'")
   (list
@@ -1580,8 +1580,8 @@ like an INI file.  You can add this hook to `find-file-hook'."
     "auto"
     "ignore")
   '(("^\\([^# \t]+\\)\\s-+\\([^# \t]+\\)"
-     (1 font-lock-type-face t)
-     (2 font-lock-variable-name-face t)))
+     (1 'font-lock-type-face t)
+     (2 'font-lock-variable-name-face t)))
   '("/etc/[v]*fstab\\'")
   (list
    (lambda ()
@@ -1596,9 +1596,9 @@ like an INI file.  You can add this hook to `find-file-hook'."
   '("User_Alias" "Runas_Alias" "Host_Alias"  "Cmnd_Alias"
     "NOPASSWD" "PASSWD" "NOEXEC" "EXEC"
     "ALL")
-  '(("\\<\\(root\\|su\\)\\>" 1 font-lock-warning-face)
-    ("\\(\\*\\)" 1 font-lock-warning-face)
-    ("\\<\\(%[A-Za-z0-9_]+\\)\\>" 1 font-lock-variable-name-face))
+  '(("\\<\\(root\\|su\\)\\>" 1 'font-lock-warning-face)
+    ("\\(\\*\\)" 1 'font-lock-warning-face)
+    ("\\<\\(%[A-Za-z0-9_]+\\)\\>" 1 'font-lock-variable-name-face))
   '("/etc/sudoers\\'")
   nil
   "Generic mode for sudoers configuration files."))
@@ -1658,11 +1658,11 @@ like an INI file.  You can add this hook to `find-file-hook'."
   '("cache" "primary" "secondary" "forwarders" "limit" "options"
     "directory" "check-names")
   ;; List of additional font-lock-expressions
-  '(("\\([0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+\\)" 1 font-lock-constant-face)
-    ("^directory\\s-+\\(.*\\)"              1 font-lock-variable-name-face)
+  '(("\\([0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+\\)" 1 'font-lock-constant-face)
+    ("^directory\\s-+\\(.*\\)"              1 'font-lock-variable-name-face)
     ("^\\(primary\\|cache\\)\\s-+\\([.A-Za-z]+\\)\\s-+\\(.*\\)"
-     (2 font-lock-variable-name-face)
-     (3 font-lock-constant-face)))
+     (2 'font-lock-variable-name-face)
+     (3 'font-lock-constant-face)))
   ;; List of additional automode-alist expressions
   '("/etc/named\\.boot\\'")
   ;; List of set up functions to call
@@ -1676,8 +1676,8 @@ like an INI file.  You can add this hook to `find-file-hook'."
   ;; List of keywords
   '("IN" "NS" "CNAME" "SOA" "PTR" "MX" "A")
   ;; List of additional font-lock-expressions
-  '(("\\([0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+\\)" 1 font-lock-constant-face)
-    ("^\\([.A-Za-z0-9]+\\)"                 1 font-lock-variable-name-face))
+  '(("\\([0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+\\)" 1 'font-lock-constant-face)
+    ("^\\([.A-Za-z0-9]+\\)"                 1 'font-lock-variable-name-face))
   ;; List of additional auto-mode-alist expressions
   nil
   ;; List of set up functions to call
@@ -1728,15 +1728,15 @@ like an INI file.  You can add this hook to `find-file-hook'."
     "vccs"
     "vcr"
     "vcvs")
-  '(("^\\s-*\\([*].*\\)"                1 font-lock-comment-face)
-    (" \\(\\$ .*\\)$"                   1 font-lock-comment-face)
-    ("^\\(\\$ .*\\)$"                   1 font-lock-comment-face)
-    ("\\([*].*\\)"                      1 font-lock-comment-face)
-    ("^\\([+]\\)"                       1 font-lock-string-face)
-    ("^\\s-*\\([.]\\w+\\>\\)"           1 font-lock-keyword-face)
-    ("\\(\\([.]\\|_\\|\\w\\)+\\)\\s-*=" 1 font-lock-variable-name-face)
-    ("\\('[^']+'\\)"                    1 font-lock-string-face)
-    ("\\(\"[^\"]+\"\\)"                 1 font-lock-string-face))
+  '(("^\\s-*\\([*].*\\)"                1 'font-lock-comment-face)
+    (" \\(\\$ .*\\)$"                   1 'font-lock-comment-face)
+    ("^\\(\\$ .*\\)$"                   1 'font-lock-comment-face)
+    ("\\([*].*\\)"                      1 'font-lock-comment-face)
+    ("^\\([+]\\)"                       1 'font-lock-string-face)
+    ("^\\s-*\\([.]\\w+\\>\\)"           1 'font-lock-keyword-face)
+    ("\\(\\([.]\\|_\\|\\w\\)+\\)\\s-*=" 1 'font-lock-variable-name-face)
+    ("\\('[^']+'\\)"                    1 'font-lock-string-face)
+    ("\\(\"[^\"]+\"\\)"                 1 'font-lock-string-face))
   '("\\.[sS][pP]\\'"
     "\\.[sS][pP][iI]\\'"
     "\\.[sS][pP][iI][cC][eE]\\'"
@@ -1753,8 +1753,8 @@ like an INI file.  You can add this hook to `find-file-hook'."
 (define-generic-mode ibis-generic-mode
   '(?|)
   nil
-  '(("[[]\\([^]]*\\)[]]"          1 font-lock-keyword-face)
-    ("\\(\\(_\\|\\w\\)+\\)\\s-*=" 1 font-lock-variable-name-face))
+  '(("[[]\\([^]]*\\)[]]"          1 'font-lock-keyword-face)
+    ("\\(\\(_\\|\\w\\)+\\)\\s-*=" 1 'font-lock-variable-name-face))
   '("\\.[iI][bB][sS]\\'")
   '(generic-bracket-support)
   "Generic mode for IBIS circuit netlist files."))
@@ -1776,12 +1776,12 @@ like an INI file.  You can add this hook to `find-file-hook'."
     "run"
     "controls"
     "table")
-  '(("^\\s-*\\([*].*\\)"      1 font-lock-comment-face)
-    (";\\s-*\\([*].*\\)"      1 font-lock-comment-face)
-    ("^\\s-*\\([.]\\w+\\>\\)" 1 font-lock-keyword-face)
-    ("\\('[^']+'\\)"          1 font-lock-string-face)
-    ("\\(\"[^\"]+\"\\)"       1 font-lock-string-face)
-    ("[(,]\\s-*\\(\\([.]\\|_\\|\\w\\)+\\)\\s-*=" 1 font-lock-variable-name-face))
+  '(("^\\s-*\\([*].*\\)"      1 'font-lock-comment-face)
+    (";\\s-*\\([*].*\\)"      1 'font-lock-comment-face)
+    ("^\\s-*\\([.]\\w+\\>\\)" 1 'font-lock-keyword-face)
+    ("\\('[^']+'\\)"          1 'font-lock-string-face)
+    ("\\(\"[^\"]+\"\\)"       1 'font-lock-string-face)
+    ("[(,]\\s-*\\(\\([.]\\|_\\|\\w\\)+\\)\\s-*=" 1 'font-lock-variable-name-face))
   '("\\.[aA][pP]\\'"
     "\\.[aA][sS][xX]\\'"
     "\\.[aA][sS][tT][aA][pP]\\'"

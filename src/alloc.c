@@ -199,19 +199,27 @@ union emacs_align_type
 
    When calculating how much memory to allocate, GNU malloc (SIZE)
    adds sizeof (size_t) to SIZE for internal overhead, and then rounds
-   up to a multiple of MALLOC_ALIGNMENT.  Emacs can improve
+   up to a multiple of GLIBC_MALLOC_ALIGNMENT.  Emacs can improve
    performance a bit on GNU platforms by arranging for the resulting
    size to be a power of two.  This heuristic is good for glibc 2.26
    (2017) and later, and does not affect correctness on other
    platforms.  */
 
 #define MALLOC_SIZE_NEAR(n) \
-  (ROUNDUP (max (n, sizeof (size_t)), MALLOC_ALIGNMENT) - sizeof (size_t))
-#ifdef __i386
-enum { MALLOC_ALIGNMENT = 16 };
+  (ROUNDUP (max (n, sizeof (size_t)), GLIBC_MALLOC_ALIGNMENT) - sizeof (size_t))
+
+enum
+{
+  /* If glibc is in use, the alignment guarantee for malloc.
+     Otherwise, a small positive integer that may or may not help
+     performance a bit in MALLOC_SIZE_NEAR.  */
+  GLIBC_MALLOC_ALIGNMENT =
+#if defined __i386 && 2 < __GLIBC__ + (26 <= __GLIBC_MINOR__)
+    16
 #else
-enum { MALLOC_ALIGNMENT = max (2 * sizeof (size_t), alignof (long double)) };
+    max (2 * sizeof (size_t), alignof (long double))
 #endif
+};
 
 /* Mark, unmark, query mark bit of a Lisp string.  S must be a pointer
    to a struct Lisp_String.  */
@@ -563,9 +571,12 @@ static_assert (LISP_ALIGNMENT % GCALIGNMENT == 0);
 /* Emacs assumes that malloc (N) returns storage suitably aligned for
    any Lisp object whenever N is a multiple of LISP_ALIGNMENT.
    This Emacs assumption holds for current Emacs porting targets.
+   Emacs makes a similar assumption for realloc, an assumption that
+   cannot easily be removed even on C23 platforms as there is no
+   aligned_realloc.
 
    On all current Emacs porting targets, it also happens that
-   alignof (max_align_t) is a multiple of LISP_ALIGNMENT.
+   the system malloc guarantees LISP_ALIGNMENT or better.
    Check this with a static_assert.  If the static_assert fails on an
    unusual platform, Emacs may well not work, so inspect this module's
    source code carefully with the unusual platform's quirks in mind.
@@ -577,8 +588,21 @@ static_assert (LISP_ALIGNMENT % GCALIGNMENT == 0);
    alignof (max_align_t) is 16 even though the malloc alignment is only 8;
    Emacs avoids the bug because on this platform it never does anything
    that requires an alignment of 16.  */
-enum { MALLOC_IS_LISP_ALIGNED = alignof (max_align_t) % LISP_ALIGNMENT == 0 };
-static_assert (MALLOC_IS_LISP_ALIGNED);
+enum
+{
+  /* An alignment guarantee for the system malloc.  */
+  SYSTEM_MALLOC_ALIGNMENT =
+#ifdef __GLIBC__
+    GLIBC_MALLOC_ALIGNMENT
+#elif defined MUSL_LIBC
+    /* Valid on musl versions through 1.2.6 (2026), on all platforms.  */
+    16
+#else
+    /* The C standard requires at least this.  */
+    alignof (max_align_t)
+#endif
+};
+static_assert (SYSTEM_MALLOC_ALIGNMENT % LISP_ALIGNMENT == 0);
 
 /* Most of Emacs does not assume PTRDIFF_MAX <= SIZE_MAX, and may use
    expressions like min (PTRDIFF_MAX, SIZE_MAX) to port even to

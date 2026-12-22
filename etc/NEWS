@@ -112,6 +112,14 @@ left margin is present, Emacs will now display the overlay arrow into
 this margin.  Edebug is now using this feature by explicitly setting up
 a left margin for it.
 
+---
+** Emacs built with GTK can now survive X server disconnects.
+When built against libX11 1.8.14 or newer, GTK Emacs no longer aborts
+when its connection to an X server is lost (for example, when the SSH
+connection carrying a forwarded display is dropped).  Frames on the
+lost display are deleted and the session continues.  Previously, any
+X disconnect killed the entire process in GTK-enabled builds.
+
 ** Mode Line
 
 *** Popup menus invoked from mode line select another window.
@@ -201,6 +209,42 @@ when TCP keepalive is enabled for a connection.  The support for this
 is platform-dependent, but works on at least GNU/Linux, FreeBSD,
 NetBSD, and MS Windows.  (OpenBSD does not work, but specifying the
 options does not cause any errors).
+
++++
+** New default for 'backup-by-copying-when-privileged-mismatch'.
+The default value for 'backup-by-copying-when-privileged-mismatch'
+is increased from 200 to 999 (500 on macOS).  The new value aligns
+with the range of user ids assigned by modern sysadmin tools.
+
++++
+** In 'context-menu-mode', "`" at read-only text invokes 'context-menu-open'.
+
++++
+** The 'tty-defined-color-alist' variable is obsolete.
+Emacs now initializes a colors alist for each terminal, so that
+different terminals can have different alists.
+Call 'tty-color-alist' to access a frame's alist.
+That function now normally returns nil for a graphical frame.
+Setting 'tty-defined-color-alist' no longer has any effect.
+
+If you have calls to 'tty-color-define' at the top level of your
+initialization file, move these into a function added to 'tty-setup-hook'.
+
+---
+** Emacs now queries terminal palette colors.
+Terminal emulators have a palette of eight or sixteen basic colors and
+typically users can configure which true colors the terminal emulator
+should paint to the glass for each basic color.  Until now Emacs ignored
+these settings, and assumed that the ANSI basic colors would always be
+displayed as an unconfigured Xterm displays them.  When supported by
+your terminal emulator, Emacs now queries it for its actual palette
+colors.
+
+This change fixes at least one concrete bug (bug#82128), though you may
+observe unwanted visual differences in some configurations.  This might
+be because an Emacs color theme was written assuming a constant set of
+basic colors.  Please report bugs so that themes can be updated where
+necessary.
 
 
 * Editing Changes in Emacs 32.1
@@ -445,6 +489,18 @@ and will parse dispatch reader macros as expression prefixes.  It uses a
 new function 'lisp-mode-syntax-propertize' as the value of
 'syntax-propertize-function' in Lisp mode.
 
+** SGML & HTML mode
+
+*** New option to prevent 'sgml-close-tag' from inserting optional end tags.
+When the new 'sgml-omit-optional-close-tags' customization variable is
+non-nil, 'sgml-close-tag' won't insert optional end tags such as "</p>".
+
+*** Return value of 'sgml-close-tag' now indicates whether it closed an element.
+
+*** The lists of unclosed and empty tags have been updated.
+The 'sgml-unclosed-tags' and 'sgml-empty-tags' lists now include all
+the HTML5 elements.
+
 ** Newsticker
 
 ---
@@ -497,6 +553,11 @@ Now, HTML ordered lists ("<ol>") support changing the type (e.g. to use
 letters instead of numbers), the order (ascending or descending), and
 the starting value.
 
+---
+*** 'shr-next-link' and 'shr-previous-link' now accept numeric prefix arguments.
+Similar to that of 'forward-button', the prefix argument determines how
+many links to skip forward/back.
+
 ** Dired
 
 *** The 'repeat-mode' key 'j' has been removed from 'dired-jump-repeat-map'.
@@ -524,6 +585,10 @@ output of the lines.
 +++
 *** New optional connection method "wslc".
 This connection method accesses WSL containers on MS-Windows.
+
++++
+*** New optional connection method "encapsule".
+It allows accessing system containers provided by Encapsule.
 
 +++
 *** Tramp is more strict now in expanding the tilde "~USER".
@@ -589,21 +654,78 @@ weight in the United Kingdom and Ireland.
 ---
 *** A nil value for 'speedbar-file-unshown-regexp' means "show all".
 
+*** 'speedbar-easymenu-definition-trailer' is a variable again.
+
+*** New named commands for a few keybindings.
+
+- 'speedbar-switch-back-to-previous-display-mode' bound to 'r'.
+- 'speedbar-switch-to-quick-buffer-display-mode' bound to 'b'.
+- 'speedbar-switch-to-files-display-mode' bound to 'f'.
+- 'speedbar-close' bound to 'q'.
+- 'speedbar-delete' bound to 'Q'.
+
+*** Add 'h' keybinding to 'describe-mode' in 'speedbar-mode-map'.
+
 ** Gnus
 
 +++
 *** Support for non-ASCII IMAP search queries.
 Historically, support for non-ASCII search queries relied on
-vendor-specific extensions.  The partial implementation of RFC 9755
-(Bug#81684) adds unified support for arbitrary UTF-8 characters in
-search queries.  The "UTF8=ACCEPT" extension is necessary for this
-to work.
+vendor-specific extensions.  The partial implementation of RFC 9755 adds
+unified support for arbitrary UTF-8 characters in search queries.  The
+"UTF8=ACCEPT" extension is necessary for this to work.
 
 +++
 *** New server variable 'nnimap-native-utf8'.
-If non-'nil', enables native UTF-8 support in nnimap via RFC 9755
-(Bug#81684).  The variable is configurable per server and has no effect
-if the remote IMAP server lacks the "UTF8=ACCEPT" extension.
+If non-nil, enables native UTF-8 support in nnimap via RFC 9755.  The
+variable is configurable per server and has no effect if the remote IMAP
+server lacks the "UTF8=ACCEPT" extension.
+
+** D-Bus
+
++++
+*** Support error handler in asynchronous method calls.
+The HANDLER argument of 'dbus-call-method-asynchronously' can be a cons
+cell '(HANDLER . ERROR-HANDLER)'.  ERROR-HANDLER is invoked if the
+method call returns with a D-Bus error; the error is passed as argument.
+
+** Emacs Lisp semantic analysis support
+
+*** Custom analyzers can be associated with multiple functions.
+Macros that define custom analyzer functions, such as
+'elisp-scope-define-function-analyzer' and
+'elisp-scope-define-macro-analyzer', can now take a list of symbols to
+which the defined analyzer should apply (or a single symbol, as before).
+This makes it easy to specify the same analyzer for multiple functions.
+
+*** New macro 'elisp-scope-define-function-spec'.
+This macro is a declarative alternative to
+'elisp-scope-define-function-analyzer'.  It lets you tell Emacs how to
+analyze the arguments of a function by declaring the specification of
+each argument, rather than implementing an analyzer function as you
+would with 'elisp-scope-define-function-analyzer'.
+
+*** 'byte-compile-file' ignores ".dir-locals.el"  and ".dir-locals-2.el".
+Placing a ".dir-locals.el" in the "user-lisp" directory caused
+warnings during byte compilation upon startup.  Now, the
+'byte-compile-file' function treats these files as if they had a
+'no-byte-compile' file-local variable set non-nil.  This also affects
+native-compilation, in that any ".dir-locals*" files are no longer
+natively compiled.
+
+** Tab line
+
+*** New functions to switch between tab groups.
+When the Tab line groups buffers, the user can switch between groups
+with 'tab-line-switch-to-next-group' and
+'tab-line-switch-to-prev-group'.  The default keybindings for these
+functions are:
+
+- 'tab-line-switch-to-next-group' bound to 'C-x <UP>'
+- 'tab-line-switch-to-prev-group' bound to 'C-x <DOWN>'
+
+Both functions will automatically switch to the last buffer edited in
+that group.
 
 
 * New Modes and Packages in Emacs 32.1
@@ -663,6 +785,12 @@ older '(HIGH LOW USEC PSEC)' form.
 
 * Lisp Changes in Emacs 32.1
 
++++
+** '\=' regexp operator now has a defined meaning for strings.
+When matching against a string it now matches an empty string at the
+beginning of the search, e.g., at the string position defined by the
+START argument of 'string-match'.
+
 ---
 ** The regexp engine now matches in linear time.
 In practice, matching a regexp against a string of length N /usually/
@@ -689,6 +817,12 @@ Admittedly, this is not quite true.  We know of the following exceptions:
   constant factor.  [ This is because of a conflict between two
   optimizations: one brings the constant factor down significantly,
   the other makes the matching algorithm linear-time.  ]
+
+** 'length<', 'length=', and 'length>' now have well-defined behavior on
+dotted and cyclic lists.  They now treat dotted lists as having lengths
+equal to their number of conses, and treat cyclic lists as having
+infinite length.  Formerly they were inconsistent in this area, and
+sometimes signaled errors.
 
 +++
 ** Support for canvas image objects.
@@ -734,37 +868,17 @@ Emacs 30.  It allows Lisp programs that present completion candidates
 ("completion frontends") to provide additional information which can be
 used to adjust or optimize completion candidates computation.
 
-** D-Bus
-
 +++
-*** Support error handler in asynchronous method calls.
-The HANDLER argument of 'dbus-call-method-asynchronously' can be a cons
-cell '(HANDLER . ERROR-HANDLER)'.  ERROR-HANDLER is invoked if the
-method call returns with a D-Bus error; the error is passed as argument.
-
-** Elisp Scope
-
-*** Custom analyzers can be associated with multiple functions.
-Elisp Scope macros that define custom analyzer functions, such as
-'elisp-scope-define-function-analyzer' and
-'elisp-scope-define-macro-analyzer', can now take a list of symbols to
-which the defined analyzer should apply (or a single symbol, as before).
-This makes it easy to specify the same analyzer for multiple functions.
-
-*** New macro 'elisp-scope-define-function-spec'.
-This macro in a declarative alternative to
-'elisp-scope-define-function-analyzer'.  It lets you tell Elisp Scope
-how to analyze the arguments of a function by declaring the
-specification of each argument, rather than implementing an analyzer
-function as you would with 'elisp-scope-define-function-analyzer'.
-
-*** 'byte-compile-file' ignores ".dir-locals.el"  and ".dir-locals-2.el".
-Placing a ".dir-locals.el" in the "user-lisp" directory caused
-warnings during byte compilation upon startup.  Now, the
-'byte-compile-file' function treats these files as if they had a
-'no-byte-compile' file-local variable set non-nil.  This also affects
-native-compilation, in that any ".dir-locals*" files are no longer
-natively compiled.
+** New variable 'column-ignore-props' controls counting columns.
+If this variable is non-nil, primitives and functions that count
+columns, like 'current-column' and 'move-to-column', ignore display
+tables, display properties, and invisible properties.  Thus, each
+character of buffer text is counted for its usual display width,
+invisible text is included in the column count, and images are counted
+as the width of the underlying buffer text.  This variable is nil by
+default, and is intended to be let-bound non-nil by commands and
+features that indent text by adding and/or removing whitespace
+characters to or from buffer text.
 
 +++
 ** New variable 'display-buffer-default-alist'.
@@ -803,6 +917,10 @@ result in the locale-specific collation order one might see in Dired.
 These functions convert between numbers and their Roman numeral forms.
 They were previously part of 'rst-mode' (as 'rst-arabic-to-roman' and
 'rst-roman-to-arabic'), but are now available as autoloaded functions.
+
+** The macro 'with-delayed-message' now supports temporary messages.
+If desired, it can restore the previous message after its body finishes.
+This is useful to avoid delayed messages sticking around.
 
 
 * Changes in Emacs 32.1 on Non-Free Operating Systems

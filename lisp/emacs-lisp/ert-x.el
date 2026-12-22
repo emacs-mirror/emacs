@@ -332,7 +332,7 @@ See also `ert-with-temp-directory'."
           (suffix (or suffix ert-temp-file-suffix
                       (ert--with-temp-file-generate-suffix
                        (or (macroexp-file-name) buffer-file-name)))))
-      `(let* ((coding-system-for-write ,(or coding coding-system-for-write))
+      `(let* ((coding-system-for-write ,(or coding `',coding-system-for-write))
               (,temp-file (,(if directory 'file-name-as-directory 'identity)
                            (make-temp-file ,prefix ,directory ,suffix ,text)))
               (,name ,(if directory

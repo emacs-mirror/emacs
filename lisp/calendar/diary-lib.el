@@ -2306,14 +2306,14 @@ return a font-lock pattern matching array of MONTHS and marking SYMBOL."
    (list
     (cons
      (format "^%s.*$" (regexp-quote diary-include-string))
-     'font-lock-keyword-face)
+     ''font-lock-keyword-face)
     (cons
      (format "^%s?\\(%s\\)" (regexp-quote diary-nonmarking-symbol)
              (regexp-quote diary-sexp-entry-symbol))
-     '(1 font-lock-constant-face))
+     '(1 'font-lock-constant-face))
     (cons
      (format "^%s" (regexp-quote diary-nonmarking-symbol))
-     'font-lock-constant-face)
+     ''font-lock-constant-face)
     (cons
      (format "^%s?%s" (regexp-quote diary-nonmarking-symbol)
              (regexp-opt (mapcar #'regexp-quote
@@ -2322,8 +2322,8 @@ return a font-lock pattern matching array of MONTHS and marking SYMBOL."
                                        diary-bahai-entry-symbol
                                        diary-chinese-entry-symbol))
                          t))
-     '(1 font-lock-constant-face))
-    '(diary-font-lock-sexps . font-lock-keyword-face)
+     '(1 'font-lock-constant-face))
+    '(diary-font-lock-sexps . 'font-lock-keyword-face)
     ;; Don't need to worry about space around "-" because the first
     ;; match takes care of that.  It does mean the "-" itself may or
     ;; may not be fontified though.
@@ -2393,10 +2393,10 @@ This depends on the calendar date style."
 
 (defvar diary-fancy-font-lock-keywords
   `(("^.*\\([aA]nniversary\\|[bB]irthday\\).*$" . 'diary-anniversary)
-    ("^.*Yahrzeit.*$" . font-lock-constant-face)
-    ("^\\(Erev \\)?Rosh Hodesh.*" . font-lock-function-name-face)
-    ("^Day.*omer.*$" . font-lock-builtin-face)
-    ("^Parashat.*$" . font-lock-comment-face)
+    ("^.*Yahrzeit.*$" . 'font-lock-constant-face)
+    ("^\\(Erev \\)?Rosh Hodesh.*" . 'font-lock-function-name-face)
+    ("^Day.*omer.*$" . 'font-lock-builtin-face)
+    ("^Parashat.*$" . 'font-lock-comment-face)
     (,(format "\\(^\\|\\s-\\)%s\\(-%s\\)?" diary-time-regexp
               diary-time-regexp)
      . 'diary-time))

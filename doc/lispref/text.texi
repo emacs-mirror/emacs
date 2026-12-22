@@ -2404,28 +2404,53 @@ utility program.
 
   The column functions convert between a character position (counting
 characters from the beginning of the buffer) and a column position
-(counting screen characters from the beginning of a line).
+(counting horizontal screen positions from the beginning of a line).
 
-  These functions count each character according to the number of
-columns it occupies on the screen.  This means control characters count
-as occupying 2 or 4 columns, depending upon the value of
-@code{ctl-arrow}, and tabs count as occupying a number of columns that
+  These functions count each character, image, and stretch of white
+space according to the number of columns it occupies on the screen.
+This means characters count according to their display width, control
+characters count as occupying 2 or 4 columns, depending upon the value
+of @code{ctl-arrow}, tabs count as occupying a number of columns that
 depends on the value of @code{tab-width} and on the column where the tab
-begins.  @xref{Usual Display}.
+begins (@pxref{Usual Display}), and composed sequences of characters and
+Emoji sequences count according to the width of the glyphs shown to
+display them.  By default, the display width of character is according
+to display tables, if any, which affect its display (@pxref{Display
+Tables}), images and stretches of whitespace count according to their
+width on display (@pxref{Other Display Specs}), and characters which
+have the @code{invisible} text property, and therefore are not shown on
+display, are not counted at all, unless @code{buffer-invisibility-spec}
+specifies that invisible text should be displayed as ellipsis
+(@pxref{Invisible Text}).
+
+@defvar column-ignore-props
+If this variable is non-@code{nil}, counting columns ignores display
+tables, display properties, and invisible properties.  Thus, characters
+of buffer text are counted for their display width regardless of whether
+they are visible on the screen and whether the display table in effect
+or the @code{display} properties change how they are shown, and images
+are counted as if the underlying buffer text was shown instead of each
+image.  This variable intended to be bound non-@code{nil} when columns
+are counted for the purposes of indenting text, because text indentation
+usually disregards whether and how the text is shown.
+@end defvar
 
   Column number computations ignore the width of the window and the
 amount of horizontal scrolling.  Consequently, a column value can be
-arbitrarily high.  The first (or leftmost) column is numbered 0.  They
-also ignore overlays and text properties, aside from invisibility.
-Invisible text is considered as having zero width, unless
-@code{buffer-invisibility-spec} specifies that invisible text should
-be displayed as ellipsis (@pxref{Invisible Text}).
+arbitrarily high, larger than the window width.  The first column is
+numbered 0; this is usually the leftmost column, but when bidirectional
+text is reordered for display (@pxref{Bidirectional Display}), the
+leftmost column on the screen might not be column 0, because columns are
+counted in logical order, not in visual order.  Also, in right-to-left
+paragraphs, column 0 is the rightmost one, at the right edge of the
+window.
 
 @defun current-column
 This function returns the horizontal position of point, measured in
-columns, counting from 0 at the left margin.  The column position is the
-sum of the widths of all the displayed representations of the characters
-between the start of the current line and point.
+columns, counting from 0 at the beginning of the current physical line.
+The column position is the sum of the widths of all the displayed
+representations of the characters between the start of the current line
+and point.
 @end defun
 
 @deffn Command move-to-column column &optional force
@@ -2980,12 +3005,16 @@ sentence or the first @samp{o} in @samp{foo}---if the same character
 occurs in two different places, the two occurrences in general have
 different properties.
 
-  Each property has a name and a value.  Both of these can be any Lisp
-object, but the name is normally a symbol.  Typically each property
-name symbol is used for a particular purpose; for instance, the text
-property @code{face} specifies the faces for displaying the character
-(@pxref{Special Properties}).  The usual way to access the property
-list is to specify a name and ask what value corresponds to it.
+  Each property has a @dfn{name}, which identifies it@footnote{
+We call it a ``name'', but it is actually the identifier of the
+property, since ``name'' in many cases implies a string or a symbol.},
+and a value.
+Both of these can be any Lisp object, but the name is normally a symbol.
+Typically each symbol that identifies a property is used for a
+particular purpose; for instance, the text property @code{face}
+specifies the typefaces for displaying the character (@pxref{Special
+Properties}).  The usual way to access the property list is to specify a
+name and ask what value corresponds to it.
 
   If a character has a @code{category} property, we call it the
 @dfn{property category} of the character.  It should be a symbol.  The
@@ -3184,6 +3213,18 @@ properties of a range of text:
 (add-text-properties @var{start} @var{end}
                      '(comment t face highlight))
 @end example
+
+And here's an example of using something other than a symbol to ``name''
+a property:
+
+@example
+(setq my-prop '(a . b))
+(add-text-properties @var{start} @var{end}
+                     '(my-cons 42 face highlight))
+@end example
+
+@noindent
+This is used rather rarely.
 @end defun
 
 @defun remove-text-properties start end props &optional object
@@ -3329,22 +3370,23 @@ argument to these functions, especially the ones that search for a
 single property---otherwise, they may spend a long time scanning to the
 end of the buffer, if the property you are interested in does not change.
 
-  These functions do not move point; instead, they return a position (or
-@code{nil}).  Remember that a position is always between two characters;
-the position returned by these functions is between two characters with
-different properties.
+  These functions do not scan text characters, they scan text properties
+and overlays, so they do not move point; instead, they return a position
+(or @code{nil}).  Remember that a position is always between two
+characters; the position returned by these functions is between two
+characters with different properties.
 
 @defun next-property-change pos &optional object limit
-The function scans the text forward from position @var{pos} in the
-string or buffer @var{object} until it finds a change in some text
-property, then returns the position of the change.  In other words, it
-returns the position of the first character beyond @var{pos} whose
-properties are not identical to those of the character just after
+The function scans the text properties in the string or buffer
+@var{object} at or after position @var{pos} until it finds a change in
+some text property, then returns the position of the change.  In other
+words, it returns the position of the first character beyond @var{pos}
+whose properties are not identical to those of the character just after
 @var{pos}.
 
-If @var{limit} is non-@code{nil}, then the scan ends at position
-@var{limit}.  If there is no property change before that point, this
-function returns @var{limit}.
+If @var{limit} is non-@code{nil}, then the function doesn't examine text
+properties at or after position @var{limit}.  If there is no property
+change before that point, this function returns @var{limit}.
 
 The value is @code{nil} if the properties remain unchanged all the way
 to the end of @var{object} and @var{limit} is @code{nil}.  If the value
@@ -3366,23 +3408,24 @@ which all properties are constant:
 @end defun
 
 @defun previous-property-change pos &optional object limit
-This is like @code{next-property-change}, but scans back from @var{pos}
-instead of forward.  If the value is non-@code{nil}, it is a position
-less than or equal to @var{pos}; it equals @var{pos} only if @var{limit}
-equals @var{pos}.
+This is like @code{next-property-change}, but it examines text
+properties at or before @var{pos} instead of after it.  If the value is
+non-@code{nil}, it is a position less than or equal to @var{pos}; it
+equals @var{pos} only if @var{limit} equals @var{pos}.
 @end defun
 
 @defun next-single-property-change pos prop &optional object limit
-The function scans text for a change in the @var{prop} property, then
-returns the position of the change.  The scan goes forward from
+The function looks for a change in the @var{prop} property, then returns
+the position of the change.  It examines text properties at or after
 position @var{pos} in the string or buffer @var{object}.  In other
-words, this function returns the position of the first character
-beyond @var{pos} whose @var{prop} property differs from that of the
-character just after @var{pos}.
+words, this function returns the position of the first character beyond
+@var{pos} whose @var{prop} property differs from that of the character
+just after @var{pos}.
 
-If @var{limit} is non-@code{nil}, then the scan ends at position
-@var{limit}.  If there is no property change before that point,
-@code{next-single-property-change} returns @var{limit}.
+If @var{limit} is non-@code{nil}, then the function doesn't examine
+changes in @var{prop} property before position @var{limit}.  If there is
+no property change before that point, @code{next-single-property-change}
+returns @var{limit}.
 
 The value is @code{nil} if the property remains unchanged all the way to
 the end of @var{object} and @var{limit} is @code{nil}.  If the value is
@@ -3391,10 +3434,10 @@ equals @var{pos} only if @var{limit} equals @var{pos}.
 @end defun
 
 @defun previous-single-property-change pos prop &optional object limit
-This is like @code{next-single-property-change}, but scans back from
-@var{pos} instead of forward.  If the value is non-@code{nil}, it is a
-position less than or equal to @var{pos}; it equals @var{pos} only if
-@var{limit} equals @var{pos}.
+This is like @code{next-single-property-change}, but examines changes
+in @var{prop} property at or before @var{pos} instead of after.  If the
+value is non-@code{nil}, it is a position less than or equal to
+@var{pos}; it equals @var{pos} only if @var{limit} equals @var{pos}.
 @end defun
 
 @defun next-char-property-change pos &optional limit
@@ -3409,9 +3452,9 @@ the next address at which either kind of property changes.
 @end defun
 
 @defun previous-char-property-change pos &optional limit
-This is like @code{next-char-property-change}, but scans back from
-@var{pos} instead of forward, and returns the minimum buffer
-position if no change is found.
+This is like @code{next-char-property-change}, but it examines overlay
+and text properties at or before @var{pos} instead of after it, and
+returns the minimum buffer position if no change is found.
 @end defun
 
 @defun next-single-char-property-change pos prop &optional object limit
@@ -3425,9 +3468,10 @@ text-properties are considered.
 @end defun
 
 @defun previous-single-char-property-change pos prop &optional object limit
-This is like @code{next-single-char-property-change}, but scans back
-from @var{pos} instead of forward, and returns the minimum valid
-position in @var{object} if no change is found.
+This is like @code{next-single-char-property-change}, but examines
+overlay and text properties at or before @var{pos} instead of after it,
+and returns the minimum valid position in @var{object} if no change is
+found.
 @end defun
 
 @defun text-property-any start end prop value &optional object
@@ -3452,15 +3496,16 @@ buffer to scan.  Positions are relative to @var{object}.  The default
 for @var{object} is the current buffer.
 @end defun
 
+  The following two functions are different from the ones described
+above, in that they are modeled after @code{search-forward}
+(@pxref{String Search}) and friends: they do move point, but they also
+return a structure that describes the match instead of returning it in
+@code{match-beginning} and friends.
+
 @defun text-property-search-forward prop &optional value predicate not-current
 Search for the next region of text whose property @var{prop} is a
 match for @var{value} (which defaults to @code{nil}), according to
 @var{predicate}.
-
-This function is modeled after @code{search-forward} (@pxref{String
-Search}) and friends, in that it moves point, but it also returns a
-structure that describes the match instead of returning it in
-@code{match-beginning} and friends.
 
 If the text property whose value is a match can't be found, the
 function returns @code{nil}.  If it's found, point is placed at the

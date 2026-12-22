@@ -1631,17 +1631,14 @@ please check its value")
 
   (normal-erase-is-backspace-setup-frame)
 
-  ;; Register default TTY colors for the case the terminal hasn't a
-  ;; terminal init file.  We do this regardless of whether the terminal
-  ;; supports colors or not and regardless the current display type,
-  ;; since users can connect to color-capable terminals and also
-  ;; switch color support on or off in mid-session by setting the
-  ;; tty-color-mode frame parameter.
+  ;; Register default TTY colors for the initial terminal frame in case
+  ;; the terminal hasn't a terminal init file.
   ;; Exception: the `pc' ``window system'' has only 16 fixed colors,
   ;; and they are already set at this point by a suitable method of
   ;; window-system-initialization.
   (or (eq initial-window-system 'pc)
-      (tty-register-default-colors))
+      (null terminal-frame)
+      (tty-register-default-colors terminal-frame))
 
   (let ((old-scalable-fonts-allowed scalable-fonts-allowed)
 	(old-face-ignored-fonts face-ignored-fonts))
@@ -1722,9 +1719,12 @@ please check its value")
 
   ;; If *scratch* exists and init file didn't change its mode, initialize it.
   (if (get-buffer "*scratch*")
+      ;; The *scratch* buffer is created very early (it's the current-buffer
+      ;; in which to run our code at startup), but we set its major mode
+      ;; late so that it obeys users' customizations.
       (with-current-buffer "*scratch*"
 	(if (eq major-mode 'fundamental-mode)
-	    (funcall initial-major-mode))))
+	    (scratch-buffer--set-mode))))
 
   ;; Load library for our terminal type.
   ;; User init file can set term-file-prefix to nil to prevent this.

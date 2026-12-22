@@ -138,28 +138,28 @@ This is used during Tempo template completion."
   (list
    ;; OBJECT-TYPE, TRAP-TYPE, and OBJECT-IDENTIFIER macros
    '("^[ \t]*\\([a-z][-a-zA-Z0-9]+\\)[ \t]+\\(\\(MODULE-\\(COMPLIANCE\\|IDENTITY\\)\\|OBJECT-\\(COMPLIANCE\\|GROUP\\|IDENTITY\\|TYPE\\)\\|TRAP-\\(GROUP\\|TYPE\\)\\)\\|\\(OBJECT\\)[ \t]+\\(IDENTIFIER\\)[ \t]*::=\\)"
-     (1 font-lock-variable-name-face) (3 font-lock-keyword-face nil t)
-     (7 font-lock-keyword-face nil t) (8 font-lock-keyword-face nil t))
+     (1 'font-lock-variable-name-face) (3 'font-lock-keyword-face nil t)
+     (7 'font-lock-keyword-face nil t) (8 'font-lock-keyword-face nil t))
 
    ;; DEFINITIONS clause
    '("^[ \t]*\\([A-Z][-a-zA-Z0-9]+\\)[ \t]+\\(DEFINITIONS\\)[ \t]*::="
-     (1 font-lock-function-name-face) (2 font-lock-keyword-face))
+     (1 'font-lock-function-name-face) (2 'font-lock-keyword-face))
    )
   "Basic SNMP MIB mode expression highlighting.")
 
 (defvar snmp-font-lock-keywords-2
   (append
    '(("ACCESS\\|BEGIN\\|DE\\(FVAL\\|SCRIPTION\\)\\|END\\|FROM\\|I\\(MPORTS\\|NDEX\\)\\|S\\(TATUS\\|YNTAX\\)"
-      (0 font-lock-keyword-face)))
+      (0 'font-lock-keyword-face)))
    snmp-font-lock-keywords-1)
   "Medium SNMP MIB mode expression highlighting.")
 
 (defvar snmp-font-lock-keywords-3
   (append
    '(("\\([^\n]+\\)[ \t]+::=[ \t]+\\(SEQUENCE\\)[ \t]+{"
-      (1 font-lock-constant-face) (2 font-lock-keyword-face))
+      (1 'font-lock-constant-face) (2 'font-lock-keyword-face))
      ("::=[ \t]*{[ \t]*\\([a-z0-9].*[ \t]+\\)?\\([0-9]+\\)[ \t]*}"
-      (1 font-lock-constant-face nil t) (2 font-lock-variable-name-face)))
+      (1 'font-lock-constant-face nil t) (2 'font-lock-variable-name-face)))
    snmp-font-lock-keywords-2)
   "Gaudy SNMP MIB mode expression highlighting.")
 
