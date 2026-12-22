@@ -1873,6 +1873,8 @@ Eric Eide: changed gnus-xmas.el
 
 Eric Frederickson: changed eshell.texi
 
+Eric Gillespie: changed man.el
+
 Eric Hanchrow: changed erc.el vc-git.el TUTORIAL.es abbrev.el
   autorevert.el cperl-mode.el dired.el emacsclient.c env.el frames.texi
   ibuf-ext.el ispell.el ldap.el make-dist opascal.el progmodes/python.el
@@ -4662,7 +4664,7 @@ Naofumi Yasufuku: changed auth-source-pass.el search.c tramp-sh.el
 Naohiro Aota: changed fontset.c ftfont.c gnus-art.el mm-view.el tls.el
   xftfont.c
 
-Naoya Yamashita: changed gv-tests.el gv.el use-package-core.el
+Naoya Yamashita: changed gv.el gv-tests.el use-package-core.el
 
 Narendra Joshi: changed repeat.el vcursor.el
 
@@ -5300,14 +5302,12 @@ and changed modus-themes.org eww.el vc-dir.el TUTORIAL.el_GR log-view.el
   ibuffer.el language/greek.el log-edit.el minibuffer.el package.el
   perl-mode.el shortdoc.el shr.el vc-cvs.el and 5 other files
 
-Przemsyław Kryger: wrote package-vc-tests.el
-
 Przemysław Alexander Kamiński: changed buffer-tests.el buffer.c buffer.h
   dispextern.h display.texi frame.c frame.h nsterm.m picture.el simple.el
   subr-tests.el subr.el window.c window.el window.h xdisp.c
 
-Przemysław Kryger: changed package-vc-tests.el package-vc.el package.el
-  vc-git-tests.el vc-tests.el
+Przemysław Kryger: wrote package-vc-tests.el
+and changed package-vc.el package.el vc-git-tests.el vc-tests.el
 
 Przemysław Wojnowski: wrote obarray-tests.el sgml-mode-tests.el
 and changed abbrev-tests.el abbrev.el cl-lib-tests.el loadup.el
@@ -5798,9 +5798,9 @@ Sean Whitton: wrote em-elecslash.el em-extpipe-tests.el em-extpipe.el
 and co-wrote vc-tests-helpers.el vc-tests.el
 and changed vc.el vc-git.el vc-dispatcher.el vc-hg.el vc-dir.el
   vc-hooks.el diff-mode.el vc1-xtra.texi log-view.el maintaining.texi
-  subr.el project.el log-edit.el configure.ac files.texi server.el
-  cond-star.el simple.el window.el dired-aux.el keyboard.c
-  and 349 other files
+  subr.el project.el configure.ac log-edit.el cond-star.el files.texi
+  server.el simple.el window.el AndroidManifest.xml.in README
+  and 353 other files
 
 Sebastian Fieber: changed gnus-art.el mm-decode.el mm-view.el
 
@@ -7022,8 +7022,8 @@ Yves Baumes: changed package.el
 Zachary Kanfer: changed org.el cus-edit.el files.el files.texi keyboard.c
   newcomment.el simple.el
 
-Zach Shaftel: changed bytecomp-tests.el bytecomp.el gv.el print.c
-  profiler-tests.el profiler.c
+Zach Shaftel: changed bytecomp-tests.el bytecomp.el gv.el objects.texi
+  print.c profiler-tests.el profiler.c treesit-tests.el treesit.c
 
 Zajcev Evgeny: changed display.texi image.c battery.el buffer.c
   dispextern.h fileio.c lread.c svg.el window.el xdisp.c

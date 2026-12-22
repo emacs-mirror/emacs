@@ -1,6 +1,146 @@
-2026-12-05  Sean Whitton  <spwhitton@spwhitton.name>
+2027-01-02  Sean Whitton  <spwhitton@spwhitton.name>
 
 	* Version 31.2 released.
+
+2026-12-22  Sean Whitton  <spwhitton@spwhitton.name>
+
+	SES: Reject non-standard cell names in untrusted files
+
+	* lisp/ses.el (ses--simple-cell-name-p): New function, factored
+	out.
+	(ses--cell, ses-create-cell-variable): Reject non-standard cell
+	names in untrusted files (CVE-2026-155801).
+	* test/lisp/ses-tests.el (ses-tests-lowlevel-renamed-cell):
+	Adapt test.
+
+2026-12-22  Dmitry Gutov  <dmitry@gutov.dev>
+
+	etags-regen.el: Quote the list entries before concatenating
+
+	* lisp/progmodes/etags-regen.el (etags-regen--append-tags):
+	Shell-quote the file names passed to mapconcat (CVE-2026-155802).
+
+2026-12-22  Zach Shaftel  <zach@shaf.tel>
+
+	Fix 'treesit-query-capture' positions on non-current buffers
+
+	* src/treesit.c (Ftreesit_query_capture): Make the parser's
+	buffer current before calling CHAR_TO_BYTE.  (Bug#82498)
+
+	* test/src/treesit-tests.el (treesit-query-marker-position): Add
+	a test case.
+
+2026-12-19  Rahul Martim Juliato  <rahul.juliato@gmail.com>
+
+	markdown-ts-mode: Fill list item paragraphs apart (bug#82470)
+
+	* lisp/textmodes/markdown-ts-mode.el
+	(markdown-ts--list-item-paragraph): New function, extracted from...
+	(markdown-ts--fill-list-item): ...here.  Use it.
+	(markdown-ts--fill-forward-paragraph): Move over the list item's
+	paragraph at point, not the whole item.
+
+2026-12-19  Yuan Fu  <casouri@gmail.com>
+
+	Don't run syntax propertize during tree-sitter query
+
+	* src/treesit.c: (treesit-predicate_match): Bind
+	'parse-sexp-lookup-properties' to nil temporarily.
+	(syms_of_treesit): New symbol for 'parse-sexp-lookup-properties'.
+	Do not merge to master.  (Bug#81730)
+
+2026-12-18  Paul Eggert  <eggert@cs.ucla.edu>
+
+	Update addr2line advice in manual’s Trouble section
+
+	The old advice was for glibc 2.4 and earlier, which was
+	quite some time ago.  Update things for current glibc,
+	and for position-independent executables.
+
+	(cherry picked from commit 596c074e936e0addb99ab6ad8fca77ab2c129608)
+
+2026-12-18  Sean Whitton  <spwhitton@spwhitton.name>
+
+	* lisp/emacs-lisp/cond-star.el: Bump version to 1.1 (bug#82471).
+
+2026-12-12  Sean Whitton  <spwhitton@spwhitton.name>
+
+	vhdl-mode: Prompt before `load-file' on untrusted content
+
+	* lisp/files.el (file-trusted-content-p):
+	* lisp/progmodes/vhdl-mode.el (vhdl--prompt-and-load): New
+	functions.
+	(vhdl-import-project, vhdl-load-cache): Call
+	vhdl--prompt-and-load instead of load-file (CVE-2026-149590).
+
+2026-12-08  Naoya Yamashita  <conao3@gmail.com>
+
+	Fix plist-get gv-expander return value and gv-ref
+
+	* lisp/emacs-lisp/gv.el (plist-get): Bind the assigned value
+	once and return it when inserting a new property, instead of
+	returning the updated plist.  Also update the internal `p' cell
+	on insertion, like `alist-get', so repeated writes and
+	`gv-deref' through `gv-ref' work on initially missing keys.
+	(Bug#82398)
+
+2026-12-08  Sean Whitton  <spwhitton@spwhitton.name>
+
+	Fix typo of mm-view-pkcs7-verify
+
+	* lisp/gnus/mm-decode.el (mm-verify-function-alist): Fix typo
+	'mml-view-pkcs7-verify' (bug#82403).
+
+2026-12-07  suha  <aintbck@tutamail.com>  (tiny change)
+
+	Guard gnutls-bye against non-TLS processes
+
+	Fgnutls_bye passed XPROCESS (proc)->gnutls_state directly to
+	gnutls_bye without checking that the process had an active
+	GnuTLS session, causing a NULL pointer dereference when called
+	on a non-TLS process.
+
+	* src/gnutls.c (Fgnutls_bye): Return GNUTLS_E_INVALID_SESSION if
+	gnutls_state is NULL or gnutls_p is false (bug#82394).
+	* test/lisp/net/gnutls-tests.el
+	(gnutls-tests-bye-invalid-session): New test.
+
+2026-12-05  Paul Eggert  <eggert@cs.ucla.edu>
+
+	Fix FreeBSD 15 AF_UNIX domain socket “overflow”
+
+	Problem reported by Älven (Bug#82383).
+	* src/process.c (server_accept_connection, init_process_emacs):
+	Use DECLARE_POINTER_ALIAS to pacify both Clang, which on FreeBSD
+	can use __builtin_object_size (name, 1) and so is too strict
+	about object sizes when fortifying, and GCC, which might
+	overoptimize as allowed by C23 if -fstrict-aliasing is used.
+
+2026-12-03  Zach Shaftel  <zach@shaf.tel>
+
+	Document additional read syntax in the manual
+
+	* doc/lispref/objects.texi (Special Read Syntax): Clarify
+	wording and describe record, bool-vector, closure, #Nr and #_
+	read syntax (bug#82276).
+
+2026-12-03  Eric Gillespie  <epg@pretzelnet.org>  (tiny change)
+
+	Man-default-man-entry: Fix handling of empty strings
+
+	* lisp/man.el (Man-default-man-entry): Fix handling of empty
+	strings (bug#82376).
+
+2026-11-28  Sean Whitton  <spwhitton@spwhitton.name>
+
+	Bump Emacs version to 31.2
+
+	* README:
+	* configure.ac:
+	* exec/configure.ac:
+	* java/AndroidManifest.xml.in (Version-code):
+	* msdos/sed2v2.inp:
+	* nt/README.W32: Bump Emacs version to 31.2.
 
 2026-11-28  Eli Zaretskii  <eliz@gnu.org>
 
@@ -69356,7 +69496,7 @@
 
 This file records repository revisions from
 commit 1cda0967b4d3c815fc610794ad6a8fc2b913a3c5 (exclusive) to
-commit a16836cdec656f951f63fa9d0d8154226233fe8a (inclusive).
+commit f1fee8291127b090046e3c2f3b442ecd15334ae8 (inclusive).
 See ChangeLog.4 for earlier changes.
 
 ;; Local Variables:
