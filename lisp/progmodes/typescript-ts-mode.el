@@ -137,13 +137,11 @@ For changes to this variable to take effect, restart the major mode."
   "Indent rules helper, to handle different releases of tree-sitter-tsx.
 Check if a node type is available, then return the right indent rules."
   ;; handle https://github.com/tree-sitter/tree-sitter-typescript/commit/b893426b82492e59388a326b824a346d829487e8
-  (condition-case nil
-      (progn (treesit-query-capture 'tsx '((jsx_fragment) @capture))
-             `(((match "<" "jsx_fragment") parent 0)
-               ((parent-is "jsx_fragment") parent typescript-ts-indent-offset)))
-    (treesit-query-error
-     `(((match "<" "jsx_text") parent 0)
-       ((parent-is "jsx_text") parent-bol typescript-ts-indent-offset)))))
+  (if (treesit-query-valid-p 'tsx '((jsx_fragment) @capture))
+      `(((match "<" "jsx_fragment") parent 0)
+        ((parent-is "jsx_fragment") parent typescript-ts-indent-offset))
+    `(((match "<" "jsx_text") parent 0)
+      ((parent-is "jsx_text") parent-bol typescript-ts-indent-offset))))
 
 (defun typescript-ts-mode--anchor-decl (_n parent &rest _)
   "Return the position after the declaration keyword before PARENT.
@@ -316,13 +314,11 @@ Argument LANGUAGE is either `typescript' or `tsx'."
 LANGUAGE can be `typescript' or `tsx'.  Starting from version 0.20.4 of the
 typescript/tsx grammar, `function' becomes `function_expression'."
   (typescript-ts-mode--check-dialect language)
-  (condition-case nil
-      (progn (treesit-query-capture language '((function_expression) @cap))
-             ;; New version of the grammar
-             'function_expression)
-    (treesit-query-error
+  (if (treesit-query-valid-p language '((function_expression) @cap))
+      ;; New version of the grammar
+      'function_expression
     ;; Old version of the grammar
-    'function)))
+    'function))
 
 (defun typescript-ts-mode--font-lock-settings (language)
   "Tree-sitter font-lock settings.

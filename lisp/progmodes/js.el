@@ -3424,33 +3424,29 @@ This function is intended for use in `after-change-functions'."
   "Font lock helper, to handle different releases of tree-sitter-javascript.
 Check if a node type is available, then return the right font lock rules
 for \"definition\" feature."
-  (condition-case nil
-      (progn (treesit-query-capture 'javascript '((function_expression) @cap))
-             ;; Starting from version 0.20.2 of the grammar.
-             '((function_expression
-                name: (identifier) @font-lock-function-name-face)
-               (variable_declarator
-                name: (identifier) @font-lock-function-name-face
-                value: [(function_expression) (arrow_function)])))
-    (error
-     ;; An older version of the grammar.
-     '((function
-        name: (identifier) @font-lock-function-name-face)
-       (variable_declarator
-        name: (identifier) @font-lock-function-name-face
-        value: [(function) (arrow_function)])))))
+  (if (treesit-query-valid-p 'javascript '((function_expression) @cap))
+      ;; Starting from version 0.20.2 of the grammar.
+      '((function_expression
+         name: (identifier) @font-lock-function-name-face)
+        (variable_declarator
+         name: (identifier) @font-lock-function-name-face
+         value: [(function_expression) (arrow_function)]))
+    ;; An older version of the grammar.
+    '((function
+       name: (identifier) @font-lock-function-name-face)
+      (variable_declarator
+       name: (identifier) @font-lock-function-name-face
+       value: [(function) (arrow_function)]))))
 
 (defun js-jsx--treesit-indent-compatibility-bb1f97b ()
   "Indent rules helper, to handle different releases of tree-sitter-javascript.
 Check if a node type is available, then return the right indent rules."
   ;; handle commit bb1f97b
-  (condition-case nil
-      (progn (treesit-query-capture 'javascript '((jsx_fragment) @capture))
-             `(((match "<" "jsx_fragment") parent 0)
-               ((parent-is "jsx_fragment") parent js-indent-level)))
-    (error
-     `(((match "<" "jsx_text") parent 0)
-       ((parent-is "jsx_text") parent-bol js-indent-level)))))
+  (if (treesit-query-valid-p 'javascript '((jsx_fragment) @capture))
+      `(((match "<" "jsx_fragment") parent 0)
+        ((parent-is "jsx_fragment") parent js-indent-level))
+    `(((match "<" "jsx_text") parent 0)
+      ((parent-is "jsx_text") parent-bol js-indent-level))))
 
 (defun js--treesit-switch-body-helper (_node parent _bol &rest _args)
   "Anchor helper for the switch body..
