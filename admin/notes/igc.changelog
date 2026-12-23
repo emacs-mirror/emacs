@@ -45,7 +45,6 @@
 	* src/xdisp.c (pop_it) [HAVE_MPS]: Make sure we have up-to-date
 	collectable objects in bidi_it.
 	(display_echo_area) [HAVE_MPS]: Don't inhibit GC.
-	(unwind_format_mode_line): Unchain markers.
 	(decode_mode_spec): Don't inhibit GC.
 	(append_glyph, append_composite_glyph, produce_image_glyph)
 	(produce_xwidget_glyph, append_stretch_glyph)
