@@ -46,6 +46,10 @@
     (ert-font-lock-test-file (ert-resource-file "font-lock-no-parent.rs")
                              'rust-ts-mode)))
 
+(ert-deftest rust-ts-mode-test-filling ()
+  (skip-unless (treesit-ready-p 'rust))
+  (ert-test-erts-file (ert-resource-file "filling.erts")))
+
 (provide 'rust-ts-mode-tests)
 
 ;;; rust-ts-mode-tests.el ends here

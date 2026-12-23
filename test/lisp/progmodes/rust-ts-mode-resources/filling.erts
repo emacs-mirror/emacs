@@ -1,0 +1,21 @@
+Code:
+  (lambda ()
+    (rust-ts-mode)
+    (setq-local indent-tabs-mode nil)
+    (fill-paragraph)
+    (forward-line 3)
+    (fill-paragraph))
+
+Name: Doc-comment filling
+
+=-=
+//! woooomy woooomy woooomy woooomy woooomy woooomy woooomy woooomy woooomy
+//!
+//! woooomy woooomy woooomy woooomy woooomy woooomy woooomy woooomy woooomy
+=-=
+//! woooomy woooomy woooomy woooomy woooomy woooomy woooomy woooomy
+//! woooomy
+//!
+//! woooomy woooomy woooomy woooomy woooomy woooomy woooomy woooomy
+//! woooomy
+=-=-=

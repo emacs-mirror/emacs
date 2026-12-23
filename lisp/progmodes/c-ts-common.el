@@ -321,7 +321,8 @@ Set up:
                   eos))
   (setq-local paragraph-start
               (rx (or (seq (* (syntax whitespace))
-                           (group (or (seq "/" (+ "/")) (* "*")))
+                           ;; Support //! style comments in Rust.
+                           (group (or (seq "/" (+ "/") (* "!")) (* "*")))
                            (* (syntax whitespace))
                            ;; Add this eol so that in
                            ;; `fill-context-prefix', `paragraph-start'
