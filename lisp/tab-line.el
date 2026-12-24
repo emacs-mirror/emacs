@@ -857,7 +857,7 @@ the selected tab visible."
   :group 'tab-line
   :version "27.1")
 
-(defvar tab-line-auto-hscroll-buffer (generate-new-buffer " *tab-line-hscroll*"))
+(defvar tab-line-auto-hscroll-buffer nil)
 
 (defun tab-line--get-tab-property (prop string)
   (or (get-pos-property 1 prop string) ;; for most cases of 1-char separator
@@ -866,6 +866,9 @@ the selected tab visible."
         (and pos (get-pos-property pos prop string)))))
 
 (defun tab-line-auto-hscroll (strings hscroll)
+  (unless (buffer-live-p tab-line-auto-hscroll-buffer)
+    (setq tab-line-auto-hscroll-buffer
+          (generate-new-buffer " *tab-line-hscroll*" t)))
   (with-current-buffer tab-line-auto-hscroll-buffer
     (let ((truncate-partial-width-windows nil)
           (inhibit-modification-hooks t)
