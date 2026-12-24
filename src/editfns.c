@@ -133,17 +133,18 @@ init_editfns (void)
   else if (NILP (Vuser_full_name))
     Vuser_full_name = build_string ("unknown");
 
-#if defined HAVE_SYS_UTSNAME_H
-  {
-    struct utsname uts;
-    uname (&uts);
-    Voperating_system_release = build_string (uts.release);
-  }
-#elif defined WINDOWSNT
-  Voperating_system_release = build_string (w32_version_string ());
-#else
+  /* Leave this nil if !build_details, so that the build is deterministic.  */
   Voperating_system_release = Qnil;
+  if (build_details)
+    {
+#if defined HAVE_SYS_UTSNAME_H
+      struct utsname uts;
+      uname (&uts);
+      Voperating_system_release = build_string (uts.release);
+#elif defined WINDOWSNT
+      Voperating_system_release = build_string (w32_version_string ());
 #endif
+    }
 }
 
 DEFUN ("char-to-string", Fchar_to_string, Schar_to_string, 1, 1, 0,
@@ -4886,7 +4887,8 @@ functions if all the text being accessed has this property.  */);
   DEFVAR_LISP ("operating-system-release", Voperating_system_release,
 	       doc: /* The kernel version of the operating system on which Emacs is running.
 The value is a string.  It can also be nil if Emacs doesn't
-know how to get the kernel version on the underlying OS.  */);
+know how to get the kernel version on the underlying OS, or if
+Emacs was invoked with the `--no-build-details' option.  */);
 
   DEFSYM (Qoutermost_restriction, "outermost-restriction");
   Funintern (Qoutermost_restriction, Qnil);
