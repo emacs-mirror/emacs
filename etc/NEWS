@@ -780,7 +780,11 @@ corresponding value is not as expected.
 +++
 ** The transition variable 'current-time-list' now defaults to nil.
 Therefore, timestamps now default to '(TICKS . HZ)' form instead of the
-older '(HIGH LOW USEC PSEC)' form.
+older '(HIGH LOW USEC PSEC)' form.  In addition, 'encode-time' will now
+return an integer value of seconds instead of a list of 2 values.  If
+your Lisp program uses the return value of 'encode-time' as an argument
+to 'run-at-time', you will need to augment your code to work as it did
+before.
 
 
 * Lisp Changes in Emacs 32.1

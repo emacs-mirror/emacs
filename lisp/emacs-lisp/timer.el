@@ -374,12 +374,18 @@ TIME should be one of:
 
 - a number of seconds from now;
 
-- a value from `encode-time';
+- a value from `encode-time' (see the note below);
 
 - or t (with non-nil REPEAT) meaning the next integral multiple
   of REPEAT.  This is handy when you want the function to run at
   a certain \"round\" number.  For instance, (run-at-time t 60 ...)
   will run at 11:04:00, 11:05:00, etc.
+
+Note that the value from `encode-time' is by default an integer number
+of seconds since the epoch, which this function interprets as a
+number of seconds from now.  Bind `current-time-list' to a non-nil
+value to force `encode-time' to return a list, which this function
+will interpret as an absolute time.
 
 The action is to call FUNCTION with arguments ARGS.
 
