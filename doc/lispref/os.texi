@@ -2322,7 +2322,12 @@ arguments @var{args} at time @var{time}.  If @var{repeat} is a number
 @var{repeat} seconds after @var{time}.  If @var{repeat} is @code{nil},
 the timer runs only once.
 
-@var{time} may specify an absolute or a relative time.
+If @var{time} is a number, it specifies a time relative to the current time.
+If it is some other Lisp time value, it specifies an absolute time;
+for example, @code{nil} means the current time.
+Because @code{encode-time} typically returns an integer, callers employing
+@code{encode-time} should use an expression like @code{(time-convert
+(encode-time ...))} to convert the integer to a non-numeric Lisp timestamp.
 
 Absolute times may be specified using a string with a limited variety
 of formats, and are taken to be times @emph{today}, even if already in

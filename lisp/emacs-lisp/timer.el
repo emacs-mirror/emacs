@@ -370,22 +370,18 @@ TIME should be one of:
   (the acceptable forms are a number of seconds without units
   or some combination of values using units in `timer-duration-words');
 
-- nil, meaning now;
-
 - a number of seconds from now;
 
-- a value from `encode-time' (see the note below);
+- a non-numeric Lisp time value, specifying an absolute time.
+  For example, nil means now.  Because `encode-time' typically returns
+  an integer, callers employing `encode-time' should use an expression
+  like `(time-convert (encode-time ...))' to convert the integer to a
+  non-numeric Lisp timestamp.
 
 - or t (with non-nil REPEAT) meaning the next integral multiple
   of REPEAT.  This is handy when you want the function to run at
   a certain \"round\" number.  For instance, (run-at-time t 60 ...)
   will run at 11:04:00, 11:05:00, etc.
-
-Note that the value from `encode-time' is by default an integer number
-of seconds since the epoch, which this function interprets as a
-number of seconds from now.  Bind `current-time-list' to a non-nil
-value to force `encode-time' to return a list, which this function
-will interpret as an absolute time.
 
 The action is to call FUNCTION with arguments ARGS.
 
