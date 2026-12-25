@@ -1757,11 +1757,9 @@ The operating system limits the range of time and zone values.
 However, timestamps ranging from the epoch to the near future are
 always supported.
 
-If @var{second} is an integer, the result is an integer timestamp
-if @code{current-time-list} is @code{nil},
-and is a time value @code{(@var{high} @var{low})} otherwise.
-If @var{second} is not an integer, the result is a
-@code{(@var{ticks} . @var{hz})} timestamp.
+Ordinarily the result is a @code{(@var{ticks} . @var{hz})} timestamp.
+However, if @code{current-time-list} is non-@code{nil} and @var{second}
+is an integer, the result is a @code{(@var{high} @var{low})} time value.
 
 The @code{encode-time} function acts as a rough inverse to
 @code{decode-time}.  For example, you can pass the output of
@@ -2331,9 +2329,6 @@ the timer runs only once.
 If @var{time} is a number, it specifies a time relative to the current time.
 If it is some other Lisp time value, it specifies an absolute time;
 for example, @code{nil} means the current time.
-Because @code{encode-time} typically returns an integer, callers employing
-@code{encode-time} should use an expression like @code{(time-convert
-(encode-time ...))} to convert the integer to a non-numeric Lisp timestamp.
 
 Absolute times may be specified using a string with a limited variety
 of formats, and are taken to be times @emph{today}, even if already in

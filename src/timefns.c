@@ -1701,9 +1701,9 @@ Out-of-range values for SECOND through MONTH are brought into range
 via date arithmetic.  This can be tricky especially when combined with
 DST; see Info node `(elisp)Time Conversion' for details and caveats.
 
-If SECOND is an integer, the result is an integer if `current-time-list'
-is nil, and is of the form (HIGH LOW) otherwise.  If SECOND is not an
-integer, the result is of the form (TICKS . HZ).
+Ordinarily the result is a (TICKS . HZ) timestamp.  However, if
+`current-time-list' is non-nil and SECOND is an integer, the result is a
+(HIGH LOW) time value.
 
 usage: (encode-time TIME &rest OBSOLESCENT-ARGUMENTS)  */)
   (ptrdiff_t nargs, Lisp_Object *args)
@@ -1783,17 +1783,19 @@ usage: (encode-time TIME &rest OBSOLESCENT-ARGUMENTS)  */)
   if (tm.tm_wday < 0)
     time_error (errno);
 
-  if (BASE_EQ (hz, make_fixnum (1)))
-    return (current_time_list
-	    ? list2 (hi_time (value), lo_time (value))
-	    : INT_TO_INTEGER (value));
+  if (BASE_EQ (hz, make_fixnum (1)) && current_time_list)
+    return list2 (hi_time (value), lo_time (value));
+
+  Lisp_Object lisp_seconds_since_epoch = INT_TO_INTEGER (value), ticks;
+  if (FASTER_TIMEFNS && BASE_EQ (hz, make_fixnum (1)))
+    ticks = lisp_seconds_since_epoch;
   else
     {
-      struct ticks_hz val1 = { INT_TO_INTEGER (value), make_fixnum (1) };
+      struct ticks_hz val1 = { lisp_seconds_since_epoch, make_fixnum (1) };
       Lisp_Object secticks = ticks_hz_hz_ticks (val1, hz);
-      Lisp_Object ticks = lispint_arith (secticks, subsecticks, false);
-      return Fcons (ticks, hz);
+      ticks = lispint_arith (secticks, subsecticks, false);
     }
+  return Fcons (ticks, hz);
 }
 
 DEFUN ("time-convert", Ftime_convert, Stime_convert, 1, 2, 0,
