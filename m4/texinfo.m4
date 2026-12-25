@@ -148,7 +148,9 @@ AC_MSG_CHECKING([for DOCLANGS derivation from texinfo.tex/texindex versions])
 dnl By default nothing to inform about
 [gl_fn_texinfo_info () { :; }
 gl_fn_texindex_info () { :; }
-gl_fn_doclangs_info () { :; }
+gl_fn_doclangs_info () { :; }]
+dnl derive DOCLANGS from tex/texindex version only if not already set in env
+[if test -z "$DOCLANGS"; then
 tex_available=true;]
 gl_GET_TEXINFO_TEX_VER()
 gl_GET_TEXINDEX_VER()
@@ -162,6 +164,7 @@ gl_GET_TEXINDEX_VER()
 ])[
 else
   DOCLANGS=']gl_DOCLANGS_FULL()['
+fi
 fi]
 AC_MSG_RESULT([[']$DOCLANGS[']])
 gl_fn_texinfo_info
