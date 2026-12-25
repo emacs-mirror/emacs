@@ -1757,6 +1757,12 @@ The operating system limits the range of time and zone values.
 However, timestamps ranging from the epoch to the near future are
 always supported.
 
+If @var{second} is an integer, the result is an integer timestamp
+if @code{current-time-list} is @code{nil},
+and is a time value @code{(@var{high} @var{low})} otherwise.
+If @var{second} is not an integer, the result is a
+@code{(@var{ticks} . @var{hz})} timestamp.
+
 The @code{encode-time} function acts as a rough inverse to
 @code{decode-time}.  For example, you can pass the output of
 the latter to the former as follows:

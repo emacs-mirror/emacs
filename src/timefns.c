@@ -1701,6 +1701,10 @@ Out-of-range values for SECOND through MONTH are brought into range
 via date arithmetic.  This can be tricky especially when combined with
 DST; see Info node `(elisp)Time Conversion' for details and caveats.
 
+If SECOND is an integer, the result is an integer if `current-time-list'
+is nil, and is of the form (HIGH LOW) otherwise.  If SECOND is not an
+integer, the result is of the form (TICKS . HZ).
+
 usage: (encode-time TIME &rest OBSOLESCENT-ARGUMENTS)  */)
   (ptrdiff_t nargs, Lisp_Object *args)
 {
