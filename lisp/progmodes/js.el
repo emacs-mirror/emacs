@@ -428,40 +428,40 @@ Match group 1 is the name of the macro.")
 (defcustom js-indent-level 4
   "Number of spaces for each indentation step in `js-mode'."
   :type 'integer
-  :safe 'integerp)
+  :safe #'integerp)
 
 (defcustom js-expr-indent-offset 0
   "Number of additional spaces for indenting continued expressions.
 The value must be no less than minus `js-indent-level'."
   :type 'integer
-  :safe 'integerp)
+  :safe #'integerp)
 
 (defcustom js-paren-indent-offset 0
   "Number of additional spaces for indenting expressions in parentheses.
 The value must be no less than minus `js-indent-level'."
   :type 'integer
-  :safe 'integerp
+  :safe #'integerp
   :version "24.1")
 
 (defcustom js-square-indent-offset 0
   "Number of additional spaces for indenting expressions in square braces.
 The value must be no less than minus `js-indent-level'."
   :type 'integer
-  :safe 'integerp
+  :safe #'integerp
   :version "24.1")
 
 (defcustom js-curly-indent-offset 0
   "Number of additional spaces for indenting expressions in curly braces.
 The value must be no less than minus `js-indent-level'."
   :type 'integer
-  :safe 'integerp
+  :safe #'integerp
   :version "24.1")
 
 (defcustom js-switch-indent-offset 0
   "Number of additional spaces for indenting the contents of a switch block.
 The value must not be negative."
   :type 'integer
-  :safe 'integerp
+  :safe #'integerp
   :version "24.4")
 
 (defcustom js-flat-functions nil
@@ -473,7 +473,7 @@ This applies to function movement, marking, and so on."
   "Align continuation of non-empty ([{ lines in `js-mode'."
   :version "26.1"
   :type 'boolean
-  :safe 'booleanp)
+  :safe #'booleanp)
 
 (defcustom js-comment-lineup-func #'c-lineup-C-comments
   "Lineup function for `cc-mode-style', for C comments in `js-mode'."
@@ -543,7 +543,7 @@ don't indent the first one's initializer; otherwise, indent it.
       bar = 2;"
   :version "25.1"
   :type '(choice (const nil) (const t) (const dynamic))
-  :safe 'symbolp)
+  :safe #'symbolp)
 
 (defcustom js-chain-indent nil
   "Use \"chained\" indentation.
@@ -555,7 +555,7 @@ then the \".\"s will be lined up:
              .chained;"
   :version "26.1"
   :type 'boolean
-  :safe 'booleanp)
+  :safe #'booleanp)
 
 (defcustom js-jsx-detect-syntax t
   "When non-nil, automatically detect whether JavaScript uses JSX.
@@ -564,7 +564,7 @@ t.  The detection strategy can be customized by adding elements
 to `js-jsx-regexps', which see."
   :version "27.1"
   :type 'boolean
-  :safe 'booleanp)
+  :safe #'booleanp)
 
 (defcustom js-jsx-syntax nil
   "When non-nil, parse JavaScript with consideration for JSX syntax.
@@ -582,7 +582,7 @@ When `js-mode' is already enabled, you should call
 It is set to be buffer-local (and t) when in `js-jsx-mode'."
   :version "27.1"
   :type 'boolean
-  :safe 'booleanp)
+  :safe #'booleanp)
 
 (defcustom js-jsx-align->-with-< t
   "When non-nil, “>” will be indented to the opening “<” in JSX.
@@ -606,7 +606,7 @@ When this is disabled, JSX indentation looks like this:
     />"
   :version "27.1"
   :type 'boolean
-  :safe 'booleanp)
+  :safe #'booleanp)
 
 (defcustom js-jsx-indent-level nil
   "When non-nil, indent JSX by this value, instead of like JS.
@@ -664,7 +664,7 @@ indentation looks like this:
 This variable is like `sgml-attribute-offset'."
   :version "27.1"
   :type 'integer
-  :safe 'integerp)
+  :safe #'integerp)
 
 ;;; Syntax table and parsing
 
@@ -4050,9 +4050,7 @@ See `treesit-thing-settings' for more information.")
 
 ;;;###autoload
 (define-derived-mode js-ts-mode js-base-mode "JavaScript"
-  "Major mode for editing JavaScript.
-
-\\<js-ts-mode-map>"
+  "Major mode for editing JavaScript."
   :group 'js
   :syntax-table js-mode-syntax-table
   ;; `treesit-ready-p' also checks for buffer size.
@@ -4143,6 +4141,7 @@ See `treesit-thing-settings' for more information.")
 
 ;;;###autoload
 (define-derived-mode js-json-mode prog-mode "JSON"
+  "Major mode to visit JSON data."
   :syntax-table js-mode-syntax-table
   (js--mode-setup) ;Reuse most of `js-mode', but not as parent (bug#67463).
   (setq-local js-enabled-frameworks nil)
@@ -4180,7 +4179,7 @@ one of the aforementioned options instead of using this mode."
   ;; According to the comment after `js-jsx-indent-level' we don't use
   ;;  `sgml-basic-offset' any more.
   ;;(setq-local editorconfig-indent-size-vars
-  ;;            '(js-indent-level sgml-basic-offset',))
+  ;;            '(js-indent-level sgml-basic-offset))
   (setq-local comment-region-function #'js-jsx--comment-region)
   (js-use-syntactic-mode-name))
 
