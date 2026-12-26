@@ -4355,6 +4355,7 @@ finalize_finalizer (struct Lisp_Finalizer *f)
     }
 }
 
+#ifndef USE_EPHEMERON_POOL
 /* Turn an existing pseudovector into a PVEC_FREE, keeping its size.  */
 
 static void
@@ -4363,13 +4364,14 @@ splat_pvec (struct Lisp_Vector *v)
   v->header.size &= ~PVEC_TYPE_MASK;
   XSETPVECTYPE (v, PVEC_FREE);
 }
+#endif
 
 static void
-finalize_vector (mps_addr_t v)
+finalize_vector (struct Lisp_Vector *vec)
 {
-  struct Lisp_Vector *vec = v;
+  void *v = vec;
   /* Please use exhaustive switches, just to do me a favor :-).  */
-  switch (pseudo_vector_type (v))
+  switch (pseudo_vector_type (vec))
     {
     case PVEC_FONT:
       finalize_font (v);
@@ -4454,15 +4456,20 @@ finalize_vector (mps_addr_t v)
     case PVEC_MODULE_GLOBAL_REFERENCE:
     case PVEC_BIGNUM:
 #ifdef USE_EPHEMERON_POOL
+    case PVEC_FREE:
       emacs_abort ();
 #endif
       break;
 
+#ifndef USE_EPHEMERON_POOL
     case PVEC_FREE:
       break;
+#endif
     }
 
+#ifndef USE_EPHEMERON_POOL
   splat_pvec (vec);
+#endif
 }
 
 static void

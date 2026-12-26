@@ -457,6 +457,17 @@ exited abnormally with code 255$"))))))
     (should finalizer1-called)
     (should (not finalizer2-called))))
 
+;; bug#82530
+(ert-deftest igc-tests-finalization-2 ()
+  (let* ((table (make-hash-table :weakness 'value))
+	 (finalizer-ran nil))
+    (let ((value (make-finalizer (lambda () (setq finalizer-ran t)))))
+      (puthash 'key value table))
+    (igc-tests--collect)
+    (should finalizer-ran)
+    (should (equal (prin1-to-string (gethash 'key table))
+                   "#<finalizer used>"))))
+
 ;; This tests SAFE_ALLOCA in base64_encode_string_1 with a size that is
 ;; not a multiple of word size.
 (ert-deftest igc-tests-base64-encode ()
