@@ -344,7 +344,7 @@ cr_create_surface_from_pix_containers (Emacs_Pix_Container pimg,
 }
 
 static void
-cr_put_image_to_cr_data (struct image *img)
+cr_put_image_to_cr_data (struct frame *f, struct image *img)
 {
   cairo_pattern_t *pattern = NULL;
   cairo_surface_t *surface = cr_create_surface_from_pix_containers (img->pixmap,
@@ -381,14 +381,28 @@ cr_put_image_to_cr_data (struct image *img)
 
       cairo_format_t format = cairo_image_surface_get_format (surface);
 
+      double scale = ceil (FRAME_SCALE_FACTOR (f));
+
       surface = cairo_surface_create_similar_image (surface, format,
-						    img->width, img->height);
+						    img->width * scale,
+						    img->height * scale);
 
-      cairo_t *cr = cairo_create (surface);
+      if (cairo_surface_status (surface) != CAIRO_STATUS_SUCCESS)
+	{
+	  /* E.g. too large; draw the pattern directly instead.  */
+	  cairo_surface_destroy (surface);
+	  surface = NULL;
+	}
+      else
+	{
+	  cairo_surface_set_device_scale (surface, scale, scale);
 
-      cairo_set_source (cr, pattern);
-      cairo_paint (cr);
-      cairo_destroy (cr);
+	  cairo_t *cr = cairo_create (surface);
+
+	  cairo_set_source (cr, pattern);
+	  cairo_paint (cr);
+	  cairo_destroy (cr);
+	}
     }
 
   if (img->cr_surface)
@@ -1911,7 +1925,7 @@ prepare_image_for_display (struct frame *f, struct image *img)
 	     we have img->pixmap->data/img->mask->data.  */
 	  IMAGE_BACKGROUND (img, f, img->pixmap);
 	  IMAGE_BACKGROUND_TRANSPARENT (img, f, img->mask);
-	  cr_put_image_to_cr_data (img);
+	  cr_put_image_to_cr_data (f, img);
 	  if (img->cr_data == NULL)
 	    {
 	      img->load_failed_p = 1;
