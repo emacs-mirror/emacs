@@ -177,13 +177,13 @@ of the terminal emulator:
 
 
 ---
-** color.el: color-...-name functions accept optional parameter digits-per-component
+** Color-manipulation functions can produce either 6- or 12-letter colors
 
-'color-saturate-name', 'color-desaturate-name', 'color-lighten-name',
-and 'color-darken-name' have a uniform calling convention.  They follow
-'color-rgb-to-hex' and support the optional parameter
-'digits-per-component'.  You can now override the default 4 digits per
-component assumption and generate colors with 2 digits per component.
+The functions 'color-saturate-name', 'color-desaturate-name',
+'color-lighten-name', and 'color-darken-name' now accept an additional
+optional argument DIGITS-PER-COMPONENT, which can be used to control
+whether the returned value will have 4 hex digits per component (the
+default) or 2 digits per component.
 
 ** Faces
 
