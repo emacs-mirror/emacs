@@ -1225,6 +1225,24 @@ fontification features supported by a tree-sitter based major mode,
 where each sub-list shows the features provided by the corresponding
 fontification level.
 
+In addition to a single number, the value of
+@code{treesit-font-lock-level} can be an alist mapping major mode
+symbols to their font-lock level.  For example,
+
+@example
+((c-ts-mode . 3) (c++-ts-mode . 4) (t . 3))
+@end example
+
+@noindent
+As shown in the example, @code{t} represents the default level.
+
+In place of a numerical level, each major mode can be assigned an
+explicit list of features directly.  For example,
+
+@example
+((c-ts-mode . 3) (c++-ts-mode . (comment string)) (t . 3))
+@end example
+
   Once you change the value of @code{treesit-font-lock-level} via
 @w{@kbd{M-x customize-variable}} (@pxref{Specific Customization}), it
 takes effect immediately in all the existing buffers and for files you

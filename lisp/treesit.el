@@ -1563,6 +1563,12 @@ Set SYM buffer locally and refontify."
                  (treesit-font-lock-recompute-features)
                  (font-lock-flush))))))))
 
+;; I actually regret allowing this variable to be major mode specific,
+;; because ideally tree-sitter should be a mechanism used by major modes
+;; rather than the interface.  The interface should be the major mode or
+;; other cross-mode interface like Imenu.  As of right now this variable
+;; is the only tree-sitter variable that defines per-mode and let's not
+;; add more.
 (defcustom treesit-font-lock-level 3
   "Decoration level to be used by tree-sitter fontifications.
 
@@ -1587,11 +1593,16 @@ for that mode.  For example,
 
 Major mode is checked with `derived-mode-p'.
 
-In addition to the decoration level, individual features can be
-turned on/off by calling `treesit-font-lock-recompute-features'.
+Apart from being a number, LEVEL can also be a list of features, e.g.,
+
+    ((c-ts-mode . 3) (c++-ts-mode . (comment string)) (t . 3))
+
+This way, the list directly defines the enabled features.
+
 Changing the decoration level requires calling
-`treesit-font-lock-recompute-features' to have an effect, unless
-done via `customize-variable'.
+`treesit-font-lock-recompute-features' to have an effect, unless done
+via `customize-variable'.  `treesit-font-lock-recompute-features' also
+allows you to add/remove a feature on top of a numerical level.
 
 To see which syntactical categories are fontified by each level
 in a particular major mode, examine the buffer-local value of the
@@ -1599,7 +1610,9 @@ variable `treesit-font-lock-feature-list'.
 
 Setting this variable directly with `setq' or `let' doesn't work;
 use `setopt' or \\[customize-option] instead."
-  :type '(choice integer (alist :key-type symbol :value-type integer))
+  :type '(choice integer
+                 (alist :key-type symbol
+                        :value-type (choice (const t) integer (repeat symbol))))
   :set #'treesit--font-lock-level-setter
   :version "29.1")
 
@@ -1865,12 +1878,14 @@ and leave settings for other languages unchanged."
                   intersection)))
   (let* ((level (treesit--compute-font-lock-level
                  treesit-font-lock-level))
-         (base-features (cl-loop
-                         for idx = 0 then (1+ idx)
-                         for features in treesit-font-lock-feature-list
-                         if (or (eq level t)
-                                (>= level (1+ idx)))
-                         append features))
+         (base-features (if (listp level) ; Let nil fall-through.
+                            level
+                          (cl-loop
+                           for idx = 0 then (1+ idx)
+                           for features in treesit-font-lock-feature-list
+                           if (or (eq level t)
+                                  (>= level (1+ idx)))
+                           append features)))
          (features (cl-set-difference (cl-union base-features add-list)
                                       remove-list))
          ;; If additive non-nil, we are configuring on top of the

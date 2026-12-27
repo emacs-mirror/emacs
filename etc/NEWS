@@ -761,6 +761,12 @@ functions are:
 Both functions will automatically switch to the last buffer edited in
 that group.
 
+** Tree-sitter
++++
+*** 'treesit-font-lock-level' now accepts a feature list for a major mode
+Normally the value is numeric level, which indirectly defines the
+features to enable via 'treesit-font-lock-feature-list'.  The feature
+list defines the features to enable for that mode directly.
 
 * New Modes and Packages in Emacs 32.1
 
