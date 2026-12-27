@@ -1090,6 +1090,18 @@ It makes underscores and dots word constituent chars.")
 (defvar python--treesit-exceptions
   python-font-lock-builtin-exceptions)
 
+(defun python--treesit-ignore-string-interpolation-p ()
+  "Return non-nil if string interpolation is disabled."
+  (let ((setting (seq-find (lambda (setting)
+                             ;; TODO: Use
+                             ;; `treesit-font-lock-setting-feature'
+                             ;; (added in Emacs 31).
+                             (eq (nth 2 setting)
+                                 'string-interpolation))
+                           treesit-font-lock-settings)))
+    ;; TODO: Use `treesit-font-lock-setting-enable'.
+    (not (nth 1 setting))))
+
 (defun python--treesit-fontify-string (node override start end &rest _)
   "Fontify string.
 NODE is the string node.  Do not fontify the initial f for
@@ -1134,14 +1146,7 @@ fontified."
                                       "comment")
                          (throw 'break 'font-lock-string-face)))
                      (setq cursor parent)))))
-         (ignore-interpolation
-          (not (seq-some
-                (lambda (feats) (memq 'string-interpolation feats))
-                (seq-take treesit-font-lock-feature-list
-                          (if (fboundp 'treesit--compute-font-lock-level)
-                              (treesit--compute-font-lock-level
-                               treesit-font-lock-level)
-                            treesit-font-lock-level)))))
+         (ignore-interpolation (python--treesit-ignore-string-interpolation-p))
          ;; If interpolation is enabled, highlight only
          ;; string_start/string_content/string_end children.  Do not
          ;; touch interpolation node that can occur inside of the
@@ -1234,6 +1239,13 @@ fontified."
    '((string) @python--treesit-fontify-string
      (interpolation ["{" "}"] @font-lock-misc-punctuation-face))
 
+   ;; This is a dummy query so that there's an entry with
+   ;; `string-interpolation' in `treesit-font-lock-settings' such that
+   ;; `python--treesit-ignore-string-interpolation-p' can check if
+   ;; string-interpolation is enabled or not.
+   :feature 'string-interpolation
+   :language 'python
+   '((string) @_skip)
 
    :feature 'keyword
    :language 'python
