@@ -501,10 +501,12 @@ new function 'lisp-mode-syntax-propertize' as the value of
 
 ** SGML & HTML mode
 
++++
 *** New option to prevent 'sgml-close-tag' from inserting optional end tags.
 When the new 'sgml-omit-optional-close-tags' customization variable is
 non-nil, 'sgml-close-tag' won't insert optional end tags such as "</p>".
 
+---
 *** Return value of 'sgml-close-tag' now indicates whether it closed an element.
 
 ---
@@ -515,6 +517,7 @@ Previously it worked in other context as well (e.g.: "<!-- <" becoming
 "<!-- -->") which could be surprising.  Non-tag context can still be
 closed via 'sgml-close-tag' command (bound to "C-c /" by default).
 
+---
 *** The lists of unclosed and empty tags have been updated.
 The 'sgml-unclosed-tags' and 'sgml-empty-tags' lists now include all
 the HTML5 elements.

@@ -2127,9 +2127,12 @@ the tag at point.
 @item C-c /
 @kindex C-c / @r{(SGML mode)}
 @findex sgml-close-tag
+@vindex sgml-omit-optional-close-tags
 Insert a close tag for the innermost unterminated tag
-(@code{sgml-close-tag}).  If called within a tag or a comment,
-close it instead of inserting a close tag.
+(@code{sgml-close-tag}).  The command may skip optional close tags; you
+can enable this by customizing the variable
+@code{sgml-omit-optional-close-tags}.  If called within a tag or
+a comment, close it instead of inserting a close tag.
 
 @item C-c 8
 @kindex C-c 8 @r{(SGML mode)}
