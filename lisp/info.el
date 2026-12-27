@@ -4424,7 +4424,7 @@ in a new Info buffer."
     ;; `w' for consistency with `dired-copy-filename-as-kill'.
     (define-key map "w" 'Info-copy-current-node-name)
     (define-key map "c" 'Info-copy-current-node-name)
-    (define-key-map "W" 'Info-copy-current-node-url)
+    (define-key map "W" 'Info-copy-current-node-url)
     ;; `^' for consistency with `dired-up-directory'.
     (define-key map "^" 'Info-up)
     (define-key map "," 'Info-index-next)
