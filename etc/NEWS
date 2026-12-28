@@ -807,8 +807,8 @@ older '(HIGH LOW USEC PSEC)' form.
 and when the 'current-time-list' variable has its default value nil,
 'encode-time' now returns the timestamp (SECS . 1) instead of the
 integer SECS.  This accommodates functions like 'run-at-time' that
-accept a single argument interpreted as a relative if an integer and as
-absolute if some other Lisp time form.
+accept a single argument interpreted as a relative time if the argument
+is an integer and as absolute time if it's some other Lisp time form.
 
 
 * Lisp Changes in Emacs 32.1
