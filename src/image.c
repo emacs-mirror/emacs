@@ -381,7 +381,16 @@ cr_put_image_to_cr_data (struct frame *f, struct image *img)
 
       cairo_format_t format = cairo_image_surface_get_format (surface);
 
+#if CAIRO_VERSION >= CAIRO_VERSION_ENCODE (1, 14, 0)
       double scale = ceil (FRAME_SCALE_FACTOR (f));
+#else
+      /* On older Cairo versions, fall back to a scale of 1.
+
+	 cairo_surface_set_device_scale (called below) needs Cairo 1.14,
+	 but only PGTK frames can have a scale factor other than 1, and
+	 PGTK needs GTK 3.22.23 or later, which needs Cairo 1.14.  */
+      double scale = 1;
+#endif
 
       surface = cairo_surface_create_similar_image (surface, format,
 						    img->width * scale,
@@ -395,7 +404,9 @@ cr_put_image_to_cr_data (struct frame *f, struct image *img)
 	}
       else
 	{
+#if CAIRO_VERSION >= CAIRO_VERSION_ENCODE (1, 14, 0)
 	  cairo_surface_set_device_scale (surface, scale, scale);
+#endif
 
 	  cairo_t *cr = cairo_create (surface);
 
