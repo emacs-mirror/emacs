@@ -812,7 +812,10 @@ void
 syms_of_filelock (void)
 {
   DEFVAR_LISP ("temporary-file-directory", Vtemporary_file_directory,
-	       doc: /* The directory for writing temporary files.  */);
+	       doc: /* The directory for writing temporary files.
+The value of this variable affects several other variables, such
+as `auto-save-file-name-transforms', `jka-compr-temp-name-template',
+`package-review-directory', and some others.  */);
   Vtemporary_file_directory = Qnil;
 
   DEFVAR_BOOL ("create-lockfiles", create_lockfiles,
