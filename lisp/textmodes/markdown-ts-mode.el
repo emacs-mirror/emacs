@@ -4956,6 +4956,10 @@ If FONTIFY-CODE-BLOCKS-NATIVELY is non-nil, include the code-block rule."
    `( :embed markdown-inline
       :host markdown
       :local t
+     ((pipe_table_cell) @markdown-inline)
+      :embed markdown-inline
+      :host markdown
+      :local t
      ((inline) @markdown-inline)
      ,@(when fontify-code-blocks-natively
          '( :embed markdown-ts--code-block-ts-language
