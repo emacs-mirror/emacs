@@ -500,6 +500,22 @@ exited abnormally with code 255$"))))))
     (igc-tests--collect)
     (should (not (gethash 'key table)))))
 
+;; Also bug#82530
+(ert-deftest igc-tests-finalization-5 ()
+  (let* ((table (make-hash-table :weakness 'key))
+	 (finalizer-ran nil)
+         (key-was-present nil))
+    (igc-tests--join-thread
+     (lambda ()
+       (let* ((key (make-string 5 ?a)))
+         (puthash key 't table)
+         (make-finalizer (lambda ()
+                           (setq finalizer-ran t)
+                           (setq key-was-present (gethash key table)))))))
+    (igc-tests--collect)
+    (should finalizer-ran)
+    (should key-was-present)))
+
 ;; This tests SAFE_ALLOCA in base64_encode_string_1 with a size that is
 ;; not a multiple of word size.
 (ert-deftest igc-tests-base64-encode ()
