@@ -457,20 +457,48 @@ exited abnormally with code 255$"))))))
     (should finalizer1-called)
     (should (not finalizer2-called))))
 
+(defun igc-tests--join-thread (fun)
+  (thread-join (make-thread (lambda ()
+                              (funcall fun)
+                              nil))))
+
 ;; bug#82530
 (ert-deftest igc-tests-finalization-2 ()
   (let* ((table (make-hash-table :weakness 'value))
 	 (finalizer-ran nil))
-    (thread-join
-     (make-thread
-      (lambda ()
-        (let ((value (make-finalizer (lambda () (setq finalizer-ran t)))))
-          (puthash 'key value table)
-          nil))))
+    (igc-tests--join-thread
+     (lambda ()
+       (let ((value (make-finalizer (lambda () (setq finalizer-ran t)))))
+         (puthash 'key value table))))
     (igc-tests--collect)
     (should finalizer-ran)
+    (should (not (gethash 'key table)))))
+
+;; Also bug#82530
+(ert-deftest igc-tests-finalization-3 ()
+  (let* ((table (make-hash-table :weakness 'key))
+	 (finalizer-ran nil))
+    (igc-tests--join-thread
+     (lambda ()
+       (let ((value (make-finalizer (lambda () (setq finalizer-ran t)))))
+         (puthash 'key value table))))
+    (igc-tests--collect)
+    (should (not finalizer-ran))
     (should (equal (prin1-to-string (gethash 'key table))
-                   "#<finalizer used>"))))
+                   "#<finalizer>"))))
+
+;; Also bug#82530
+(ert-deftest igc-tests-finalization-4 ()
+  (skip-unless (treesit-language-available-p 'json))
+  (let ((node (treesit-parse-string "[1,2,3]" 'json))
+        (table (make-hash-table :weakness 'value)))
+    (igc-tests--join-thread
+     (lambda ()
+       (let* ((query (treesit-query-compile 'json "(_) @x" t))
+              (res (treesit-query-capture node query)))
+         (puthash 'key query table))))
+    (igc-tests--collect)
+    (should (not (gethash 'key table)))))
 
 ;; This tests SAFE_ALLOCA in base64_encode_string_1 with a size that is
 ;; not a multiple of word size.
