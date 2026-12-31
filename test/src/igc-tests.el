@@ -440,6 +440,16 @@ exited abnormally with code 255$"))))))
          (counts2 (funcall count-labels roots2)))
     (should (equal counts1 counts2))))
 
+(defun igc-tests--join-thread (fun)
+  (let* ((fun2 (lambda ()
+                 (condition-case err
+                     (progn
+                       (funcall fun)
+                       nil)
+                   (t err))))
+         (val (thread-join (make-thread fun2))))
+    (should (eq val nil))))
+
 (ert-deftest igc-tests-finalization ()
   (let* ((finalizer1-called nil)
          (finalizer2-called nil)
@@ -456,11 +466,6 @@ exited abnormally with code 255$"))))))
     (igc-tests--collect)
     (should finalizer1-called)
     (should (not finalizer2-called))))
-
-(defun igc-tests--join-thread (fun)
-  (thread-join (make-thread (lambda ()
-                              (funcall fun)
-                              nil))))
 
 ;; bug#82530
 (ert-deftest igc-tests-finalization-2 ()
@@ -515,6 +520,48 @@ exited abnormally with code 255$"))))))
     (igc-tests--collect)
     (should finalizer-ran)
     (should key-was-present)))
+
+(ert-deftest igc-tests-finalization-6 ()
+  (let* ((table (make-hash-table :weakness 'key))
+	 (finalizer-ran nil)
+         (key-was-present nil))
+    (igc-tests--join-thread
+     (lambda ()
+       (let* ((key (make-string 5 ?a))
+              (fun (lambda ()
+                     (setq finalizer-ran t)
+                     (setq key-was-present (gethash key table))))
+              (finalizer (make-finalizer fun)))
+         (puthash key finalizer table))))
+    (igc-tests--collect)
+    (should (not finalizer-ran))
+    (should (not key-was-present))))
+
+(ert-deftest igc-tests-finalization-7 ()
+  (let* ((table (make-hash-table :weakness 'key))
+	 (finalizer-ran nil))
+    (igc-tests--join-thread
+     (lambda ()
+       (let* ((key (make-string 5 ?a))
+              (fun (lambda () (setq finalizer-ran t)))
+              (finalizer (make-finalizer fun)))
+         (puthash key finalizer table))))
+    (igc-tests--collect)
+    (should finalizer-ran)))
+
+(ert-deftest igc-tests-finalization-8 ()
+  (let* ((finalizer-ran nil)
+         (finalizer nil))
+    (igc-tests--join-thread
+     (lambda ()
+       (let* ((finalizer2 nil)
+              (fun (lambda ()
+                     (setq finalizer-ran t)
+                     (setq finalizer finalizer2))))
+         (setq finalizer2 (make-finalizer fun)))))
+    (igc-tests--collect)
+    (should (not finalizer))
+    (should (not finalizer-ran))))
 
 ;; This tests SAFE_ALLOCA in base64_encode_string_1 with a size that is
 ;; not a multiple of word size.
