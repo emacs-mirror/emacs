@@ -20456,6 +20456,33 @@ optimizations mean and when they are in effect.  */)
   return current_buffer->long_line_optimizations_p ? Qt : Qnil;
 }
 
+/* If point is in invisible text at the beginning of a screen line, find
+   the first buffer position after the invisible text, and find the
+   glyph row that corresponds to that position.  If successful, return
+   the glyph row we found; otherwise return NULL.  */
+static struct glyph_row *
+row_after_invisible_pt (struct window *w, struct glyph_matrix *matrix)
+{
+  struct glyph_row *row = NULL;
+  Lisp_Object val =
+    get_char_property_and_overlay (make_fixnum (PT), Qinvisible, Qnil, NULL);
+
+  if (TEXT_PROP_MEANS_INVISIBLE (val) != 0)
+    {
+      ptrdiff_t alt_pos;
+      Lisp_Object invis_end =
+	Fnext_single_char_property_change (make_fixnum (PT), Qinvisible,
+					   Qnil, Qnil);
+
+      if (FIXNATP (invis_end))
+	alt_pos = XFIXNAT (invis_end);
+      else
+	alt_pos = ZV;
+      row = row_containing_pos (w, alt_pos, matrix->rows, NULL, 0);
+    }
+  return row;
+}
+
 /* Redisplay leaf window WINDOW.  JUST_THIS_ONE_P means only
    selected_window is redisplayed.
 
@@ -21406,25 +21433,8 @@ redisplay_window (Lisp_Object window, bool just_this_one_p)
 	 Therefore, we next try to find the row which shows the 1st
 	 position after the invisible text.  */
       if (!row)
-	{
-	  Lisp_Object val =
-	    get_char_property_and_overlay (make_fixnum (PT), Qinvisible,
-					   Qnil, NULL);
+	row = row_after_invisible_pt (w, matrix);
 
-	  if (TEXT_PROP_MEANS_INVISIBLE (val) != 0)
-	    {
-	      ptrdiff_t alt_pos;
-	      Lisp_Object invis_end =
-		Fnext_single_char_property_change (make_fixnum (PT), Qinvisible,
-						   Qnil, Qnil);
-
-	      if (FIXNATP (invis_end))
-		alt_pos = XFIXNAT (invis_end);
-	      else
-		alt_pos = ZV;
-	      row = row_containing_pos (w, alt_pos, matrix->rows, NULL, 0);
-	    }
-	}
       /* Finally, fall back on the first row of the window after the
 	 tab-line and header line (if any).  This is slightly better
 	 than not displaying the cursor at all.  */
@@ -21755,6 +21765,24 @@ try_window (Lisp_Object window, struct text_pos pos, int flags)
   /* Save the character position of 'it' before we call
      'start_display' again.  */
   ptrdiff_t it_charpos = IT_CHARPOS (it);
+
+  /* If we didn't find a glyph to place the cursor inside display_line...  */
+  if (w->cursor.vpos < 0
+      /* ...and point is definitely within the text we scanned... */
+      && CHARPOS (pos) <= PT && PT <= it_charpos
+      /* (scroll-conservatively has its own ideas about this) */
+      && scroll_conservatively <= SCROLL_LIMIT
+      /* ...but we cannot find a glyph whose position is at point... */
+      && !row_containing_pos (w, PT, w->desired_matrix->rows, NULL, 0))
+    /* ...and point is in invisible text, try looking for the glyph row
+       where we have a glyph corresponding to the first position after
+       invisible text where point hides.  */
+    {
+      struct glyph_row *row = row_after_invisible_pt (w, w->desired_matrix);
+
+      if (row)
+	set_cursor_from_row (w, row, w->desired_matrix, 0, 0, 0, 0);
+    }
 
   /* Don't let the cursor end in the scroll margins.  However, when
      the window is vscrolled, we leave it to vscroll to handle the
