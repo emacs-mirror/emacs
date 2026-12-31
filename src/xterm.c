@@ -28588,12 +28588,6 @@ x_set_window_size_1 (struct frame *f, bool change_gravity,
      we have to make sure to do it here.  */
   SET_FRAME_GARBAGED (f);
 
-  /* The following code is too slow over a latent network
-     connection, so skip it when the user says so.  */
-
-  if (!NILP (Vx_lax_frame_positioning))
-    return;
-
   /* Now, strictly speaking, we can't be sure that this is final,
      but the window manager will get around to dealing with the size
      change request eventually, and we'll hear how it went when the
@@ -28605,6 +28599,11 @@ x_set_window_size_1 (struct frame *f, bool change_gravity,
      manager is not a concern and it's better to finish quickly.  */
   if (FRAME_VISIBLE_P (f) && !FRAME_PARENT_FRAME (f))
     {
+      /* The following code is too slow over a latent network
+	 connection, so skip it when the user says so.  */
+      if (!NILP (Vx_lax_frame_positioning))
+	return;
+
       /* The event may create delayed size change (delayed because we
 	 can't run Lisp code inside of a BLOCK_INPUT) which will be
 	 applied right after by do_pending_window_change.  */
