@@ -93,6 +93,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>. */
 #include "treesit.h"
 #include "termchar.h"
 #include "keyboard.h"
+#include "gc-handles.h"
 #ifdef HAVE_WINDOW_SYSTEM
 #include TERM_HEADER
 #endif /* HAVE_WINDOW_SYSTEM */
@@ -133,7 +134,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>. */
 # ifndef HASH_Lisp_Overlay_AF021DC256
 #  error "struct Lisp_Overlay changed"
 # endif
-# ifndef HASH_Lisp_Finalizer_2474158F30
+# ifndef HASH_Lisp_Finalizer_BCACDAFDB9
 #  error "struct Lisp_Finalizer changed"
 # endif
 # ifndef HASH_Lisp_Bignum_EC99943321
@@ -4347,12 +4348,11 @@ finalize_subr (struct Lisp_Subr *subr)
 static void
 finalize_finalizer (struct Lisp_Finalizer *f)
 {
-  Lisp_Object fun = f->function;
-  if (!NILP (fun))		/* FIXME: can fun ever be nil?  */
-    {
-      f->function = Qnil;
-      run_finalizer_function (fun);
-    }
+  gc_handle gch = f->function_gch;
+  Lisp_Object fun = gc_handle_value (gch);
+  free_gc_handle (gch);
+  f->function_gch = NULL;
+  run_finalizer_function (fun);
 }
 
 #ifndef USE_EPHEMERON_POOL

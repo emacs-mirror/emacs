@@ -3333,17 +3333,28 @@ struct Lisp_User_Ptr
   void *p;
 } GCALIGNED_STRUCT;
 
+struct gc_handle_struct;
+typedef struct gc_handle_struct *gc_handle;
+
 /* A finalizer sentinel.  */
 struct Lisp_Finalizer
   {
     struct vectorlike_header header;
 
+#ifdef HAVE_MPS
+    /* A gc_handle for the function.  We want to scan the function as a
+       root; a gc_handle achieves that.  */
+    gc_handle function_gch;
+#else
+    /* FIXME/igc: the comment about allowing references from the
+       function to finalizers is no longer correct.  If the function
+       contains a reference to the finalizer, then the finalizer is not
+       unreachable and the function is never called.  */
     /* Call FUNCTION when the finalizer becomes unreachable, even if
        FUNCTION contains a reference to the finalizer; i.e., call
        FUNCTION when it is reachable _only_ through finalizers.  */
     Lisp_Object function;
 
-#ifndef HAVE_MPS
     /* Circular list of all active weak references.  */
     struct Lisp_Finalizer *prev;
     struct Lisp_Finalizer *next;
