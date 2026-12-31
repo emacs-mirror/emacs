@@ -6086,12 +6086,16 @@ garbage_collect (void)
      and from other finalizers.  */
 
 #ifndef HAVE_MPS
-  queue_doomed_finalizers (&doomed_finalizers, &finalizers);
-  mark_finalizer_list (&doomed_finalizers);
+  for (struct Lisp_Finalizer *f = finalizers.next; f != &finalizers;
+       f = f->next)
+    mark_object (f->function);
 
   /* Must happen after all other marking and before gc_sweep.  */
   mark_and_sweep_weak_table_contents ();
   eassert (weak_hash_tables == NULL);
+
+  queue_doomed_finalizers (&doomed_finalizers, &finalizers);
+  mark_finalizer_list (&doomed_finalizers);
 
   eassert (mark_stack_empty_p ());
 
