@@ -1,6 +1,6 @@
 ;;; timeout.el --- Throttle or debounce Emacs Lisp functions  -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2023-2026  Free Software Foundation, Inc.
+;; Copyright (C) 2023-2027 Free Software Foundation, Inc.
 
 ;; Author: Karthik Chikmagalur <karthikchikmagalur@gmail.com>
 ;; Keywords: convenience, extensions

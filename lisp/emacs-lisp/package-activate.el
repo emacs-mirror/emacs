@@ -1,6 +1,6 @@
 ;;; package-activate.el --- Core of the Emacs Package Manager -*- lexical-binding:t -*-
 
-;; Copyright (C) 2007-2026 Free Software Foundation, Inc.
+;; Copyright (C) 2007-2027 Free Software Foundation, Inc.
 
 ;; Author: Tom Tromey <tromey@redhat.com>
 ;;         Daniel Hackney <dan@haxney.org>

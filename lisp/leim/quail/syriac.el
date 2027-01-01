@@ -1,6 +1,6 @@
 ;;; syriac.el --- Quail package for inputting Syriac	-*- coding: utf-8; lexical-binding:t -*-
 
-;; Copyright (C) 2026 Free Software Foundation, Inc.
+;; Copyright (C) 2026-2027 Free Software Foundation, Inc.
 
 ;; Author: Lee Thompson <lee.p.thomp@gmail.com>
 ;; Keywords: multilingual, input method, Syriac

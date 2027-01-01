@@ -1,6 +1,6 @@
 ;;; timeclock-tests.el --- Test suite for timeclock.el  -*- lexical-binding:t -*-
 
-;; Copyright (C) 2026 Free Software Foundation, Inc.
+;; Copyright (C) 2026-2027 Free Software Foundation, Inc.
 
 ;; Author: Petteri Hintsanen <petterih@iki.fi>
 

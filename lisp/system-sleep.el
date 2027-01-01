@@ -1,6 +1,6 @@
 ;;; system-sleep.el --- System sleep/wake event management -*- lexical-binding: t -*-
 
-;; Copyright (C) 2025-2026 Free Software Foundation, Inc.
+;; Copyright (C) 2025-2027 Free Software Foundation, Inc.
 
 ;; Author: Stephane Marks <shipmints@gmail.com>
 ;; Maintainer: emacs-devel@gnu.org

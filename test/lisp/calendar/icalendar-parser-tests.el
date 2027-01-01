@@ -1,5 +1,5 @@
 ;;; tests/icalendar-parser.el --- Tests for icalendar-parser  -*- lexical-binding: t; -*-
-;; Copyright (C) 2025 Free Software Foundation, Inc.
+;; Copyright (C) 2025, 2027 Free Software Foundation, Inc.
 
 ;; This file is part of GNU Emacs.
 

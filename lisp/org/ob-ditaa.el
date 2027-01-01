@@ -1,6 +1,6 @@
 ;;; ob-ditaa.el --- Babel Functions for ditaa        -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2009-2026 Free Software Foundation, Inc.
+;; Copyright (C) 2009-2027 Free Software Foundation, Inc.
 
 ;; Authors: Eric Schulte
 ;;          Jarmo Hurri

@@ -1,6 +1,6 @@
 ;;; comp-test-direct-call-dup.el --- test direct calls with duplicate names -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2026 Free Software Foundation, Inc.
+;; Copyright (C) 2026-2027 Free Software Foundation, Inc.
 
 ;; This file is part of GNU Emacs.
 

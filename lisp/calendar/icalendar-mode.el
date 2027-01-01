@@ -1,7 +1,7 @@
 ;;; icalendar-mode.el --- Major mode for iCalendar format  -*- lexical-binding: t; -*-
 ;;;
 
-;; Copyright (C) 2024 Free Software Foundation, Inc.
+;; Copyright (C) 2024, 2027 Free Software Foundation, Inc.
 
 ;; Author: Richard Lawrence <rwl@recursewithless.net>
 ;; Created: October 2024

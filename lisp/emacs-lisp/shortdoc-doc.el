@@ -1,6 +1,6 @@
 ;;; shortdoc-doc.el --- Builtin shortdoc groups  -*- lexical-binding: t -*-
 
-;; Copyright (C) 2020-2026 Free Software Foundation, Inc.
+;; Copyright (C) 2020-2027 Free Software Foundation, Inc.
 
 ;; Keywords: lisp, help
 ;; Package: emacs

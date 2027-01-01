@@ -1,6 +1,6 @@
 ;;; org-element-ast.el --- Abstract syntax tree for Org  -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2023-2026 Free Software Foundation, Inc.
+;; Copyright (C) 2023-2027 Free Software Foundation, Inc.
 
 ;; Author: Ihor Radchenko <yantar92 at posteo dot net>
 ;; Maintainer: Ihor Radchenko <yantar92 at posteo dot net>

@@ -1,5 +1,5 @@
 /* Declarations for malloc and friends, used only on MS-DOS.
-   Copyright (C) 1990-1993, 1995-1996, 1999, 2002-2007, 2013-2026 Free
+   Copyright (C) 1990-1993, 1995-1996, 1999, 2002-2007, 2013-2027 Free
    Software Foundation, Inc.
 		  Written May 1989 by Mike Haertel.
 
@@ -281,7 +281,7 @@ extern struct mstats mstats (void);
 #endif
 
 /* Memory allocator `malloc'.
-   Copyright (C) 1990-1993, 1995-1996, 1999, 2002-2007, 2013-2026 Free
+   Copyright (C) 1990-1993, 1995-1996, 1999, 2002-2007, 2013-2027 Free
    Software Foundation, Inc.
 		  Written May 1989 by Mike Haertel.
 
@@ -925,7 +925,7 @@ _realloc (void *ptr, size_t size)
 
 #endif
 /* Free a block of memory allocated by `malloc'.
-   Copyright (C) 1990-1993, 1995-1996, 1999, 2002-2007, 2013-2026 Free
+   Copyright (C) 1990-1993, 1995-1996, 1999, 2002-2007, 2013-2027 Free
    Software Foundation, Inc.
 		  Written May 1989 by Mike Haertel.
 
@@ -1231,7 +1231,7 @@ cfree (void *ptr)
 }
 #endif
 /* Change the size of a block allocated by `malloc'.
-   Copyright (C) 1990-1993, 1995-1996, 1999, 2002-2007, 2013-2026 Free
+   Copyright (C) 1990-1993, 1995-1996, 1999, 2002-2007, 2013-2027 Free
    Software Foundation, Inc.
 		     Written May 1989 by Mike Haertel.
 
@@ -1399,7 +1399,7 @@ realloc (void *ptr, size_t size)
   hook = grealloc_hook;
   return (hook ? hook : _realloc_internal) (ptr, size);
 }
-/* Copyright (C) 1991-1992, 1994, 2025-2026 Free Software Foundation,
+/* Copyright (C) 1991-1992, 1994, 2025-2027 Free Software Foundation,
  * Inc.
 
 This library is free software; you can redistribute it and/or
@@ -1437,7 +1437,7 @@ calloc (size_t nmemb, size_t size)
     return memset (result, 0, bytes);
   return result;
 }
-/* Copyright (C) 1991-1992, 1994, 2025-2026 Free Software Foundation,
+/* Copyright (C) 1991-1992, 1994, 2025-2027 Free Software Foundation,
  * Inc.
 This file is part of the GNU C Library.
 
@@ -1479,7 +1479,7 @@ gdefault_morecore (ptrdiff_t increment)
 
 void *(*__morecore) (ptrdiff_t) = gdefault_morecore;
 
-/* Copyright (C) 1991-1992, 1994, 2025-2026 Free Software Foundation,
+/* Copyright (C) 1991-1992, 1994, 2025-2027 Free Software Foundation,
  * Inc.
 
 This library is free software; you can redistribute it and/or
@@ -1608,7 +1608,7 @@ posix_memalign (void **memptr, size_t alignment, size_t size)
 }
 
 /* Allocate memory on a page boundary.
-   Copyright (C) 1990-1993, 1995-1996, 1999, 2002-2007, 2013-2026 Free
+   Copyright (C) 1990-1993, 1995-1996, 1999, 2002-2007, 2013-2027 Free
    Software Foundation, Inc.
 
 This library is free software; you can redistribute it and/or
@@ -1688,7 +1688,7 @@ realloc (void *ptr, size_t size)
 #ifdef GC_MCHECK
 
 /* Standard debugging hooks for `malloc'.
-   Copyright (C) 1990-1993, 1995-1996, 1999, 2002-2007, 2013-2026 Free
+   Copyright (C) 1990-1993, 1995-1996, 1999, 2002-2007, 2013-2027 Free
    Software Foundation, Inc.
    Written May 1989 by Mike Haertel.
 

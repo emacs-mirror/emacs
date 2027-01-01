@@ -1,6 +1,6 @@
 ;;; project.el --- Operations on the current project  -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2015-2026 Free Software Foundation, Inc.
+;; Copyright (C) 2015-2027 Free Software Foundation, Inc.
 ;; Version: 0.12.0
 ;; Package-Requires: ((emacs "26.1") (xref "1.7.0"))
 

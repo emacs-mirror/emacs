@@ -1,6 +1,6 @@
 ;;; cperl-mode.el --- Perl code editing commands -*- lexical-binding:t -*-
 
-;; Copyright (C) 1985-2026 Free Software Foundation, Inc.
+;; Copyright (C) 1985-2027 Free Software Foundation, Inc.
 
 ;; Author: Ilya Zakharevich <ilyaz@cpan.org>
 ;;	Bob Olson

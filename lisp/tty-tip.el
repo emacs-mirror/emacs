@@ -1,6 +1,6 @@
 ;;; tty-tip.el --- Display tooltip-like child frames on ttys  -*- lexical-binding: t -*-
 
-;; Copyright (C) 2024-2026 Free Software Foundation, Inc.
+;; Copyright (C) 2024-2027 Free Software Foundation, Inc.
 
 ;; This file is part of GNU Emacs.
 

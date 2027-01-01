@@ -1,6 +1,6 @@
 ;;; refactor.el --- Language-agnostic refactoring interface  -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2026 Free Software Foundation, Inc.
+;; Copyright (C) 2026-2027 Free Software Foundation, Inc.
 ;; Author: João Távora <joaotavora@gmail.com>
 
 ;; Version: 0.1.2

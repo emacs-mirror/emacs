@@ -1,6 +1,6 @@
 ;;; m4-mode-tests.el --- tests for m4-mode.el -*- lexical-binding: t -*-
 
-;; Copyright (C) 2025 Free Software Foundation, Inc.
+;; Copyright (C) 2025, 2027 Free Software Foundation, Inc.
 
 ;; This file is part of GNU Emacs.
 

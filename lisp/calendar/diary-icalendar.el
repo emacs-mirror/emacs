@@ -1,6 +1,6 @@
 ;;; diary-icalendar.el --- Display iCalendar data in diary  -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2025-2026  Free Software Foundation, Inc.
+;; Copyright (C) 2025-2027 Free Software Foundation, Inc.
 
 ;; Author: Richard Lawrence <rwl@recursewithless.net>
 ;; Created: January 2025

@@ -1,6 +1,6 @@
 ;;; markdown-ts-mode-x.el --- markdown-ts-mode extras -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2026 Free Software Foundation, Inc.
+;; Copyright (C) 2026-2027 Free Software Foundation, Inc.
 
 ;; Author           : Rahul Martim Juliato <rahul.juliato@gmail.com>
 ;;                  : Stéphane Marks <shipmints@gmail.com>

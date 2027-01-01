@@ -1,6 +1,6 @@
 ;;; scrape-elpa.el --- Collect ELPA package suggestions  -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2024, 2026  Free Software Foundation, Inc.
+;; Copyright (C) 2024, 2026-2027 Free Software Foundation, Inc.
 
 ;; Author: Philip Kaludercic <philipk@posteo.net>
 ;; Keywords: tools

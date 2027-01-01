@@ -1,6 +1,6 @@
 ;;; ob-julia.el --- org-babel functions for julia code evaluation  -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2013-2026 Free Software Foundation, Inc.
+;; Copyright (C) 2013-2027 Free Software Foundation, Inc.
 ;; Authors: G. Jay Kerns
 ;; Keywords: literate programming, reproducible research, scientific computing
 ;; URL: https://github.com/phrb/ob-julia

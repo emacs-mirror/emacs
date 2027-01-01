@@ -1,6 +1,6 @@
 ;;; semantic/symref/global.el --- Use GNU Global for symbol references  -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2008-2026 Free Software Foundation, Inc.
+;; Copyright (C) 2008-2027 Free Software Foundation, Inc.
 
 ;; Author: Eric M. Ludlam <zappo@gnu.org>
 

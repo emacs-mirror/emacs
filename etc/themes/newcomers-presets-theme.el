@@ -1,6 +1,6 @@
 ;;; newcomers-presets-theme.el --- Theme of user options for newcomers  -*- lexical-binding:t -*-
 
-;; Copyright (C) 2026 Free Software Foundation, Inc.
+;; Copyright (C) 2026-2027 Free Software Foundation, Inc.
 
 ;; Author: Philip Kaludercic <philipk@posteo.net>
 

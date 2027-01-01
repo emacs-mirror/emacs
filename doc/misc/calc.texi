@@ -97,7 +97,7 @@ This file documents Calc, the GNU Emacs calculator, included with
 GNU Emacs @value{EMACSVER}.
 @end ifnotinfo
 
-Copyright @copyright{} 1990--1991, 2001--2026 Free Software Foundation,
+Copyright @copyright{} 1990--1991, 2001--2027 Free Software Foundation,
 Inc.
 
 @quotation

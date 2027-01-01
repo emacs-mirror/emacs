@@ -1,6 +1,6 @@
 ;;; elisp-scope.el --- Semantic analysis for Emacs Lisp symbols  -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2025-2026 Free Software Foundation, Inc.
+;; Copyright (C) 2025-2027 Free Software Foundation, Inc.
 
 ;; Author: Eshel Yaron <me@eshelyaron.com>
 ;; Keywords: lisp, languages

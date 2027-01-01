@@ -1,6 +1,6 @@
 /* Fundamental definitions for GNU Emacs Lisp interpreter. -*- coding: utf-8 -*-
 
-Copyright (C) 1985-2026 Free Software Foundation, Inc.
+Copyright (C) 1985-2027 Free Software Foundation, Inc.
 
 This file is part of GNU Emacs.
 

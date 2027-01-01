@@ -1,6 +1,6 @@
 /* Functions for image support on window system.
 
-Copyright (C) 1989-2026 Free Software Foundation, Inc.
+Copyright (C) 1989-2027 Free Software Foundation, Inc.
 
 This file is part of GNU Emacs.
 

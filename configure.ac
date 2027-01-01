@@ -4,7 +4,7 @@ dnl	autoconf
 dnl in the directory containing this script.
 dnl If you changed any AC_DEFINES, also run autoheader.
 dnl
-dnl Copyright (C) 1994-1996, 1999-2026 Free Software Foundation, Inc.
+dnl Copyright (C) 1994-1996, 1999-2027 Free Software Foundation, Inc.
 dnl
 dnl  This file is part of GNU Emacs.
 dnl
@@ -7371,7 +7371,7 @@ AC_SUBST([WINDOW_SYSTEM_OBJ])
 
 AH_TOP([/* GNU Emacs site configuration template file.
 
-Copyright (C) 1988-2026 Free Software Foundation, Inc.
+Copyright (C) 1988-2027 Free Software Foundation, Inc.
 
 This file is part of GNU Emacs.
 

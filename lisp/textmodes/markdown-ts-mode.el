@@ -1,6 +1,6 @@
 ;;; markdown-ts-mode.el --- tree sitter support for Markdown -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2024-2026 Free Software Foundation, Inc.
+;; Copyright (C) 2024-2027 Free Software Foundation, Inc.
 
 ;; Author           : Rahul Martim Juliato <rahul.juliato@gmail.com>
 ;;                  : Stéphane Marks <shipmints@gmail.com>

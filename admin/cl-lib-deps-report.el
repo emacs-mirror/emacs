@@ -1,7 +1,7 @@
 :;exec emacs -Q --batch -l "$0" -- "$@" # -*- lexical-binding: t -*-
 ;;; cl-lib-deps-report.el --- report cl-lib dependencies in lisp files -*- lexical-binding: t -*-
 
-;; Copyright (C) 2026 Free Software Foundation, Inc.
+;; Copyright (C) 2026-2027 Free Software Foundation, Inc.
 
 ;; This file is part of GNU Emacs.
 

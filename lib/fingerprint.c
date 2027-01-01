@@ -1,6 +1,6 @@
 /* Placeholder fingerprint for Emacs
 
-Copyright 2019-2026 Free Software Foundation, Inc.
+Copyright 2019-2027 Free Software Foundation, Inc.
 
 This file is part of GNU Emacs.
 
