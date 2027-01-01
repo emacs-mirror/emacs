@@ -61,7 +61,8 @@ AVOIDED_MODULES='
   access btoc32
   c32_apply_type_test c32_get_type_test
   c32isalnum c32rtomb c32tolower c32toupper
-  chmod close dup fchdir fstat gnulib-i18n
+  chmod close dirinfo-abstract dirinfo-impl
+  dup fchdir fstat gnulib-i18n
   langinfo-h libgmp-mpq
   localcharset localeinfo localename-unsafe-limited localtime lock
   mbrtoc32-regular mbsinit memchr mkdir
