@@ -241,7 +241,7 @@ If you have calls to 'tty-color-define' at the top level of your
 initialization file, move these into a function added to 'tty-setup-hook'.
 
 ---
-** Emacs now queries terminal palette colors.
+** For Xterm-compatible terminals, Emacs now queries palette colors.
 Terminal emulators have a palette of eight or sixteen basic colors and
 typically users can configure which true colors the terminal emulator
 should paint to the glass for each basic color.  Until now Emacs ignored
@@ -249,6 +249,9 @@ these settings, and assumed that the ANSI basic colors would always be
 displayed as an unconfigured Xterm displays them.  When supported by
 your terminal emulator, Emacs now queries it for its actual palette
 colors.
+
+This has not yet been implemented for non-Xterm-compatible terminals
+like the Windows Terminal.
 
 This change fixes at least one concrete bug (bug#82128), though you may
 observe unwanted visual differences in some configurations.  This might
