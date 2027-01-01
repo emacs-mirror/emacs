@@ -1,7 +1,6 @@
 /* Duplicate an open file descriptor to a specified file descriptor.
 
-   Copyright (C) 1999, 2004-2007, 2009-2027 Free Software Foundation,
-   Inc.
+   Copyright (C) 1999, 2004-2007, 2009-2027 Free Software Foundation, Inc.
 
    This file is free software: you can redistribute it and/or modify
    it under the terms of the GNU Lesser General Public License as
@@ -25,6 +24,10 @@
 
 #include <errno.h>
 #include <fcntl.h>
+
+#if REPLACE_FCHDIR
+# include "dirinfo-abstract.h"
+#endif
 
 #undef dup2
 

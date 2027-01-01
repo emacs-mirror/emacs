@@ -3,9 +3,9 @@
 % Load plain if necessary, i.e., if running under initex.
 \expandafter\ifx\csname fmtname\endcsname\relax\input plain\fi
 %
-\def\texinfoversion{2026-11-14.13}
+\def\texinfoversion{2026-12-18.18}
 %
-% Copyright 1985--1986, 1988, 1990--2027 Free Software Foundation, Inc.
+% Copyright 1985, 1986, 1988, 1990-2026 Free Software Foundation, Inc.
 %
 % This texinfo.tex file is free software: you can redistribute it and/or
 % modify it under the terms of the GNU General Public License as
@@ -156,8 +156,13 @@
 % scratch count register
 \newcount\countA
 
-% scratch dimen register
+% scratch dimen registers
 \newdimen\dimenA
+\newdimen\dimenB
+
+% scratch box registers
+\newbox\boxA
+\newbox\boxB
 
 % Give the space character the catcode for a space.
 \def\spaceisspace{\catcode`\ =10\relax}
@@ -1029,8 +1034,6 @@ where each line of input produces a line of output.}
 \newtoks\toksB
 \newtoks\toksC
 \newtoks\toksD
-\newbox\boxA
-\newbox\boxB
 \newif\ifpdf
 \newif\ifpdfmakepagedest
 
@@ -4575,6 +4578,13 @@ $$%
 
 % @multitable macros
 
+% Horizontal space to be left between columns.
+\newdimen\multitablecolspace
+\multitablecolspace=12pt
+
+\newdimen\multitableindent % Space to indent multitable
+\newdimen\multitablewidth % Width when borders are being shown
+
 % Macros used to set up halign preamble:
 %
 \let\endsetuptable\relax
@@ -4583,42 +4593,116 @@ $$%
 \def\xcolumnfractions{\columnfractions}
 \newif\ifsetpercent
 
+\newcount\colcount
+\newcount\lastcolumn
+
+% Used as base for columnfractions calculation
+\newdimen\havail
+
+\def\setuptable#1{%
+  \multitablewidth=0pt
+  \def\firstarg{#1}%
+  \ifx\firstarg\xendsetuptable
+    \let\go = \relax
+  \else\ifx\firstarg\xcolumnfractions
+    \global\setpercenttrue
+    \havail=\hsize
+    \let\go\setuptablecolumnfractions
+  \else
+    \def\go{\setuptableprototypes{#1}}%
+  \fi\fi
+  \go
+}
+
+% parse a @multitable line with column prototypes
+\def\setuptableprototypes#1{%
+  \def\firstarg{#1}%
+  \ifx\firstarg\xendsetuptable
+    \lastcolumn = \colcount
+    \let\go = \relax
+  \else
+    \global\advance\colcount by 1
+    \setbox0=\hbox{#1\unskip\space}% Add a normal word space as a
+              % separator; typically that is always in the input, anyway.
+    \dimenA = \wd0
+    \expandafter\xdef\csname col\the\colcount\endcsname{\the\dimenA}%
+    \let\go = \setuptableprototypes
+  \fi
+  \go
+}
+
+% parse a @multitable @columnfractions line
+\def\setuptablecolumnfractions#1{%
+  \def\firstarg{#1}%
+  \ifx\firstarg\xendsetuptable
+    \lastcolumn = \colcount
+    %
+    \ifflagclear{txioldcolumnfractions}{%
+      % "@set txioldcolumnfractions" is a compatibility option.
+      % See comment in \startmultitablehalign.
+      %
+      % Now we know the number of columns, subtract the intercolumn padding
+      % from \havail.
+      % \havail = \havail - (\colcount - 1) * \multitablecolspace
+      \countA = \colcount
+      \advance\countA by -1
+      \dimenA = \havail
+      \multiply\countA by -1
+      \advance\dimenA by \countA\multitablecolspace
+      \iftximultitableborders
+        % Subtract space for padding before first column and after last column,
+        % as well as the width of vertical rules.
+        \advance\dimenA by -1\multitablecolspace
+        \countA = \colcount
+        \advance\countA by 1
+        \multiply\countA by -1
+        \dimenB=0.4pt % width of \vrule
+        \advance\dimenA by \countA\dimenB
+      \else
+      \fi
+      \havail = \dimenA
+    }{}%
+    %
+    \let\go = \relax
+  \else
+     % Put the argument back for the \pickupwholefraction call, so
+     % we'll always have a period there to be parsed.
+     \def\go{\pickupwholefraction#1}%
+  \fi
+  \go
+}
+
+% Calculate total width of multitable on the page.  This calculation
+% assumes that borders are being displayed.
+\def\setmultitablewidth{%
+  \countA = \colcount
+  \loop
+    \advance\multitablewidth by \csname col\the\countA\endcsname
+    \advance \countA by -1
+  \ifnum\countA > 0\repeat
+  %
+  % Add padding
+  \ifflagclear{txioldcolumnfractions}{%
+    \countA = \colcount
+    \advance\multitablewidth by \countA\multitablecolspace
+    %
+  }{%
+    \advance\multitablewidth by \multitablecolspace
+  }%
+  % Add borders
+  \countA = \colcount
+  \advance\countA by 1
+  \dimenB=0.4pt % width of \vrule
+  \advance\multitablewidth by \countA\dimenB
+}
+
 % #1 is the @columnfraction, usually a decimal number like .5, but might
 % be just 1.  We just use it, whatever it is.
 %
 \def\pickupwholefraction#1 {%
   \global\advance\colcount by 1
-  \expandafter\xdef\csname col\the\colcount\endcsname{#1\hsize}%
-  \setuptable
-}
-
-\newcount\colcount
-\def\setuptable#1{%
-  \def\firstarg{#1}%
-  \ifx\firstarg\xendsetuptable
-    \let\go = \relax
-  \else
-    \ifx\firstarg\xcolumnfractions
-      \global\setpercenttrue
-    \else
-      \ifsetpercent
-         \let\go\pickupwholefraction
-      \else
-         \global\advance\colcount by 1
-         \setbox0=\hbox{#1\unskip\space}% Add a normal word space as a
-                   % separator; typically that is always in the input, anyway.
-         \expandafter\xdef\csname col\the\colcount\endcsname{\the\wd0}%
-      \fi
-    \fi
-    \ifx\go\pickupwholefraction
-      % Put the argument back for the \pickupwholefraction call, so
-      % we'll always have a period there to be parsed.
-      \def\go{\pickupwholefraction#1}%
-    \else
-      \let\go = \setuptable
-    \fi%
-  \fi
-  \go
+  \expandafter\gdef\csname col\the\colcount\endcsname{#1\havail}%
+  \setuptablecolumnfractions
 }
 
 % @headitem starts a heading row, which we typeset in bold.  Assignments
@@ -4638,6 +4722,10 @@ $$%
 %
 \def\tab{\checkenv\multitable &\the\everytab}%
 
+% Undocumented.  Provide \tximultitableborderstrue and
+% \tximultitablebordersfalse for adding borders to @multitable output.
+\newif\iftximultitableborders
+
 \newtoks\everytab  % insert after every tab.
 %
 \envdef\multitable{%
@@ -4655,6 +4743,16 @@ $$%
   \parskip=0pt
   \parindent=6pt
   \overfullrule=0pt
+  \multitableindent=\leftskip
+  %
+  \iftximultitableborders
+    % Always add 0pt between rows of the table.  This avoids gaps when adding
+    % vertical borders.  The \halign preamble uses \strut so we should have
+    % correct spacing.
+    \lineskip=0pt \lineskiplimit=\maxdimen
+    \vskip4pt
+  \fi
+  %
   \global\colcount=0
   %
   \everycr = {%
@@ -4668,6 +4766,10 @@ $$%
       % Perhaps a \nobreak, then reset:
       \headitemcrhook
       \global\let\headitemcrhook=\relax
+      % Add indent of surrounding text
+      \iftximultitableborders\hbox{%
+        \hskip\multitableindent\leaders\hrule \hskip \multitablewidth}%
+      \fi
     }%
   }%
   %
@@ -4676,32 +4778,95 @@ $$%
 \def\domultitable#1{%
   % To parse everything between @multitable and @item:
   \setuptable#1 \endsetuptable
+  \advance\havail by -1\multitableindent
+  \iftximultitableborders\setmultitablewidth\fi
   %
-  % This preamble sets up a generic column definition, which will
-  % be used as many times as user calls for columns.
-  % \vtop will set a single line and will also let text wrap and
-  % continue for many paragraphs if desired.
+  % Hook @headitem and @item to start the \halign.  This avoids starting
+  % an extra row of the alignment with any extra material before the first
+  % row, such as a comment or conditional command.
+  \let\realheaditem\headitem
+  \let\realitem\item
+  \def\headitem{%
+    \let\headitem\realheaditem
+    \let\item\realitem
+    \startmultitablehalign
+    \headitem
+  }%
+  \def\item{%
+    \let\headitem\realheaditem
+    \let\item\realitem
+    \startmultitablehalign
+    \item
+  }%
+}
+\def\startmultitablehalign{%
+  % This preamble sets up a generic cell template, which will
+  % be used for each cell in the multitable.  \colcount starts at 0
+  % at the beginning of a row and is incremented for each column.
+  % We access the column widths in the macros \colN where N is the
+  % value of \colcount.
   \halign\bgroup &%
     \global\advance\colcount by 1
+    \ifnum\colcount=1
+      \hskip\multitableindent
+    \fi
+    \iftximultitableborders
+      \vrule
+      % Increase minimum space between baseline and horizontal border above
+      \vrule width 0pt height 10.5pt
+    \fi
     \strut
+    % \vtop will set a single line and will also let text wrap and
+    % continue for many paragraphs if desired.
     \vtop{%
-      \advance\hsize by -1\leftskip
+      \lineskiplimit=0pt \lineskip=1pt % restore usual inter-line spacing
       % Find the correct column width
-      \hsize=\expandafter\csname col\the\colcount\endcsname
+      \hsize=\csname col\the\colcount\endcsname
+      %
+      \ifflagclear{txioldcolumnfractions}{}{%
+        % Compatibility option to match old output for Texinfo files with
+        % precisely chosen columnfractions.  Fractions were calculated based
+        % on the total length of the line including inter-column padding, and
+        % all columns except the first had padding included in their width.
+        % Here we find the available width for text not including padding.
+        \ifnum\colcount = 1 \else
+          \advance\hsize by -1\multitablecolspace
+        \fi
+      }%
       %
       \advance\rightskip by -1\rightskip % Zero leaving only any stretch
+      %
+      % Add space between columns in order to keep entries from bumping
+      % into each other.  Add space at both left and right, except at the
+      % first and last columns.
+      %
       \ifnum\colcount=1
-        \advance\hsize by\leftskip % Add indent of surrounding text
-      \else
-        % In order to keep entries from bumping into each other.
-        \leftskip=12pt
-        \ifsetpercent \else
-          % If a template has been used
+        \iftximultitableborders
+          \leftskip=.5\multitablecolspace
           \advance\hsize by \leftskip
+        \else
+          \leftskip=0pt
         \fi
+      \else
+        \leftskip=.5\multitablecolspace
+        \advance\hsize by \leftskip
       \fi
-      \noindent\ignorespaces##\unskip\strut
-    }\cr
+      \ifnum\colcount=\lastcolumn
+        \iftximultitableborders
+          \rightskip=.5\multitablecolspace
+          \advance\hsize by \rightskip
+        \fi
+      \else
+        \rightskip=.5\multitablecolspace
+        \advance\hsize by \rightskip
+      \fi
+      %
+      \noindent\ignorespaces##\ifhmode\unskip\strut\fi
+    }%
+    \iftximultitableborders\ifnum\colcount=\lastcolumn
+      \vrule
+    \fi\fi
+    \cr
 }
 \def\Emultitable{%
   \crcr
@@ -6670,8 +6835,12 @@ might help (with 'rm \jobname.?? \jobname.??s')%
 % Define @majorheading, @chapheading, @heading and @subheading
 
 \parseargdef\majorheading{%
-  {\advance\chapheadingskip by 10pt \chapbreak }%
-  \chapheadingzzzz{#1}%
+  \ifnum\secbase = 0
+    {\advance\chapheadingskip by 10pt \chapbreak }%
+    \chapheadingzzzz{#1}%
+  \else
+    \hdghead0{#1}%
+  \fi
 }
 
 \parseargdef\chapheading{\hdghead0{#1}}
@@ -10196,7 +10365,7 @@ might help (with 'rm \jobname.?? \jobname.??s')%
   \penalty 1000
   \vskip 0pt plus -5\baselineskip
   %
-  \vtop\bgroup
+  \setbox\boxA=\vtop\bgroup
     \def\floattype{#1}%
     \def\floatlabel{#2}%
     \def\floatloc{#3}% we do nothing with this yet.
@@ -10309,6 +10478,18 @@ might help (with 'rm \jobname.?? \jobname.??s')%
       }%
     \fi
   \egroup  % end of \vtop
+  %
+  % If box with the contents of the float is unlikely to fit on one
+  % page, allow it to split across pages.
+  \dimenA=\ht\boxA
+  \advance\dimenA by\dp\boxA
+  \advance\dimenA by -3\baselineskip
+  %
+  \ifdim\dimenA > \vsize
+    \unvbox\boxA
+  \else
+    \box\boxA
+  \fi
   %
   \checkinserts
 }
@@ -11281,6 +11462,31 @@ directory should work if nowhere else does.}
   \def\nolig{{}}
 \fi
 
+\ifpdf
+  % Give alternate text for copying to the system clipboard using "ActualText",
+  % which was introduced in PDF version 1.4 (2001).  See PDF Reference 1.7,
+  % section 10.8.3 "Replacement Text".
+  % #1 is the text to display.
+  % #2 is the text for copying.
+  % #2 should be wrapped in ( ... ) to use plain ASCII, <FEFF ... > to use
+  % UTF-16BE hexadecimal.  (See PDF Reference 1.7, section 3.2.3.)
+  % Note we do not output #1 inside \pdfliteral, so we are not responsible
+  % for the exact PDF code used to display the visible text.
+  % In the language of the PDF Reference, BDC begins a "marked-content
+  % sequence" (section 10.5).  BDC takes the Span "tag" and the property
+  % list (enclosed in << ... >>) as arguments.  The "marked content"
+  % is terminated by EMC.
+  \def\pdfactualtext#1#2{%
+    \pdfliteral direct{/Span << /ActualText #2 >> BDC}%
+    #1%
+    \pdfliteral direct{EMC}%
+  }%
+\else
+  \def\pdfactualtext#1#2{%
+    #1%
+  }%
+\fi
+
 % https://en.wikipedia.org/wiki/Plane_(Unicode)#Basic_M
 % U+0000..U+007F = https://en.wikipedia.org/wiki/Basic_Latin_(Unicode_block)
 % U+0080..U+00FF = https://en.wikipedia.org/wiki/Latin-1_Supplement_(Unicode_block)
@@ -11896,8 +12102,8 @@ directory should work if nowhere else does.}
   \DeclareUnicodeCharacter{2007}{\hphantom{0}}%
   %
   % Punctuation
-  \DeclareUnicodeCharacter{2013}{--}%
-  \DeclareUnicodeCharacter{2014}{---}%
+  \DeclareUnicodeCharacter{2013}{\ifusingtt{\pdfactualtext{-}{<FEFF2013>}}{--}}%
+  \DeclareUnicodeCharacter{2014}{\ifusingtt{\pdfactualtext{-}{<FEFF2014>}}{---}}%
   \DeclareUnicodeCharacter{2018}{\quoteleft\nolig}%
   \DeclareUnicodeCharacter{2019}{\quoteright\nolig}%
   \DeclareUnicodeCharacter{201A}{\quotesinglbase{}}%

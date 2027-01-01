@@ -28,6 +28,11 @@
 #if !defined __MINGW32__ || defined _UCRT
 # define WIN32_LEAN_AND_MEAN  /* avoid including junk */
 # include <windows.h>
+/* Don't assume that UNICODE is not defined.  */
+# undef GetEnvironmentVariable
+# define GetEnvironmentVariable GetEnvironmentVariableA
+# undef SetEnvironmentVariable
+# define SetEnvironmentVariable SetEnvironmentVariableA
 #endif
 
 void

@@ -1,5 +1,5 @@
 # regex.m4
-# serial 82
+# serial 83
 dnl Copyright (C) 1996-2001, 2003-2027 Free Software Foundation, Inc.
 dnl This file is free software; the Free Software Foundation
 dnl gives unlimited permission to copy and/or distribute it,
@@ -11,9 +11,23 @@ dnl Mostly written by Jim Meyering.
 
 AC_PREREQ([2.50])
 
+# Packages that do not use REG_ICASE or RE_ICASE can call
+# gl_SET_REGEX_ICASE([no]) before gl_INIT to relax the system regex checks.
+AC_DEFUN([gl_SET_REGEX_ICASE],
+[
+  AC_BEFORE([$0], [gl_REGEX])
+  m4_case([$1],
+    [yes], [m4_define([gl_regex_icase], [1])],
+    [no],  [m4_define([gl_regex_icase], [0])],
+    [m4_fatal([$0: expected yes or no])])
+])
+
 AC_DEFUN([gl_REGEX],
 [
   AC_REQUIRE([AC_CANONICAL_HOST]) dnl for cross-compiles
+  m4_define_default([gl_regex_icase], [1])
+  AC_DEFINE([GNULIB_REGEX_ICASE], gl_regex_icase,
+    [Define to 1 if the package requires REG_ICASE or RE_ICASE.])
   AC_ARG_WITH([included-regex],
     [AS_HELP_STRING([[--without-included-regex]],
                     [don't compile regex; this is the default on systems
@@ -30,8 +44,10 @@ AC_DEFUN([gl_REGEX],
     # regex.c.
     AC_CHECK_DECLS_ONCE([alarm])
     AC_CHECK_HEADERS_ONCE([malloc.h])
-    AC_CACHE_CHECK([for working re_compile_pattern],
-                   [gl_cv_func_re_compile_pattern_working],
+    AS_VAR_PUSHDEF([gl_regex_cache], m4_if(gl_regex_icase, [1],
+      [gl_cv_func_re_compile_pattern_working],
+      [gl_cv_func_re_compile_pattern_working_no_icase]))
+    AC_CACHE_CHECK([for working re_compile_pattern], [gl_regex_cache],
       [AC_RUN_IFELSE(
         [AC_LANG_PROGRAM(
           [[#include <regex.h>
@@ -84,6 +100,7 @@ AC_DEFUN([gl_REGEX],
 
             if (setlocale (LC_ALL, "en_US.UTF-8"))
               {
+#if GNULIB_REGEX_ICASE
                 {
                   /* https://sourceware.org/ml/libc-hacker/2006-09/msg00008.html
                      This test needs valgrind to catch the bug on Debian
@@ -108,6 +125,7 @@ AC_DEFUN([gl_REGEX],
                       regfree (&regex);
                     }
                 }
+#endif
 
                 {
                   /* This test is from glibc bug 15078.
@@ -229,6 +247,7 @@ AC_DEFUN([gl_REGEX],
                 regfree (&regex);
               }
 
+#if GNULIB_REGEX_ICASE
             /* The version of regex.c in older versions of gnulib
                ignored RE_ICASE.  Detect that problem too.  */
             re_set_syntax (RE_SYNTAX_EMACS | RE_ICASE);
@@ -247,6 +266,7 @@ AC_DEFUN([gl_REGEX],
                   }
                 regfree (&regex);
               }
+#endif
 
             /* Catch a bug reported by Vin Shelton in
                https://lists.gnu.org/r/bug-coreutils/2007-06/msg00089.html
@@ -352,6 +372,7 @@ AC_DEFUN([gl_REGEX],
                 }
             }
 
+#if GNULIB_REGEX_ICASE
             /* Test for glibc bug 20381
                <https://sourceware.org/bugzilla/show_bug.cgi?id=20381>.  */
             if (setlocale (LC_ALL, "el_GR.iso88597")
@@ -387,7 +408,8 @@ AC_DEFUN([gl_REGEX],
 
                 if (! setlocale (LC_ALL, "C"))
                   return 64;
-            }
+              }
+#endif
 
 #if 0
             /* It would be nice to reject hosts whose regoff_t values are too
@@ -403,20 +425,21 @@ AC_DEFUN([gl_REGEX],
 
             return result;
           ]])],
-        [gl_cv_func_re_compile_pattern_working=yes],
-        [gl_cv_func_re_compile_pattern_working=no],
+        [gl_regex_cache=yes],
+        [gl_regex_cache=no],
         [case "$host_os" in
                               # Guess no on native Windows.
-           mingw* | windows*) gl_cv_func_re_compile_pattern_working="guessing no" ;;
+           mingw* | windows*) gl_regex_cache="guessing no" ;;
                               # Otherwise obey --enable-cross-guesses.
-           *)                 gl_cv_func_re_compile_pattern_working="$gl_cross_guess_normal" ;;
+           *)                 gl_regex_cache="$gl_cross_guess_normal" ;;
          esac
         ])
       ])
-    case "$gl_cv_func_re_compile_pattern_working" in #(
+    case "$gl_regex_cache" in #(
       *yes) ac_use_included_regex=no;; #(
       *no) ac_use_included_regex=yes;;
     esac
+    AS_VAR_POPDEF([gl_regex_cache])
     ;;
   *) AC_MSG_ERROR([Invalid value for --with-included-regex: $with_included_regex])
     ;;

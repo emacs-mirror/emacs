@@ -20,44 +20,83 @@
 #define _SCRATCH_BUFFER_H
 
 /* Scratch buffers with a default stack allocation and fallback to
-   heap allocation.  It is expected that this function is used in this
-   way:
+   heap allocation.
 
-     struct scratch_buffer tmpbuf;
-     scratch_buffer_init (&tmpbuf);
+   The two main use-cases of this facility are:
 
-     while (!function_that_uses_buffer (tmpbuf.data, tmpbuf.length))
-       if (!scratch_buffer_grow (&tmpbuf))
-	 return -1;
+   * A buffer of fixed size.
 
-     scratch_buffer_free (&tmpbuf);
-     return 0;
+     Code that was previously using alloca() like this:
 
-   The allocation functions (scratch_buffer_grow,
-   scratch_buffer_grow_preserve, scratch_buffer_set_array_size) make
-   sure that the heap allocation, if any, is freed, so that the code
-   above does not have a memory leak.  The buffer still remains in a
-   state that can be deallocated using scratch_buffer_free, so a loop
-   like this is valid as well:
+         size_t need = ...;
+         void *tmpbuf = alloca (need);
+         ... function_that_uses_buffer (tmpbuf, need) ...;
 
-     struct scratch_buffer tmpbuf;
-     scratch_buffer_init (&tmpbuf);
+     would trigger a stack overflow when need > 8 MiB (or less when running
+     in a thread other than the main thread).  Therefore a simple change to
+     use heap allocation always would be possible:
 
-     while (!function_that_uses_buffer (tmpbuf.data, tmpbuf.length))
-       if (!scratch_buffer_grow (&tmpbuf))
-	 break;
+         size_t need = ...;
+         void *tmpbuf = malloc (need);
+         if (tmpbuf == NULL)
+           ... error handling ...;
+         ... function_that_uses_buffer (tmpbuf, need) ...;
+         free (tmpbuf);
 
-     scratch_buffer_free (&tmpbuf);
+     But this has the drawback that it is inefficient for small buffer sizes.
+     In places where such small buffer sizes (say, <= 1 KiB) occur much
+     more frequently than large ones (> 1 KiB), the alternative is the
+     scratch_buffer facility:
 
-   scratch_buffer_grow and scratch_buffer_grow_preserve are guaranteed
-   to grow the buffer by at least 512 bytes.  This means that when
-   using the scratch buffer as a backing store for a non-character
-   array whose element size, in bytes, is 512 or smaller, the scratch
-   buffer only has to grow once to make room for at least one more
-   element.
+         size_t need = ...;
+         struct scratch_buffer tmpbuf;
+         scratch_buffer_init (&tmpbuf);
+         if (!scratch_buffer_set_array_size (&tmpbuf, need, 1))
+           ... error handling ...;
+         ... function_that_uses_buffer (tmpbuf.data, need) ...;
+         scratch_buffer_free (&tmpbuf);
+
+   * A buffer of growing size.
+
+     In this case, it is expected that this function is used in this way:
+
+         struct scratch_buffer tmpbuf;
+         scratch_buffer_init (&tmpbuf);
+
+         while (!function_that_uses_buffer (tmpbuf.data, tmpbuf.length))
+           if (!scratch_buffer_grow (&tmpbuf))
+             return -1;
+
+         scratch_buffer_free (&tmpbuf);
+         return 0;
+
+     The allocation functions (scratch_buffer_grow,
+     scratch_buffer_grow_preserve, scratch_buffer_set_array_size) make
+     sure that the heap allocation, if any, is freed, so that the code
+     above does not have a memory leak.  The buffer still remains in a
+     state that can be deallocated using scratch_buffer_free, so a loop
+     like this is valid as well:
+
+         struct scratch_buffer tmpbuf;
+         scratch_buffer_init (&tmpbuf);
+
+         while (!function_that_uses_buffer (tmpbuf.data, tmpbuf.length))
+           if (!scratch_buffer_grow (&tmpbuf))
+             break;
+
+         scratch_buffer_free (&tmpbuf);
+
+     scratch_buffer_grow and scratch_buffer_grow_preserve are guaranteed
+     to grow the buffer by at least 512 bytes.  This means that when
+     using the scratch buffer as a backing store for a non-character
+     array whose element size, in bytes, is 512 or smaller, the scratch
+     buffer only has to grow once to make room for at least one more
+     element.
 */
 
+#include <errno.h>
 #include <stdbool.h>
+#include <stdckdint.h>
 #include <stddef.h>
 #include <stdlib.h>
 
@@ -113,23 +152,44 @@ scratch_buffer_grow_preserve (struct scratch_buffer *buffer)
   return __glibc_likely (__libc_scratch_buffer_grow_preserve (buffer));
 }
 
+/* Grow *BUFFER so that it can store NEW_LENGTH bytes.
+   NEW_LENGTH must be larger than BUFFER->length.
+   The buffer contents are NOT preserved.
+   Return true on success, false on allocation failure (in which case
+   the old buffer is freed, but *BUFFER remains in a free-able state,
+   and errno is set).  */
+bool __libc_scratch_buffer_grow_to (struct scratch_buffer *buffer,
+				    size_t new_length);
+libc_hidden_proto (__libc_scratch_buffer_grow_to)
+
 /* Grow *BUFFER so that it can store at least NELEM elements of SIZE
    bytes.  The buffer contents are NOT preserved.  Both NELEM and SIZE
    can be zero.  Return true on success, false on allocation failure
    (in which case the old buffer is freed, but *BUFFER remains in a
    free-able state, and errno is set).  It is unspecified whether this
    function can reduce the array size.  */
-bool __libc_scratch_buffer_set_array_size (struct scratch_buffer *buffer,
-					   size_t nelem, size_t size);
-libc_hidden_proto (__libc_scratch_buffer_set_array_size)
-
-/* Alias for __libc_scratch_set_array_size.  */
 static __always_inline bool
 scratch_buffer_set_array_size (struct scratch_buffer *buffer,
 			       size_t nelem, size_t size)
 {
-  return __glibc_likely (__libc_scratch_buffer_set_array_size
-			 (buffer, nelem, size));
+  size_t new_length;
+  /* This overflow check is inlined.  */
+  if (__glibc_unlikely (ckd_mul (&new_length, nelem, size)))
+    {
+      /* Overflow.  Discard the old buffer, but it must remain valid
+	 to free.  */
+      scratch_buffer_free (buffer);
+      scratch_buffer_init (buffer);
+      __set_errno (ENOMEM);
+      return false;
+    }
+
+  if (__glibc_likely (new_length <= buffer->length))
+    /* Nothing to do.  */
+    return true;
+
+  /* Grow the buffer.  */
+  return __libc_scratch_buffer_grow_to (buffer, new_length);
 }
 
 #endif /* _SCRATCH_BUFFER_H */

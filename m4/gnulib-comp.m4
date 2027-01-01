@@ -852,6 +852,7 @@ AC_DEFUN([gl_INIT],
   {
     if $gl_gnulib_enabled_8444034ea779b88768865bb60b4fb8c9; then :; else
       AC_PROG_MKDIR_P
+      gl_MODULE_INDICATOR([glibc-internal/scratch_buffer])
       gl_gnulib_enabled_8444034ea779b88768865bb60b4fb8c9=true
     fi
   }
@@ -1436,7 +1437,7 @@ AC_DEFUN([gl_FILE_LIST], [
   lib/malloc/scratch_buffer.h
   lib/malloc/scratch_buffer_grow.c
   lib/malloc/scratch_buffer_grow_preserve.c
-  lib/malloc/scratch_buffer_set_array_size.c
+  lib/malloc/scratch_buffer_grow_to.c
   lib/md5-stream.c
   lib/md5.c
   lib/md5.h
