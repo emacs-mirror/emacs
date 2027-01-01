@@ -25,7 +25,7 @@ AC_PREREQ([2.65])
 AC_INIT([libexec], [32.0.50], [bug-gnu-emacs@gnu.org], [],
   [https://www.gnu.org/software/emacs/])
 
-AH_TOP([/* Copyright (C) 2026 Free Software Foundation, Inc.
+AH_TOP([/* Copyright (C) 2027 Free Software Foundation, Inc.
 
 This file is part of GNU Emacs.
 
