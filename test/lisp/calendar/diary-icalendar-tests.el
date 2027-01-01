@@ -1032,8 +1032,11 @@ SOURCE, if given, should be a symbol; it is used to name the test."
      ((ical:dtstart :value dtstart)
       (ical:rrule :value rrule)
       (ical:summary :value summary))
-   (should (equal dtstart
-                  (calendar-nth-named-day 4 5 1 di:recurring-start-year)))
+   (let* ((wed (calendar-nth-named-day 4 3 1
+                                       diary-icalendar-recurring-start-year))
+          (expected (calendar-gregorian-from-absolute
+                     (+ 2 (calendar-absolute-from-gregorian wed)))))
+     (should (equal dtstart expected)))
    (should (eq (ical:rrule-freq rrule) 'MONTHLY))
    ;; day 3 is Wednesday, so offset of 2 means Friday (=5):
    (should (equal (ical:rrule-by* 'BYDAY rrule) (list '(5 . 4))))
