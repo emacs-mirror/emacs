@@ -26,6 +26,10 @@
   (should (equal (nnrss-normalize-date "2004-09-17T05:09:49.001+00:00")
                  "Fri, 17 Sep 2004 05:09:49 +0000")))
 
+(ert-deftest test-nnrss-normalize-1 ()
+  (should (equal (nnrss-normalize-date "Fri, 25 Dec 2026 13:39:00 +0900")
+                 "Fri, 25 Dec 2026 13:39:00 +0900")))
+
 (defconst test-nnrss-xml
   '((rss
      ((version . "2.0")

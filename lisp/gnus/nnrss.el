@@ -465,9 +465,10 @@ which RSS 2.0 allows."
 		   day (string-to-number (aref vector 2)))
 	     (unless (>= (length (setq time (aref vector 3))) 3)
 	       (setq time "00:00:00"))
-	     (when (and (setq zone (aref vector 4))
-			(not (string-match "\\`[A-Z+-]" zone)))
-	       (setq zone nil))))
+             (when (and (setq zone (aref vector 4))
+                        (not (string-match
+                              "\\`[A-Z+-]\\|\\`[-+][01][0-9]\\{3\\}\\'" zone)))
+               (setq zone nil))))
 	  ;; ISO 8601
 	  ((iso8601-valid-p date)
 	   (let ((decoded (decoded-time-set-defaults (iso8601-parse date))))
@@ -486,9 +487,14 @@ which RSS 2.0 allows."
 		  (format-time-string "%a, %d %b %Y "
 				      (encode-time 0 0 0 day month year)))
 		time
-		(if zone
-		    (format-time-string " %z" nil zone)
-		  ""))
+                (cond ((null zone)
+                       "")
+                      ;; Numerical zone, as in "+0900".
+                      ((and (stringp zone)
+                            (string-match-p "\\`[-+][01][0-9]\\{3\\}\\'" zone))
+                       (format " %s" zone))
+                      (t
+		       (format-time-string " %z" nil zone))))
       (message-make-date given))))
 
 ;;; data functions
