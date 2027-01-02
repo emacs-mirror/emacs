@@ -4357,7 +4357,7 @@ fi
 AC_SUBST([XWIDGETS_OBJ])
 
 if test "$window_system" = "pgtk"; then
-  CAIRO_REQUIRED=1.12.0
+  CAIRO_REQUIRED=1.14.0
   CAIRO_MODULE="cairo >= $CAIRO_REQUIRED"
   EMACS_CHECK_MODULES([CAIRO], [$CAIRO_MODULE])
   if test $HAVE_CAIRO = yes; then
