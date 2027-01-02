@@ -25249,12 +25249,21 @@ static Lisp_Object
 get_it_property (struct it *it, Lisp_Object prop)
 {
   Lisp_Object position, object = it->object;
+  ptrdiff_t pos;
 
   if (STRINGP (object))
-    position = make_fixnum (IT_STRING_CHARPOS (*it));
+    {
+      pos = IT_STRING_CHARPOS (*it);
+      if (!(0 <= pos && pos < SCHARS (object)))
+	return Qnil;
+      position = make_fixnum (pos);
+    }
   else if (BUFFERP (object))
     {
-      position = make_fixnum (IT_CHARPOS (*it));
+      pos = IT_CHARPOS (*it);
+      if (!(BEGV <= pos && pos <= ZV))
+	return Qnil;
+      position = make_fixnum (pos);
       object = it->window;
     }
   else
