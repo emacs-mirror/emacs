@@ -6078,21 +6078,18 @@ garbage_collect (void)
 #endif
     }
 
+#ifndef HAVE_MPS
+  /* Must happen after marking ordinarily reachable objects and before
+     marking finalizers.  */
+  mark_and_sweep_weak_table_contents ();
+  eassert (weak_hash_tables == NULL);
+
   /* Now pre-sweep finalizers.  Here, we add any unmarked finalizers
      to doomed_finalizers so we can run their associated functions
      after GC.  It's important to scan finalizers at this stage so
      that we can be sure that unmarked finalizers are really
      unreachable except for references from their associated functions
      and from other finalizers.  */
-
-#ifndef HAVE_MPS
-  for (struct Lisp_Finalizer *f = finalizers.next; f != &finalizers;
-       f = f->next)
-    mark_object (f->function);
-
-  /* Must happen after all other marking and before gc_sweep.  */
-  mark_and_sweep_weak_table_contents ();
-  eassert (weak_hash_tables == NULL);
 
   queue_doomed_finalizers (&doomed_finalizers, &finalizers);
   mark_finalizer_list (&doomed_finalizers);

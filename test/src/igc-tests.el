@@ -499,8 +499,8 @@ exited abnormally with code 255$"))))))
         (table (make-hash-table :weakness 'value)))
     (igc-tests--join-thread
      (lambda ()
-       (let* ((query (treesit-query-compile 'json "(_) @x" t))
-              (res (treesit-query-capture node query)))
+       (let* ((query (treesit-query-compile 'json "(_) @x" t)))
+         (ignore (treesit-query-capture node query))
          (puthash 'key query table))))
     (igc-tests--collect)
     (should (not (gethash 'key table)))))
@@ -519,7 +519,7 @@ exited abnormally with code 255$"))))))
                            (setq key-was-present (gethash key table)))))))
     (igc-tests--collect)
     (should finalizer-ran)
-    (should key-was-present)))
+    (should (not key-was-present))))
 
 (ert-deftest igc-tests-finalization-6 ()
   (let* ((table (make-hash-table :weakness 'key))
@@ -534,7 +534,7 @@ exited abnormally with code 255$"))))))
               (finalizer (make-finalizer fun)))
          (puthash key finalizer table))))
     (igc-tests--collect)
-    (should (not finalizer-ran))
+    (should finalizer-ran)
     (should (not key-was-present))))
 
 (ert-deftest igc-tests-finalization-7 ()
@@ -560,8 +560,48 @@ exited abnormally with code 255$"))))))
                      (setq finalizer finalizer2))))
          (setq finalizer2 (make-finalizer fun)))))
     (igc-tests--collect)
-    (should (not finalizer))
-    (should (not finalizer-ran))))
+    (should (equal (prin1-to-string finalizer)
+                   "#<finalizer used>"))
+    (should finalizer-ran)))
+
+;; The intention here is to call FUNCTION with OBJECT as argument, when
+;; OBJECT becomes finalizable.  I.e. when OBJECT is only reachable
+;; through finalizers.
+(defun igc-tests--add-finalizer (table object function)
+  (should (eq (hash-table-weakness table) 'key))
+  (puthash object
+	   (make-finalizer (lambda () (funcall function object)))
+	   table))
+
+(ert-deftest igc-tests-finalization-9 ()
+  (let* ((table (make-hash-table :weakness 'key))
+         (fun-called nil)
+         (object-as-expected nil))
+    (igc-tests--join-thread
+     (lambda ()
+       (igc-tests--add-finalizer table
+                                 (cons 1 2)
+                                 (lambda (o)
+                                   (setq fun-called t)
+                                   (setq object-as-expected
+                                         (equal o '(1 . 2)))))))
+    (igc-tests--collect)
+    (should fun-called)
+    (should object-as-expected)))
+
+(ert-deftest igc-tests-finalization-10 ()
+  (let ((fun-called nil)
+        (table (make-hash-table :weakness 'key))
+        (val (cons 1 2)))
+    (igc-tests--join-thread
+     (lambda ()
+       (igc-tests--add-finalizer table
+                                 val
+                                 (lambda (_)
+                                   (setq fun-called t)))))
+    (igc-tests--collect)
+    (should (not fun-called))
+    (should (equal val '(1 . 2)))))
 
 ;; This tests SAFE_ALLOCA in base64_encode_string_1 with a size that is
 ;; not a multiple of word size.
