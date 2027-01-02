@@ -21770,8 +21770,6 @@ try_window (Lisp_Object window, struct text_pos pos, int flags)
   if (w->cursor.vpos < 0
       /* ...and point is definitely within the text we scanned... */
       && CHARPOS (pos) <= PT && PT <= it_charpos
-      /* (scroll-conservatively has its own ideas about this) */
-      && scroll_conservatively <= SCROLL_LIMIT
       /* ...but we cannot find a glyph whose position is at point... */
       && !row_containing_pos (w, PT, w->desired_matrix->rows, NULL, 0))
     /* ...and point is in invisible text, try looking for the glyph row
