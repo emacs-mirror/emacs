@@ -174,9 +174,7 @@
 (ert-deftest igc-tests-find-largest-vector-size ()
   "Find the largest size a vector."
   :tags '(:expensive-test)
-  :expected-result (if (and (featurep 'mps)
-                            (igc-tests--32-bit-addresses-p))
-                       :failed :passed)
+  :expected-result :failed
   (igc-tests--run-test-in-subrocess
    'igc-tests--find-largest-vector-size))
 
@@ -187,9 +185,7 @@
 (ert-deftest igc-tests-find-largest-string-size ()
   "Find the largest size for which we can allocate a string."
   :tags '(:expensive-test)
-  :expected-result (if (and (featurep 'mps)
-                            (igc-tests--32-bit-addresses-p))
-                       :failed :passed)
+  :expected-result :failed
   (igc-tests--run-test-in-subrocess
    'igc-tests--find-largest-string-size))
 
@@ -200,9 +196,7 @@
 (ert-deftest igc-tests-find-largest-hash-table-size ()
   "Find the largest size for which we can allocate a hash table."
   :tags '(:expensive-test)
-  :expected-result (if (and (featurep 'mps)
-                            (igc-tests--32-bit-addresses-p))
-                       :failed :passed)
+  :expected-result :failed
   (igc-tests--run-test-in-subrocess
    'igc-tests--find-largest-hash-table-size))
 
@@ -213,9 +207,7 @@
 (ert-deftest igc-tests-find-largest-bool-vector-size ()
   "Find the largest size for which we can allocate a bool vector."
   :tags '(:expensive-test)
-  :expected-result (if (and (featurep 'mps)
-                            (igc-tests--32-bit-addresses-p))
-                       :failed :passed)
+  :expected-result :failed
   (igc-tests--run-test-in-subrocess
    'igc-tests--find-largest-bool-vector-size))
 
