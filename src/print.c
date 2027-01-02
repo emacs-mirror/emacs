@@ -1848,11 +1848,7 @@ print_vectorlike_unreadable (Lisp_Object obj, bool escapeflag, char *buf,
 
     case PVEC_FINALIZER:
       print_c_string ("#<finalizer", printcharfun);
-#ifdef HAVE_MPS
-      if (XFINALIZER (obj)->function_gch == NULL)
-#else
       if (NILP (XFINALIZER (obj)->function))
-#endif
 	print_c_string (" used", printcharfun);
       printchar ('>', printcharfun);
       return;

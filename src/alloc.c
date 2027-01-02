@@ -56,7 +56,6 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 
 #ifdef HAVE_MPS
 # include "igc.h"
-# include "gc-handles.h"
 #endif
 
 #ifdef HAVE_WINDOW_SYSTEM
@@ -4042,14 +4041,10 @@ FUNCTION.  FUNCTION will be run once per finalizer object.  */)
   (Lisp_Object function)
 {
   CHECK_TYPE (FUNCTIONP (function), Qfunctionp, function);
-#ifdef HAVE_MPS
-  struct Lisp_Finalizer *finalizer
-    = ALLOCATE_PSEUDOVECTOR (struct Lisp_Finalizer, header, PVEC_FINALIZER);
-  finalizer->function_gch = gc_handle_for (function);
-#else
   struct Lisp_Finalizer *finalizer
     = ALLOCATE_PSEUDOVECTOR (struct Lisp_Finalizer, function, PVEC_FINALIZER);
   finalizer->function = function;
+#ifndef HAVE_MPS
   finalizer->prev = finalizer->next = NULL;
   finalizer_insert (&finalizers, finalizer);
 #endif

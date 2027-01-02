@@ -2417,17 +2417,15 @@ static dump_off
 dump_finalizer (struct dump_context *ctx,
                 const struct Lisp_Finalizer *finalizer)
 {
-#if CHECK_STRUCTS && !defined (HASH_Lisp_Finalizer_BCACDAFDB9)
+#if CHECK_STRUCTS && !defined (HASH_Lisp_Finalizer_2474158F30)
 # error "Lisp_Finalizer changed. See CHECK_STRUCTS comment in config.h."
 #endif
   START_DUMP_PVEC (ctx, &finalizer->header, struct Lisp_Finalizer, out);
   /* Do _not_ call dump_pseudovector_lisp_fields here: we dump the
      only Lisp field, finalizer->function, manually, so we can give it
      a low weight.  */
-#ifdef HAVE_MPS
-  emacs_abort ();		/* so far, not needed  */
-#else
   dump_field_lv (ctx, out, finalizer, &finalizer->function, WEIGHT_NONE);
+#ifndef HAVE_MPS
   dump_field_finalizer_ref (ctx, out, finalizer, &finalizer->prev);
   dump_field_finalizer_ref (ctx, out, finalizer, &finalizer->next);
 #endif
